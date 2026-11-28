@@ -9,9 +9,9 @@
 //   service workers can't touch at all.
 // - Self-repair: if a cache goes missing (cleared by the browser or another app on this site), it's
 //   refilled the next time the app is opened online.
-const BUILD='bd4f1464';
+const BUILD='276a0fb0';
 const PARTS={
- "arcade-shell-790c1da2e0": [
+ "arcade-shell-4f188568bf": [
   "index.html",
   "fonts.css",
   "manifest.webmanifest",
@@ -60,6 +60,9 @@ const PARTS={
  ],
  "arcade-quintessence-a1e4d1ca8a": [
   "quintessence/index.html"
+ ],
+ "arcade-starling-4dbd3170dc": [
+  "starling/index.html"
  ]
 };            // {cacheName: [files relative to this script]}
 const PREFIX='arcade-';
