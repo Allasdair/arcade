@@ -3,3 +3,6 @@ node_modules/
 __pycache__/
 tests/shots/
 games/tilecraft/src/banned.js
+games/*/tests/shots/
+games/spellsight/src/banned.js
+games/spellsight/src/excluded.js

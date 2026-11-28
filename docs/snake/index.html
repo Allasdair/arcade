@@ -155,6 +155,13 @@ textarea{width:100%;min-height:96px;border-radius:12px;border:1px solid var(--li
 .toast{background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:10px 16px;border-radius:14px;margin-top:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .3s,opacity .3s;max-width:92vw}
 .toast.out{transform:translateY(calc(-100% - 40px - env(safe-area-inset-top)));opacity:0}
 .howto li{margin:0 0 8px 18px;font-size:14px;line-height:1.45}
+/* Text fit (Arcade health check, 2026-11-28): words wrap only between words (never split or hyphenated);
+   titles shrink a little on narrow screens or with large system text. */
+.card .t,.card .s,.card .r,.card .r span{overflow-wrap:break-word;word-break:normal;hyphens:manual;-webkit-hyphens:manual}
+.brand>div:first-child{min-width:0}
+/* a card's text column is never narrower than its longest word, so words aren't split; the right-hand stat wraps instead */
+.card>.grow,.card>.g{min-width:min-content}
+.brand h1{font-size:clamp(30px,11.5vw,42px)}
 </style></head><body>
 
 <!-- HOME -->

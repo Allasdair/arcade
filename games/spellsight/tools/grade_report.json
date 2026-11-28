@@ -1,0 +1,1107 @@
+{
+ "K": {
+  "hardShare": 0.1,
+  "hardCasualRuns": 3,
+  "samples": 300,
+  "veilSamples": 140,
+  "twinSamples": 220,
+  "omenSamples": 200,
+  "triesQ": 0.75,
+  "humanSpare": 2,
+  "triesSlack": "n=>n<=4?1:0",
+  "guessBase": 14,
+  "perLetter": 3,
+  "timeMult": "n=>1.6-(n-1)*0.02",
+  "twinGuess": 1.5,
+  "prophecyGuesses": 3,
+  "dailyMult": 1.5,
+  "roundTo": 10
+ },
+ "hard": [
+  {
+   "pool": "4|1",
+   "n": 1503,
+   "cut": 150,
+   "easiest": 4.666666666666666,
+   "median": 9,
+   "hardFrom": 11
+  },
+  {
+   "pool": "5|1",
+   "n": 2278,
+   "cut": 228,
+   "easiest": 4.333333333333334,
+   "median": 7.666666666666666,
+   "hardFrom": 9
+  },
+  {
+   "pool": "6|1",
+   "n": 3900,
+   "cut": 390,
+   "easiest": 4,
+   "median": 7,
+   "hardFrom": 9
+  },
+  {
+   "pool": "7|1",
+   "n": 4933,
+   "cut": 493,
+   "easiest": 4,
+   "median": 6.333333333333334,
+   "hardFrom": 8
+  },
+  {
+   "pool": "8|1",
+   "n": 4866,
+   "cut": 487,
+   "easiest": 4,
+   "median": 6,
+   "hardFrom": 7
+  },
+  {
+   "pool": "5|2",
+   "n": 2975,
+   "cut": 298,
+   "easiest": 4.666666666666666,
+   "median": 7.666666666666667,
+   "hardFrom": 9.333333333333332
+  },
+  {
+   "pool": "6|2",
+   "n": 5157,
+   "cut": 516,
+   "easiest": 4.333333333333334,
+   "median": 7,
+   "hardFrom": 9
+  },
+  {
+   "pool": "6|3",
+   "n": 5967,
+   "cut": 597,
+   "easiest": 4.333333333333334,
+   "median": 7.333333333333333,
+   "hardFrom": 9
+  },
+  {
+   "pool": "7|3",
+   "n": 8114,
+   "cut": 811,
+   "easiest": 4.333333333333334,
+   "median": 6.666666666666666,
+   "hardFrom": 8.333333333333332
+  }
+ ],
+ "levels": [
+  {
+   "id": "a1",
+   "name": "First Light",
+   "L": 4,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 5,
+   "time": 210,
+   "stat": {
+    "careful": [
+     4.01,
+     5
+    ],
+    "casual": [
+     4.9,
+     5
+    ]
+   }
+  },
+  {
+   "id": "a2",
+   "name": "Ember Script",
+   "L": 4,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 5,
+   "time": 210,
+   "stat": {
+    "careful": [
+     3.92,
+     4
+    ],
+    "casual": [
+     4.86,
+     5
+    ]
+   }
+  },
+  {
+   "id": "a3",
+   "name": "Chalk Circle",
+   "L": 4,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 5,
+   "time": 210,
+   "stat": {
+    "careful": [
+     3.96,
+     4
+    ],
+    "casual": [
+     4.81,
+     5
+    ]
+   }
+  },
+  {
+   "id": "a4",
+   "name": "Quill and Ink",
+   "L": 4,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 5,
+   "time": 210,
+   "stat": {
+    "careful": [
+     3.94,
+     4
+    ],
+    "casual": [
+     4.97,
+     5
+    ]
+   }
+  },
+  {
+   "id": "a5",
+   "name": "Open Tome",
+   "L": 5,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 4,
+   "time": 180,
+   "stat": {
+    "careful": [
+     3.41,
+     4
+    ],
+    "casual": [
+     4.05,
+     4
+    ]
+   }
+  },
+  {
+   "id": "a6",
+   "name": "Candlewick",
+   "L": 5,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 4,
+   "time": 180,
+   "stat": {
+    "careful": [
+     3.34,
+     4
+    ],
+    "casual": [
+     4.11,
+     4
+    ]
+   }
+  },
+  {
+   "id": "a7",
+   "name": "The Omen",
+   "L": 5,
+   "tier": 1,
+   "type": "omen",
+   "tries": 6,
+   "par": 4,
+   "time": 180,
+   "stat": {
+    "careful": [
+     3.65,
+     4
+    ],
+    "casual": [
+     4.09,
+     4
+    ]
+   }
+  },
+  {
+   "id": "a8",
+   "name": "Moth Wing",
+   "L": 5,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 4,
+   "time": 170,
+   "stat": {
+    "careful": [
+     3.44,
+     4
+    ],
+    "casual": [
+     4.13,
+     4
+    ]
+   }
+  },
+  {
+   "id": "a9",
+   "name": "Lantern Path",
+   "L": 5,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 4,
+   "time": 170,
+   "stat": {
+    "careful": [
+     3.53,
+     4
+    ],
+    "casual": [
+     4.21,
+     4
+    ]
+   }
+  },
+  {
+   "id": "a10",
+   "name": "Small Prophecy",
+   "L": 5,
+   "tier": 1,
+   "type": "prophecy",
+   "tries": 2,
+   "par": 1,
+   "time": 130,
+   "stat": {
+    "careful": null,
+    "casual": null
+   }
+  },
+  {
+   "id": "a11",
+   "name": "Silver Thread",
+   "L": 5,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 4,
+   "time": 170,
+   "stat": {
+    "careful": [
+     3.53,
+     4
+    ],
+    "casual": [
+     4.2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "a12",
+   "name": "Hearthstone",
+   "L": 5,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 4,
+   "time": 170,
+   "stat": {
+    "careful": [
+     3.47,
+     4
+    ],
+    "casual": [
+     4.22,
+     4
+    ]
+   }
+  },
+  {
+   "id": "a13",
+   "name": "Wandering Star",
+   "L": 5,
+   "tier": 1,
+   "type": "word",
+   "tries": 6,
+   "par": 4,
+   "time": 160,
+   "stat": {
+    "careful": [
+     3.54,
+     4
+    ],
+    "casual": [
+     4.19,
+     4
+    ]
+   }
+  },
+  {
+   "id": "a14",
+   "name": "First Binding",
+   "L": 5,
+   "tier": 1,
+   "type": "binding",
+   "tries": 6,
+   "par": 4,
+   "time": 160,
+   "stat": {
+    "careful": [
+     3.62,
+     4
+    ],
+    "casual": [
+     4.14,
+     4
+    ]
+   }
+  },
+  {
+   "id": "a15",
+   "name": "Twin Flame",
+   "L": 5,
+   "tier": 1,
+   "type": "twin",
+   "tries": 7,
+   "par": 5,
+   "time": 350,
+   "stat": {
+    "careful": [
+     4.89,
+     5
+    ],
+    "casual": [
+     5.74,
+     6
+    ]
+   }
+  },
+  {
+   "id": "d1",
+   "name": "Moonrise",
+   "L": 5,
+   "tier": 2,
+   "type": "word",
+   "tries": 6,
+   "par": 5,
+   "time": 190,
+   "stat": {
+    "careful": [
+     3.51,
+     4
+    ],
+    "casual": [
+     4.14,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d2",
+   "name": "Hollow Oak",
+   "L": 5,
+   "tier": 2,
+   "type": "word",
+   "tries": 6,
+   "par": 5,
+   "time": 190,
+   "stat": {
+    "careful": [
+     3.48,
+     4
+    ],
+    "casual": [
+     4.17,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d3",
+   "name": "Salt Ring",
+   "L": 5,
+   "tier": 2,
+   "type": "word",
+   "tries": 6,
+   "par": 5,
+   "time": 190,
+   "stat": {
+    "careful": [
+     3.46,
+     4
+    ],
+    "casual": [
+     4.17,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d4",
+   "name": "Mirror Pool",
+   "L": 5,
+   "tier": 2,
+   "type": "word",
+   "tries": 6,
+   "par": 5,
+   "time": 180,
+   "stat": {
+    "careful": [
+     3.48,
+     4
+    ],
+    "casual": [
+     4.14,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d5",
+   "name": "Owl Feather",
+   "L": 6,
+   "tier": 2,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 250,
+   "stat": {
+    "careful": [
+     3.26,
+     4
+    ],
+    "casual": [
+     3.86,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d6",
+   "name": "Witchlight",
+   "L": 6,
+   "tier": 2,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 240,
+   "stat": {
+    "careful": [
+     3.12,
+     3
+    ],
+    "casual": [
+     3.84,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d7",
+   "name": "Veiled Rune",
+   "L": 6,
+   "tier": 2,
+   "type": "veil",
+   "tries": 7,
+   "par": 5,
+   "time": 240,
+   "stat": {
+    "careful": [
+     4.2,
+     4
+    ],
+    "casual": [
+     4.4,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d8",
+   "name": "Thornwood",
+   "L": 6,
+   "tier": 2,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 240,
+   "stat": {
+    "careful": [
+     3.3,
+     4
+    ],
+    "casual": [
+     4.02,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d9",
+   "name": "Crystal Ball",
+   "L": 6,
+   "tier": 2,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 240,
+   "stat": {
+    "careful": [
+     3.31,
+     4
+    ],
+    "casual": [
+     3.84,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d10",
+   "name": "The Prophecy",
+   "L": 6,
+   "tier": 2,
+   "type": "prophecy",
+   "tries": 2,
+   "par": 1,
+   "time": 140,
+   "stat": {
+    "careful": null,
+    "casual": null
+   }
+  },
+  {
+   "id": "d11",
+   "name": "Ravenmark",
+   "L": 6,
+   "tier": 2,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 230,
+   "stat": {
+    "careful": [
+     3.33,
+     4
+    ],
+    "casual": [
+     4.08,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d12",
+   "name": "Storm Glass",
+   "L": 6,
+   "tier": 2,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 230,
+   "stat": {
+    "careful": [
+     3.3,
+     4
+    ],
+    "casual": [
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d13",
+   "name": "Starchart",
+   "L": 6,
+   "tier": 2,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 220,
+   "stat": {
+    "careful": [
+     3.35,
+     4
+    ],
+    "casual": [
+     4.01,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d14",
+   "name": "The Binding",
+   "L": 6,
+   "tier": 2,
+   "type": "binding",
+   "tries": 7,
+   "par": 5,
+   "time": 220,
+   "stat": {
+    "careful": [
+     3.42,
+     4
+    ],
+    "casual": [
+     3.94,
+     4
+    ]
+   }
+  },
+  {
+   "id": "d15",
+   "name": "Twin Moons",
+   "L": 6,
+   "tier": 2,
+   "type": "twin",
+   "tries": 8,
+   "par": 6,
+   "time": 390,
+   "stat": {
+    "careful": [
+     4.73,
+     5
+    ],
+    "casual": [
+     5.61,
+     6
+    ]
+   }
+  },
+  {
+   "id": "m1",
+   "name": "Iron Sigil",
+   "L": 6,
+   "tier": 3,
+   "type": "word",
+   "tries": 7,
+   "par": 6,
+   "time": 260,
+   "stat": {
+    "careful": [
+     3.27,
+     4
+    ],
+    "casual": [
+     3.94,
+     4
+    ]
+   }
+  },
+  {
+   "id": "m2",
+   "name": "Ashen Gate",
+   "L": 6,
+   "tier": 3,
+   "type": "word",
+   "tries": 7,
+   "par": 6,
+   "time": 260,
+   "stat": {
+    "careful": [
+     3.25,
+     4
+    ],
+    "casual": [
+     3.84,
+     4
+    ]
+   }
+  },
+  {
+   "id": "m3",
+   "name": "Deep Archive",
+   "L": 6,
+   "tier": 3,
+   "type": "word",
+   "tries": 7,
+   "par": 6,
+   "time": 250,
+   "stat": {
+    "careful": [
+     3.26,
+     4
+    ],
+    "casual": [
+     3.88,
+     4
+    ]
+   }
+  },
+  {
+   "id": "m4",
+   "name": "Dragon Script",
+   "L": 6,
+   "tier": 3,
+   "type": "word",
+   "tries": 7,
+   "par": 6,
+   "time": 250,
+   "stat": {
+    "careful": [
+     3.26,
+     4
+    ],
+    "casual": [
+     3.87,
+     4
+    ]
+   }
+  },
+  {
+   "id": "m5",
+   "name": "Obsidian Eye",
+   "L": 7,
+   "tier": 3,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 270,
+   "stat": {
+    "careful": [
+     2.95,
+     3
+    ],
+    "casual": [
+     3.5,
+     3
+    ]
+   }
+  },
+  {
+   "id": "m6",
+   "name": "Sky Lattice",
+   "L": 7,
+   "tier": 3,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 270,
+   "stat": {
+    "careful": [
+     2.99,
+     3
+    ],
+    "casual": [
+     3.5,
+     3
+    ]
+   }
+  },
+  {
+   "id": "m7",
+   "name": "Deep Veil",
+   "L": 7,
+   "tier": 3,
+   "type": "veil",
+   "tries": 7,
+   "par": 5,
+   "time": 260,
+   "stat": {
+    "careful": [
+     4.25,
+     4
+    ],
+    "casual": [
+     4.08,
+     4
+    ]
+   }
+  },
+  {
+   "id": "m8",
+   "name": "Worldroot",
+   "L": 7,
+   "tier": 3,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 260,
+   "stat": {
+    "careful": [
+     3.12,
+     3
+    ],
+    "casual": [
+     3.69,
+     4
+    ]
+   }
+  },
+  {
+   "id": "m9",
+   "name": "Void Lantern",
+   "L": 7,
+   "tier": 3,
+   "type": "word",
+   "tries": 7,
+   "par": 5,
+   "time": 260,
+   "stat": {
+    "careful": [
+     3.1,
+     3
+    ],
+    "casual": [
+     3.64,
+     3
+    ]
+   }
+  },
+  {
+   "id": "m10",
+   "name": "Grand Prophecy",
+   "L": 7,
+   "tier": 3,
+   "type": "prophecy",
+   "tries": 2,
+   "par": 1,
+   "time": 150,
+   "stat": {
+    "careful": null,
+    "casual": null
+   }
+  },
+  {
+   "id": "m11",
+   "name": "Elder Tongue",
+   "L": 8,
+   "tier": 3,
+   "type": "word",
+   "tries": 8,
+   "par": 6,
+   "time": 320,
+   "stat": {
+    "careful": [
+     2.95,
+     3
+    ],
+    "casual": [
+     3.35,
+     3
+    ]
+   }
+  },
+  {
+   "id": "m12",
+   "name": "Starforge",
+   "L": 8,
+   "tier": 3,
+   "type": "word",
+   "tries": 8,
+   "par": 6,
+   "time": 320,
+   "stat": {
+    "careful": [
+     2.89,
+     3
+    ],
+    "casual": [
+     3.41,
+     3
+    ]
+   }
+  },
+  {
+   "id": "m13",
+   "name": "Grand Codex",
+   "L": 8,
+   "tier": 3,
+   "type": "word",
+   "tries": 8,
+   "par": 6,
+   "time": 320,
+   "stat": {
+    "careful": [
+     2.92,
+     3
+    ],
+    "casual": [
+     3.28,
+     3
+    ]
+   }
+  },
+  {
+   "id": "m14",
+   "name": "Iron Binding",
+   "L": 8,
+   "tier": 3,
+   "type": "binding",
+   "tries": 8,
+   "par": 6,
+   "time": 310,
+   "stat": {
+    "careful": [
+     2.9,
+     3
+    ],
+    "casual": [
+     3.25,
+     3
+    ]
+   }
+  },
+  {
+   "id": "m15",
+   "name": "Twin Suns",
+   "L": 7,
+   "tier": 3,
+   "type": "twin",
+   "tries": 8,
+   "par": 6,
+   "time": 420,
+   "stat": {
+    "careful": [
+     4.39,
+     5
+    ],
+    "casual": [
+     5.1,
+     5
+    ]
+   }
+  }
+ ],
+ "daily": [
+  {
+   "wd": 0,
+   "L": 8,
+   "binding": false,
+   "tries": 8,
+   "par": 6,
+   "time": 350,
+   "stat": {
+    "careful": [
+     2.67,
+     3
+    ],
+    "casual": [
+     3.12,
+     3
+    ]
+   }
+  },
+  {
+   "wd": 1,
+   "L": 5,
+   "binding": false,
+   "tries": 6,
+   "par": 4,
+   "time": 180,
+   "stat": {
+    "careful": [
+     3.37,
+     4
+    ],
+    "casual": [
+     4.04,
+     4
+    ]
+   }
+  },
+  {
+   "wd": 2,
+   "L": 5,
+   "binding": false,
+   "tries": 6,
+   "par": 4,
+   "time": 180,
+   "stat": {
+    "careful": [
+     3.32,
+     4
+    ],
+    "casual": [
+     4,
+     4
+    ]
+   }
+  },
+  {
+   "wd": 3,
+   "L": 6,
+   "binding": false,
+   "tries": 7,
+   "par": 5,
+   "time": 240,
+   "stat": {
+    "careful": [
+     3.16,
+     3
+    ],
+    "casual": [
+     3.79,
+     4
+    ]
+   }
+  },
+  {
+   "wd": 4,
+   "L": 6,
+   "binding": false,
+   "tries": 7,
+   "par": 5,
+   "time": 240,
+   "stat": {
+    "careful": [
+     3.14,
+     3
+    ],
+    "casual": [
+     3.86,
+     4
+    ]
+   }
+  },
+  {
+   "wd": 5,
+   "L": 7,
+   "binding": false,
+   "tries": 7,
+   "par": 5,
+   "time": 270,
+   "stat": {
+    "careful": [
+     2.94,
+     3
+    ],
+    "casual": [
+     3.46,
+     3
+    ]
+   }
+  },
+  {
+   "wd": 6,
+   "L": 7,
+   "binding": true,
+   "tries": 7,
+   "par": 5,
+   "time": 270,
+   "stat": {
+    "careful": [
+     2.99,
+     3
+    ],
+    "casual": [
+     3.43,
+     3
+    ]
+   }
+  }
+ ],
+ "seconds": 345
+}

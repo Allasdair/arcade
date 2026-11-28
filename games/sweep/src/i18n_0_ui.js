@@ -29,6 +29,7 @@ I18N_ROWS.push(
 ["Expert campaign","Campaña Experto","Campagne Expert","Experten-Kampagne","Campanha Especialista"],
 ["All campaigns cleared","Todas las campañas completadas","Toutes les campagnes terminées","Alle Kampagnen abgeschlossen","Todas as campanhas concluídas"],
 ["Next: Level {0} · {1}","Siguiente: nivel {0} · {1}","Suivant : niveau {0} · {1}","Als Nächstes: Level {0} · {1}","Próximo: nível {0} · {1}"],
+["Next: {0}","Siguiente: {0}","Suivant : {0}","Als Nächstes: {0}","Próximo: {0}"],
 ["Stars","Estrellas","Étoiles","Sterne","Estrelas"],
 ["Best","Mejor","Record","Bestzeit","Recorde"],
 ["{0}×{1} · {2} mines · {3} XP","{0}×{1} · {2} minas · {3} XP","{0}×{1} · {2} mines · {3} XP","{0}×{1} · {2} Minen · {3} XP","{0}×{1} · {2} minas · {3} XP"],

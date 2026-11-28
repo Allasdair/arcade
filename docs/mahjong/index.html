@@ -190,6 +190,17 @@ button.card:active{transform:scale(.98)}
 .weekrow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0}
 .weekrow div{background:var(--bg);border-radius:9px;text-align:center;padding:6px 0;font-size:11px;font-weight:700;color:var(--sub)}
 .weekrow div.on{background:var(--gold);color:#3a2a00}
+/* Text fit (Arcade health check, 2026-11-28): words wrap only between words (never split or hyphenated);
+   titles shrink a little on narrow screens or with large system text. */
+.card .t,.card .s,.card .r,.card .r span{overflow-wrap:break-word;word-break:normal;hyphens:manual;-webkit-hyphens:manual}
+.brand>div:first-child{min-width:0}
+/* a card's text column is never narrower than its longest word, so words aren't split; the right-hand stat wraps instead */
+.card>.grow,.card>.g{min-width:min-content}
+/* the two small home tiles stack their icon over the label, so the label gets the tile's full width */
+.row2 .card{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}
+.row2 .card .grow{width:100%}
+.row2 .card .t{font-size:clamp(13.5px,4.3vw,15.5px)}
+.brand h1{font-size:clamp(29px,11vw,40px)}
 </style>
 </head>
 <body>
@@ -1489,7 +1500,7 @@ function renderHome(){ refreshHints(S,todayStr()); const l=levelOf(S.xp), nx=xpN
   h+=`<div class="label">Play</div>
    <button class="card" id="hClassic"><div class="ico">${ICONS.classic}</div><div class="grow"><div class="t">Classic</div><div class="s">${esc(setupLabel(S.setup))}</div></div><div class="r"><b>${S.rec.cleared}</b><span>Cleared</span></div></button>
    <button class="card" id="hCamp"><div class="ico">${ICONS.camp}</div><div class="grow"><div class="t">Campaign</div><div class="s">${nl?`<span data-raw>${esc(TF('Next: {0}',T(CAMPS[nl.camp].name)+' '+nl.n+' · '+nl.name))}</span>`:'Every level cleared'}</div></div><div class="r"><b>${totalStars(S)}/135</b><span>Stars</span></div></button>
-   <button class="card" id="hDaily"><div class="ico">${ICONS.daily}</div><div class="grow"><div class="t">Daily</div><div class="s">${DIFFS[db.diff].name} · the same board for everyone</div></div><div class="r">${dd.scored?`<b>${dd.won?fmtTime(dd.time):'—'}</b>${starsHtml(dd.stars)}`:dd.run?`<b>Resume</b><span>${tilesLeft(dd.run.st)} left</span>`:`<b>Play</b><span>Today</span>`}</div></button>
+   <button class="card" id="hDaily"><div class="ico">${ICONS.daily}</div><div class="grow"><div class="t">Daily</div><div class="s"><span>${DIFFS[db.diff].name}</span> · <span>the same board for everyone</span></div></div><div class="r">${dd.scored?`<b>${dd.won?fmtTime(dd.time):'—'}</b>${starsHtml(dd.stars)}`:dd.run?`<b>Resume</b><span>${tilesLeft(dd.run.st)} left</span>`:`<b>Play</b><span>Today</span>`}</div></button>
    <div class="row2"><button class="card" id="hProg"><div class="ico">${ICONS.prog}</div><div class="grow"><div class="t">Progress</div><div class="s">${Object.keys(S.ach).length}/${ACH.length} achievements</div></div></button>
    <button class="card" id="hHelp"><div class="ico">${ICONS.help}</div><div class="grow"><div class="t">How to play</div></div></button></div>`;
   $('#homeBody').innerHTML=h; $('#arcadeBtn').hidden=!ARCADE;

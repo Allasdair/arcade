@@ -222,6 +222,17 @@ button.card:active{transform:scale(.98)}
 .mini i{position:relative;display:block}
 .mini i svg{position:absolute;inset:0;width:100%;height:100%}
 .ptrow{display:flex;gap:2px;align-items:flex-end}.ptrow svg{width:30px;height:30px}
+/* Text fit (Arcade health check, 2026-11-28): words wrap only between words (never split or hyphenated);
+   titles shrink a little on narrow screens or with large system text. */
+.card .t,.card .s,.card .r,.card .r span{overflow-wrap:break-word;word-break:normal;hyphens:manual;-webkit-hyphens:manual}
+.brand>div:first-child{min-width:0}
+/* a card's text column is never narrower than its longest word, so words aren't split; the right-hand stat wraps instead */
+.card>.grow,.card>.g{min-width:min-content}
+/* the two small home tiles stack their icon over the label, so the label gets the tile's full width */
+.row2 .card{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}
+.row2 .card .grow{width:100%}
+.row2 .card .t{font-size:clamp(13.5px,4.3vw,15.5px)}
+.brand h1{font-size:clamp(29px,11vw,40px)}
 </style>
 </head>
 <body>

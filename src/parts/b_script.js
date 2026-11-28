@@ -3,7 +3,7 @@
 // play-time stats, Arcade milestones and themes, and the overview. Each game owns its own save, XP, levels and unlocks.
 // The Arcade only ever reads a game's summary record, `arcade.summary.<id>`, which the game writes.
 // Storage keys are prefixed with the game's id so nothing collides.
-const VERSION='0.15', AKEY='arcade.v1';
+const VERSION='0.16', AKEY='arcade.v1';
 const GAME_BUILDS=/*GAME_BUILDS*/{}; // filled in by build.py: a hash of each game's page, for "Updated" badges
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -23,12 +23,14 @@ const GAMES=[
   {id:'chess',name:'Chess',desc:'Play, solve, improve',path:'chess/index.html',prefix:'chess.',art:'chess'},
   {id:'quintessence',name:'Quintessence',desc:'Match the elements, master the storm',path:'quintessence/index.html',prefix:'quintessence.',art:'quintessence'},
   {id:'starling',name:'Starling',desc:'Break the swarm, conquer Neptune',path:'starling/index.html',prefix:'starling.',art:'starling'},
+  {id:'spellsight',name:'Spellsight',desc:'Uncover the hidden word, cast the spell',path:'spellsight/index.html',prefix:'spellsight.',art:'spellsight'},
   {id:'nonogram',name:'Nonograms',desc:'Picture logic puzzles',soon:true,art:'nono'},
 ];
 const LIVE=GAMES.filter(g=>!g.soon), gameById=id=>GAMES.find(g=>g.id===id);
 
 // What's new in the Arcade itself, newest first. Returning players see the entries since their last visit once.
 const CHANGES=[
+  ['0.16',['New game: Spellsight','A Rune avatar to unlock by playing Spellsight','Every game\'s home screen fits small phones and large text in every language: no labels running off their buttons, no words split across lines']],
   ['0.15',['New game: Starling','A Fighter avatar to unlock by playing Starling']],
   ['0.14',['New game: Quintessence']],
   ['0.13',['New game: Chess']],
@@ -317,6 +319,7 @@ function openAbout(){ sheet(`<h2>${t('About Arcade')}</h2><div class="sub">${t('
   <div class="note" style="margin:4px 2px 0">${t('Fonts: Inter, JetBrains Mono and Caveat, under the SIL Open Font License.')}<br>
   ${t('Tilecraft\'s words: the ENABLE word list (public domain). Its filter of offensive words started from the "List of Dirty, Naughty, Obscene and Otherwise Bad Words" by its contributors, under CC BY 4.0.')}<br>
   ${t('Chess puzzles: the Lichess puzzle database (database.lichess.org), public domain (CC0). Thank you, Lichess.')}<br>
+  ${t('Spellsight\'s words: the ENABLE word list (public domain), with answers chosen using SCOWL by Kevin Atkinson (its copyright and permission notice is in Spellsight\'s About).')}<br>
   ${t('Arcade and its games are open source under the MIT licence.')}</div>
   <div class="btns"><button class="ghost" data-close>${t('Close')}</button></div>`); }
 // What's new: everything after `since` (returning players, once), or the full history from Settings.

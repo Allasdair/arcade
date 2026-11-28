@@ -229,6 +229,15 @@ input.code.nm{min-height:0;height:auto;padding:11px 12px;margin-bottom:10px;font
 body.framed #cv{margin:0 10px;width:calc(100% - 20px);border-radius:22px;box-shadow:0 0 0 1px var(--line)}
 .seg.mini{margin:0;flex:none}.seg.mini button{flex:none;padding:7px 11px;font-size:12.5px}
 div.srow{cursor:default}
+/* Text fit (Arcade health check, 2026-11-28): words wrap only between words (never split or hyphenated);
+   titles shrink a little on narrow screens or with large system text. */
+.card .t,.card .s,.card .r,.card .r span{overflow-wrap:break-word;word-break:normal;hyphens:manual;-webkit-hyphens:manual}
+.brand>div:first-child{min-width:0}
+/* a card's text column is never narrower than its longest word, so words aren't split; the right-hand stat wraps instead */
+.card>.grow,.card>.g{min-width:min-content}
+.row3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row3 .card .t{font-size:clamp(12.5px,3.9vw,14px);white-space:nowrap;overflow-wrap:normal;max-width:none}
+.brand h1{font-size:clamp(30px,11.5vw,42px)}
 </style></head>
 <body>
 <section id="home" class="screen on"><div class="scroll">
@@ -1022,6 +1031,7 @@ I18N_ROWS.push(
 ["Expert campaign","Campaña Experto","Campagne Expert","Experten-Kampagne","Campanha Especialista"],
 ["All campaigns cleared","Todas las campañas completadas","Toutes les campagnes terminées","Alle Kampagnen abgeschlossen","Todas as campanhas concluídas"],
 ["Next: Level {0} · {1}","Siguiente: nivel {0} · {1}","Suivant : niveau {0} · {1}","Als Nächstes: Level {0} · {1}","Próximo: nível {0} · {1}"],
+["Next: {0}","Siguiente: {0}","Suivant : {0}","Als Nächstes: {0}","Próximo: {0}"],
 ["Stars","Estrellas","Étoiles","Sterne","Estrelas"],
 ["Best","Mejor","Record","Bestzeit","Recorde"],
 ["{0}×{1} · {2} mines · {3} XP","{0}×{1} · {2} minas · {3} XP","{0}×{1} · {2} mines · {3} XP","{0}×{1} · {2} Minen · {3} XP","{0}×{1} · {2} minas · {3} XP"],
@@ -1798,7 +1808,8 @@ I18N_ROWS.push(
 ["Round {0}: {1} of {2}","Ronda {0}: {1} de {2}","Manche {0} : {1} sur {2}","Runde {0}: Platz {1} von {2}","Rodada {0}: {1} de {2}"],
 ["{0} of {1}","{0} de {1}","{0} sur {1}","{0} von {1}","{0} de {1}"],
 ["Tap again to replace this device's progress","Vuelve a tocar para sustituir el progreso de este dispositivo","Touche encore pour remplacer la progression de cet appareil","Tippe nochmal, um den Fortschritt dieses Geräts zu ersetzen","Toque de novo para substituir o progresso deste aparelho"],
-["Not in the league","Fuera de la liga","Pas dans la ligue","Nicht in der Liga","Fora da liga"]
+["Not in the league","Fuera de la liga","Pas dans la ligue","Nicht in der Liga","Fora da liga"],
+["In the Arcade, League tables and friend challenges show each player's Arcade avatar next to their name. Codes from older versions still work.", "En el Arcade, las tablas de la Liga y los desafíos entre amigos muestran el avatar del Arcade de cada jugador junto a su nombre. Los códigos de versiones anteriores siguen funcionando.", "Dans l'Arcade, les classements de la Ligue et les défis entre amis affichent l'avatar Arcade de chaque joueur à côté de son nom. Les codes des versions précédentes fonctionnent toujours.", "In der Arcade zeigen Liga-Tabellen und Freundes-Herausforderungen den Arcade-Avatar jedes Spielers neben seinem Namen. Codes aus älteren Versionen funktionieren weiterhin.", "No Arcade, as tabelas da Liga e os desafios entre amigos mostram o avatar do Arcade de cada jogador ao lado do nome. Códigos de versões anteriores continuam funcionando."]
 );
 
 
@@ -3639,7 +3650,10 @@ function show(id){
 document.addEventListener('click',e=>{ const g=e.target.closest('[data-go]'); if(g){ if(g.dataset.pt){ progTab=g.dataset.pt; $('#awards .scroll').scrollTop=0; } show(g.dataset.go); } });
 const gridIco=n=>`<div class="ico" style="grid-template-columns:repeat(${n},1fr);grid-template-rows:repeat(${n},1fr)">${Array.from({length:n*n},(_,i)=>`<i class="${(i*7+n)%5===0?'':'o'}"></i>`).join('')}</div>`;
 function lvlInfo(){ const l=level(); if(l>=MAXL) return {l,max:true,pct:100,txt:`${S.xp.toLocaleString()} XP · Max level`};
-  const cur=S.xp-LV[l-1], need=LV[l]-LV[l-1]; return {l,pct:cur/need*100,txt:`${cur} / ${need} XP${REWARDS[l+1]?' · Next: '+REWARDS[l+1].join(', '):''}`}; }
+  const cur=S.xp-LV[l-1], need=LV[l]-LV[l-1]; // the next rewards are translated one by one, then put into "Next: …" (translating the whole line let a
+  // reward's "{0} reveal" pattern swallow it: "Als Nächstes: Aufdecken: Flagge Pin, Pop")
+  const nx=REWARDS[l+1]?' · <span data-raw>'+((DICT&&DICT.get('Next: {0}'))||'Next: {0}').replace('{0}',REWARDS[l+1].map(T).join(', '))+'</span>':'';
+  return {l,pct:cur/need*100,txt:`${cur} / ${need} XP${nx}`}; }
 function dailyClock(){ const n=new Date(), m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n, h=Math.floor(m/36e5), mm=Math.floor(m%36e5/6e4);
   const el=$('#dailyClock'); const t=`New boards in ${h}h ${mm}m`; if(el.textContent!==t) el.textContent=t;
   if(S.daily.date&&S.daily.date!==today()) renderHome(); }
@@ -3872,6 +3886,13 @@ if(ARCADE){ const ab=$('#arcBack'); ab.hidden=false; ab.onclick=()=>goArcade(); 
 delete S.devAll; startI18n(); applyTheme(); lgS(); lgFinalize(); renderHome(); handleLink(); checkNews();
 if(document.fonts) document.fonts.ready.then(()=>{ render(); if(cur==='style') renderStyle(); });
 </script>
+<script>/* Text fit: a Daily tile's level name shrinks (down to 10px) rather than run off its tile, in any language or text size */
+(()=>{ const fit=()=>document.querySelectorAll('#dailyRow .card .t').forEach(t=>{ t.style.fontSize=''; const c=t.closest('.card'), cs=getComputedStyle(c);
+    const room=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight); let fs=parseFloat(getComputedStyle(t).fontSize);
+    while(t.scrollWidth>room+0.5&&fs>10){ fs-=0.5; t.style.fontSize=fs+'px'; } });
+  const go=()=>{ const r=document.getElementById('dailyRow'); if(!r) return; let q=0; const run=()=>{ if(!q){ q=1; requestAnimationFrame(()=>{ q=0; fit(); }); } };
+    new MutationObserver(run).observe(r,{childList:true,subtree:true,characterData:true}); addEventListener('resize',run); if(document.fonts) document.fonts.ready.then(run); run(); };
+  document.readyState==='loading'?addEventListener('DOMContentLoaded',go):go(); })();</script>
 <script>
 if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('../sw.js',{scope:'../'}).then(reg=>{
   const c=navigator.serviceWorker.controller; if(c&&navigator.onLine) c.postMessage('arcade-repair');

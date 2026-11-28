@@ -201,6 +201,17 @@ button.card:active{transform:scale(.98)}
 #cover button{background:var(--chip);color:var(--tInk);border-radius:14px;padding:13px 22px;font-weight:700;font-size:15px;min-width:200px}
 .pvc{position:relative;width:38px;height:53px;flex:none;--cw:38px;--ch:53px}
 .pvc .pc{position:absolute;inset:0}
+/* Text fit (Arcade health check, 2026-11-28): words wrap only between words (never split or hyphenated);
+   titles shrink a little on narrow screens or with large system text. */
+.card .t,.card .s,.card .r,.card .r span{overflow-wrap:break-word;word-break:normal;hyphens:manual;-webkit-hyphens:manual}
+.brand>div:first-child{min-width:0}
+/* a card's text column is never narrower than its longest word, so words aren't split; the right-hand stat wraps instead */
+.card>.grow,.card>.g{min-width:min-content}
+/* the two small home tiles stack their icon over the label, so the label gets the tile's full width */
+.row2 .card{flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}
+.row2 .card .grow{width:100%}
+.row2 .card .t{font-size:clamp(13.5px,4.3vw,15.5px)}
+.brand h1{font-size:clamp(29px,11vw,40px)}
 </style>
 </head>
 <body>
@@ -514,6 +525,8 @@ const ICONS={classic:'<svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width
  help:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
  play:'<svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>'};
 const GN=g=>g==='any'?'Any difficulty':GRADE_NAMES[g];
+// each " · " part in its own span, so the translator handles the parts one by one ("Draw {0}" swallowed whole lines)
+const partsHtml=t=>String(t).split(' · ').map(x=>'<span>'+esc(x)+'</span>').join(' · ');
 function setupLabel(c){ const x=['Draw '+c.draw,passName(c.passes)]; if(c.open) x.push('Open deck'); x.push(GN(c.grade||'any')); return x.join(' · '); }
 const dealLabel=(d,cfg)=>{ const x=['Draw '+cfg.draw]; if(cfg.passes) x.push(passName(cfg.passes)); if(cfg.open) x.push('Open deck'); if(d&&d.grade) x.push(GRADE_NAMES[d.grade]); return x.join(' · '); };
 function nextLevel(){ for(const L of LEVELS) if(unlocked(S,L)&&!campCleared(S,L.id)) return L; return null; }
@@ -522,12 +535,12 @@ function renderHome(){ const today=todayStr(); refreshHints(S,today); streakNow(
   const dd=dailyFor(S,today), dl=dailyDeal(today), nl=nextLevel(), run=S.run, R=S.rec;
   let h=`<button class="card lvl" id="hLevel"><div class="badge">${l}</div><div class="grow"><div class="t">Level ${l}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="s">${nx?`${S.xp} / ${nx} XP`:`${S.xp} XP · max level`}</div></div><div class="r"><b>${S.hints}/${HINT_CAP}</b><span>Hints</span></div></button>`;
   if(run){ const L=run.mode==='campaign'?levelById(run.lid):null;
-    h+=`<button class="card" id="hCont"><div class="ico">${ICONS.play}</div><div class="grow"><div class="t">Continue</div><div class="s">${L?`<span data-raw>${esc(T(CAMPS[L.camp].name)+' '+L.n+' · '+L.name)}</span>`:`Classic · ${esc(dealLabel(run.deal,run.st.cfg))}`}</div></div><div class="r"><b>${run.st.moves}</b><span>Moves</span></div></button>`; }
+    h+=`<button class="card" id="hCont"><div class="ico">${ICONS.play}</div><div class="grow"><div class="t">Continue</div><div class="s">${L?`<span data-raw>${esc(T(CAMPS[L.camp].name)+' '+L.n+' · '+L.name)}</span>`:`<span>Classic</span> · ${partsHtml(dealLabel(run.deal,run.st.cfg))}`}</div></div><div class="r"><b>${run.st.moves}</b><span>Moves</span></div></button>`; }
   const games=R.d1.games+R.d3.games;
   h+=`<div class="label">Play</div>
-   <button class="card" id="hClassic"><div class="ico">${ICONS.classic}</div><div class="grow"><div class="t">Classic</div><div class="s">${esc(setupLabel(S.setup))}</div></div><div class="r"><b>${R.total}</b><span>Wins</span></div></button>
+   <button class="card" id="hClassic"><div class="ico">${ICONS.classic}</div><div class="grow"><div class="t">Classic</div><div class="s">${partsHtml(setupLabel(S.setup))}</div></div><div class="r"><b>${R.total}</b><span>Wins</span></div></button>
    <button class="card" id="hCamp"><div class="ico">${ICONS.camp}</div><div class="grow"><div class="t">Campaign</div><div class="s">${nl?`<span data-raw>${esc(TF('Next: {0}',T(CAMPS[nl.camp].name)+' '+nl.n+' · '+nl.name))}</span>`:'Every level cleared'}</div></div><div class="r"><b>${totalStars(S)}/${LEVELS.length*3}</b><span>Stars</span></div></button>
-   <button class="card" id="hDaily"><div class="ico">${ICONS.daily}</div><div class="grow"><div class="t">Daily</div><div class="s">${esc(WDN[weekdayOf(today)])} · ${esc('Draw '+dl.draw+' · '+dailyGradeName(today))}</div></div><div class="r">${dd.scored?`<b>${dd.cleared?dd.moves:'—'}</b>${starsHtml(dd.stars)}`:dd.run?`<b>Resume</b><span>${dd.run.st.moves} moves</span>`:`<b>Play</b><span>Today</span>`}</div></button>
+   <button class="card" id="hDaily"><div class="ico">${ICONS.daily}</div><div class="grow"><div class="t">Daily</div><div class="s">${partsHtml(WDN[weekdayOf(today)]+' · Draw '+dl.draw+' · '+dailyGradeName(today))}</div></div><div class="r">${dd.scored?`<b>${dd.cleared?dd.moves:'—'}</b>${starsHtml(dd.stars)}`:dd.run?`<b>Resume</b><span>${dd.run.st.moves} moves</span>`:`<b>Play</b><span>Today</span>`}</div></button>
    <div class="row2"><button class="card" id="hProg"><div class="ico">${ICONS.prog}</div><div class="grow"><div class="t">Progress</div><div class="s">${Object.keys(S.ach).length}/${ACH.length} achievements</div></div></button>
    <button class="card" id="hHelp"><div class="ico">${ICONS.help}</div><div class="grow"><div class="t">How to play</div></div></button></div>`;
   $('#homeBody').innerHTML=h; $('#arcadeBtn').hidden=!ARCADE;

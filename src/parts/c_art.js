@@ -53,6 +53,11 @@ function art(kind){ const a='var(--accent)', s='var(--sub)';
   if(kind==='starling'){ // a swarm in formation above, a fighter firing up from below
     let c=''; for(let y=0;y<2;y++) for(let x=0;x<5;x++) c+=`<path d="M${11+x*13} ${8+y*11}l5 3-1.6 4.5h-6.8L${6+x*13} ${11+y*11}z" fill="${a}" opacity="${y?.45:.8}"/>`;
     return `<svg viewBox="0 0 74 58" width="76" height="60">${c}<rect x="36" y="30" width="2" height="6" rx="1" fill="${a}"/><path d="M37 38l3 5 5 4v4h-16v-4l5-4z" fill="${a}"/><circle cx="37" cy="45" r="1.3" fill="var(--accentInk)"/></svg>`; }
+  if(kind==='spellsight'){ // a row of rune stones: lit (filled, star), glimmer (ring), dark (flat)
+    const st=(x,k)=>k===0?`<rect x="${x}" y="19" width="12" height="14" rx="3.5" fill="${a}"/><path d="M${x+6} 22.5l1.2 2.6 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="var(--accentInk)"/>`
+      :k===1?`<rect x="${x+.8}" y="19.8" width="10.4" height="12.4" rx="3" fill="none" stroke="${a}" stroke-width="1.6"/><circle cx="${x+6}" cy="26" r="2.6" fill="none" stroke="${a}" stroke-width="1.3"/>`
+      :`<rect x="${x}" y="19" width="12" height="14" rx="3.5" fill="${a}" opacity=".25"/>`;
+    return `<svg viewBox="0 0 74 52" width="80" height="56">${[0,2,1,2,0].map((k,i)=>st(4+i*14,k)).join('')}<path d="M8 41h58" stroke="${a}" stroke-width="1.5" opacity=".3" stroke-linecap="round"/></svg>`; }
   if(kind==='nono'){ let c=''; const g=['01110','11011','11111','01010','01110']; g.forEach((r,y)=>[...r].forEach((v,x)=>{ c+=`<rect x="${10+x*10}" y="${3+y*10}" width="9" height="9" rx="1.5" fill="${v==='1'?s:'var(--panel)'}"/>`; })); return `<svg viewBox="0 0 70 56" width="74" height="58">${c}</svg>`; }
   return `<svg viewBox="0 0 70 50" width="74" height="54"><path d="M10 30h50l-7 10H17z" fill="${s}"/><path d="M26 30V16h16v14M33 16V8" fill="none" stroke="${s}" stroke-width="3"/><path d="M6 44q6-4 12 0t12 0 12 0 12 0 12 0" fill="none" stroke="${s}" stroke-width="2"/></svg>`; }
 
