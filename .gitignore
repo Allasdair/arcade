@@ -6,3 +6,5 @@ games/tilecraft/src/banned.js
 games/*/tests/shots/
 games/spellsight/src/banned.js
 games/spellsight/src/excluded.js
+games/forage/src/banned.js
+games/forage/src/excluded.js

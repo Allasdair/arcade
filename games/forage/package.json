@@ -1,0 +1,8 @@
+{
+  "name": "forage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Forage for the Arcade: trace the stones, gather words.",
+  "scripts": { "test": "node tests/run.js", "layout": "python3 build.py && node tests/layout.js", "build": "python3 build.py", "words": "python3 tools/build_words.py", "grade": "node tools/grade.js" },
+  "devDependencies": { "playwright": "^1.49.0" }
+}

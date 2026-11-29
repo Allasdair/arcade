@@ -9,9 +9,9 @@
 //   service workers can't touch at all.
 // - Self-repair: if a cache goes missing (cleared by the browser or another app on this site), it's
 //   refilled the next time the app is opened online.
-const BUILD='74f4e8a9';
+const BUILD='61f24dc1';
 const PARTS={
- "arcade-shell-c443d6db8f": [
+ "arcade-shell-c8ce4d0f85": [
   "index.html",
   "fonts.css",
   "manifest.webmanifest",
@@ -70,6 +70,9 @@ const PARTS={
  ],
  "arcade-spellsight-db9cb7ce1f": [
   "spellsight/index.html"
+ ],
+ "arcade-forage-85ce10cdcf": [
+  "forage/index.html"
  ]
 };            // {cacheName: [files relative to this script]}
 const PREFIX='arcade-';

@@ -1,0 +1,7 @@
+# Private build inputs: never commit them (the banned list keeps slurs out of the game; it must not be public)
+src/banned.js
+src/excluded.js
+dist/
+node_modules/
+tests/shots/
+__pycache__/

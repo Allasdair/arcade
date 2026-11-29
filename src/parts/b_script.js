@@ -3,7 +3,7 @@
 // play-time stats, Arcade milestones and themes, and the overview. Each game owns its own save, XP, levels and unlocks.
 // The Arcade only ever reads a game's summary record, `arcade.summary.<id>`, which the game writes.
 // Storage keys are prefixed with the game's id so nothing collides.
-const VERSION='0.17', AKEY='arcade.v1';
+const VERSION='0.18', AKEY='arcade.v1';
 const GAME_BUILDS=/*GAME_BUILDS*/{}; // filled in by build.py: a hash of each game's page, for "Updated" badges
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -24,6 +24,7 @@ const GAMES=[
   {id:'quintessence',name:'Quintessence',desc:'Match the elements, master the storm',path:'quintessence/index.html',prefix:'quintessence.',art:'quintessence'},
   {id:'starling',name:'Starling',desc:'Break the swarm, conquer Neptune',path:'starling/index.html',prefix:'starling.',art:'starling'},
   {id:'spellsight',name:'Spellsight',desc:'Uncover the hidden word, cast the spell',path:'spellsight/index.html',prefix:'spellsight.',art:'spellsight'},
+  {id:'forage',name:'Forage',desc:'Trace the stones, gather words',path:'forage/index.html',prefix:'forage.',art:'forage'},
   {id:'nonogram',name:'Nonograms',desc:'Picture logic puzzles',soon:true,art:'nono'},
 ];
 const LIVE=GAMES.filter(g=>!g.soon), gameById=id=>GAMES.find(g=>g.id===id);
@@ -41,6 +42,7 @@ const NET_CHANGES=[
     'Backup now includes your friend code and friends']]];
 // What's new in the Arcade itself, newest first. Returning players see the entries since their last visit once.
 const CHANGES=[
+  ['0.18',['New game: Forage','An Acorn avatar to unlock by playing Forage']],
   ['0.17',['Online Features 0.1 (Preview): get a friend code, add friends by QR or code, and play Chess together on the same Wi-Fi']],
   ['0.16',['New game: Spellsight','A Rune avatar to unlock by playing Spellsight','Every game\'s home screen fits small phones and large text in every language: no labels running off their buttons, no words split across lines']],
   ['0.15',['New game: Starling','A Fighter avatar to unlock by playing Starling']],
@@ -401,6 +403,7 @@ function openAbout(){ sheet(`<h2>${t('About Arcade')}</h2><div class="sub">${t('
   ${t('Tilecraft\'s words: the ENABLE word list (public domain). Its filter of offensive words started from the "List of Dirty, Naughty, Obscene and Otherwise Bad Words" by its contributors, under CC BY 4.0.')}<br>
   ${t('Chess puzzles: the Lichess puzzle database (database.lichess.org), public domain (CC0). Thank you, Lichess.')}<br>
   ${t('Spellsight\'s words: the ENABLE word list (public domain), with answers chosen using SCOWL by Kevin Atkinson (its copyright and permission notice is in Spellsight\'s About).')}<br>
+  ${t('Forage\'s words: the ENABLE word list (public domain), with its common words chosen using SCOWL by Kevin Atkinson (its copyright and permission notice is in Forage\'s About).')}<br>
   ${t('QR codes: QR Code Generator for JavaScript by Kazuhiko Arase (MIT) and jsQR by Cosmo Wolfe (Apache 2.0). "QR Code" is a registered trademark of DENSO WAVE.')}<br>
   ${t('Arcade and its games are open source under the MIT licence.')}</div>
   <div class="btns"><button class="ghost" data-close>${t('Close')}</button></div>`); }

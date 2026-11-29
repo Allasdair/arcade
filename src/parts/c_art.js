@@ -58,6 +58,11 @@ function art(kind){ const a='var(--accent)', s='var(--sub)';
       :k===1?`<rect x="${x+.8}" y="19.8" width="10.4" height="12.4" rx="3" fill="none" stroke="${a}" stroke-width="1.6"/><circle cx="${x+6}" cy="26" r="2.6" fill="none" stroke="${a}" stroke-width="1.3"/>`
       :`<rect x="${x}" y="19" width="12" height="14" rx="3.5" fill="${a}" opacity=".25"/>`;
     return `<svg viewBox="0 0 74 52" width="80" height="56">${[0,2,1,2,0].map((k,i)=>st(4+i*14,k)).join('')}<path d="M8 41h58" stroke="${a}" stroke-width="1.5" opacity=".3" stroke-linecap="round"/></svg>`; }
+  if(kind==='forage'){ // a word traced through four stones: the trace runs behind them, lit stones solid, the rest dim
+    const on=[0,4,5,7], X=i=>14+(i%3)*17, Y=i=>4+Math.floor(i/3)*16; let c='';
+    for(let i=0;i<9;i++) c+=`<rect x="${X(i)}" y="${Y(i)}" width="12" height="12" rx="3.5" fill="${a}" opacity="${on.includes(i)?1:.22}"/>`;
+    const path=`<path d="M${on.map(i=>`${X(i)+6} ${Y(i)+6}`).join(' L')}" fill="none" stroke="${a}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`;
+    return `<svg viewBox="0 0 74 54" width="80" height="58">${path}${c}<circle cx="${X(0)+6}" cy="${Y(0)+6}" r="1.8" fill="var(--accentInk)"/></svg>`; }
   if(kind==='nono'){ let c=''; const g=['01110','11011','11111','01010','01110']; g.forEach((r,y)=>[...r].forEach((v,x)=>{ c+=`<rect x="${10+x*10}" y="${3+y*10}" width="9" height="9" rx="1.5" fill="${v==='1'?s:'var(--panel)'}"/>`; })); return `<svg viewBox="0 0 70 56" width="74" height="58">${c}</svg>`; }
   return `<svg viewBox="0 0 70 50" width="74" height="54"><path d="M10 30h50l-7 10H17z" fill="${s}"/><path d="M26 30V16h16v14M33 16V8" fill="none" stroke="${s}" stroke-width="3"/><path d="M6 44q6-4 12 0t12 0 12 0 12 0 12 0" fill="none" stroke="${s}" stroke-width="2"/></svg>`; }
 

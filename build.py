@@ -109,7 +109,7 @@ def build_from_source(game, folder, out_rel, settings_btn):
     assert html.count(link) == 1 and 'window.__ARCADE__=1' in html, f'{game}: not an Arcade build'
     return import_check(html.replace(link, link + '\n' + HEAD_LINKS), game, settings_btn)
 
-GAME_PAGES = ['sweep', 'shipfight', 'snake', 't2048', 'linefall', 'drift', 'tilecraft', 'solitaire', 'mahjong', 'sudoku', 'chess', 'quintessence', 'starling', 'spellsight']
+GAME_PAGES = ['sweep', 'shipfight', 'snake', 't2048', 'linefall', 'drift', 'tilecraft', 'solitaire', 'mahjong', 'sudoku', 'chess', 'quintessence', 'starling', 'spellsight', 'forage']
 
 def build_shell():
     """The Arcade home, assembled from src/parts: the page and styles, the translation table, the script and the card art.
@@ -144,7 +144,8 @@ def main():
                                   ('chess', 'chess', 'chess/index.html', 'settingsBtn'),
                                   ('quintessence', 'quintessence', 'quintessence/index.html', 'settingsBtn'),
                                   ('starling', 'starling', 'starling/index.html', 'settingsBtn'),
-                                  ('spellsight', 'spellsight', 'spellsight/index.html', 'settingsBtn')]:
+                                  ('spellsight', 'spellsight', 'spellsight/index.html', 'settingsBtn'),
+                                  ('forage', 'forage', 'forage/index.html', 'settingsBtn')]:
         os.makedirs(os.path.join(out, gid))
         open(os.path.join(out, gid, 'index.html'), 'w', encoding='utf-8').write(build_from_source(gid, folder, rel, btn))
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(build_shell())
@@ -159,7 +160,7 @@ def main():
     ls = lambda d, ext: sorted(d + '/' + f for f in os.listdir(os.path.join(out, d)) if f.endswith(ext))
     parts = {'shell': ['index.html', 'fonts.css', 'manifest.webmanifest', 'avatars.js'] + ls('fonts', '.woff2') + ls('icons', '.png'),
              'net': ['net.js', 'qrscan.js'],
-             'sweep': ['sweep/index.html'], 'shipfight': ['shipfight/index.html'], 'snake': ['snake/index.html'], 't2048': ['t2048/index.html'], 'linefall': ['linefall/index.html'], 'drift': ['drift/index.html'], 'tilecraft': ['tilecraft/index.html'], 'solitaire': ['solitaire/index.html'], 'mahjong': ['mahjong/index.html'], 'sudoku': ['sudoku/index.html'], 'chess': ['chess/index.html'], 'quintessence': ['quintessence/index.html'], 'starling': ['starling/index.html'], 'spellsight': ['spellsight/index.html']}
+             'sweep': ['sweep/index.html'], 'shipfight': ['shipfight/index.html'], 'snake': ['snake/index.html'], 't2048': ['t2048/index.html'], 'linefall': ['linefall/index.html'], 'drift': ['drift/index.html'], 'tilecraft': ['tilecraft/index.html'], 'solitaire': ['solitaire/index.html'], 'mahjong': ['mahjong/index.html'], 'sudoku': ['sudoku/index.html'], 'chess': ['chess/index.html'], 'quintessence': ['quintessence/index.html'], 'starling': ['starling/index.html'], 'spellsight': ['spellsight/index.html'], 'forage': ['forage/index.html']}
     named = {}
     for part, files in parts.items():
         h = hashlib.sha1(b''.join(open(os.path.join(out, f), 'rb').read() for f in files)).hexdigest()[:10]
@@ -167,7 +168,7 @@ def main():
     build = hashlib.sha1(json.dumps(named, sort_keys=True).encode()).hexdigest()[:8]
     sw = rd(root, 'web', 'sw.template.js').replace('__BUILD__', build).replace('__PARTS__', json.dumps(named, indent=1))
     open(os.path.join(out, 'sw.js'), 'w', encoding='utf-8').write(sw)
-    print(f'built docs/ (Arcade + Sweep + Ship Fight + Snake + 2048 + Linefall + Drift + Tilecraft + Solitaire + Mahjong + Sudoku + Chess + Quintessence + Starling + Spellsight, build {build})')
+    print(f'built docs/ (Arcade + Sweep + Ship Fight + Snake + 2048 + Linefall + Drift + Tilecraft + Solitaire + Mahjong + Sudoku + Chess + Quintessence + Starling + Spellsight + Forage, build {build})')
     print('\n'.join(IMPORT_LOG))
     for n in named: print('  cache', n)
 
