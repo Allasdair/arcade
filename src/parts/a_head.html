@@ -95,7 +95,9 @@ button.card:active{transform:scale(.98)}
 .sw.on{background:var(--accent)}.sw.on::after{left:22px;background:var(--accentInk)}
 .set{flex-direction:column;align-items:stretch;gap:0;padding:8px 16px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;width:100%;font-weight:600;font-size:15px}
-.srow .v{color:var(--sub);font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.srow>span:first-child{min-width:0;overflow-wrap:break-word}
+div.srow{flex-wrap:wrap}div.srow>span:first-child{min-width:min-content}div.srow .seg{margin-left:auto}
+.srow .v{color:var(--sub);font-weight:600;text-align:right;max-width:48%;flex:none;overflow-wrap:break-word}
 .slabel{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--sub);margin:14px 2px 2px}
 .slabel:first-child{margin-top:6px}
 .seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:3px;flex:none}
@@ -142,6 +144,29 @@ textarea.field{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12p
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translate(-50%,calc(-100% - env(safe-area-inset-top) - 24px));opacity:0;background:var(--accent);color:var(--accentInk);padding:11px 16px;border-radius:14px;font-weight:600;font-size:14px;z-index:40;transition:transform .3s,opacity .3s;max-width:calc(100% - 32px);text-align:center}
 .toast.on{transform:translate(-50%,0);opacity:1}
 .nomotion *{transition:none!important}
+/* friends (Online Features) */
+.fcard{flex-direction:column;align-items:stretch;gap:12px}
+.fme{display:flex;align-items:center;gap:14px}
+.fcode{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:700;font-size:21px;letter-spacing:.04em;margin-top:2px;white-space:nowrap}
+.fbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fbtns button{min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:10px 8px;font-weight:700;font-size:14px;text-align:center}
+.fbtns button.wide{grid-column:1/-1}
+.frow{display:flex;align-items:center;gap:12px;padding:11px 0;width:100%}
+.frow+.frow,.fdet+.frow{border-top:1px solid var(--line)}
+.frow .n{font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.frow .d{color:var(--sub);font-size:12.5px;line-height:1.35}
+.frow .cd{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;color:var(--sub)}
+.frow.unv .av{opacity:.55;filter:grayscale(1)}
+.vb{font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:2px 6px;background:var(--bg);color:var(--sub)}
+.vb.ok{background:var(--good);color:#fff}
+.fdet{padding:0 0 12px 52px;font-size:13px;color:var(--sub)}
+.fdet .kv{padding:6px 0;font-size:13px}
+.fdet .fbtns{margin-top:8px}
+.fver{display:flex;justify-content:center;align-items:center;gap:8px;margin:22px 0 6px;color:var(--sub);font-size:12.5px;font-weight:700;flex-wrap:wrap}
+.fver .pv{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border:1.5px solid var(--sub);border-radius:6px;padding:1px 6px}
+.fver button{color:var(--ink);text-decoration:underline;font-weight:700;font-size:12.5px}
+.cfield{font-family:"JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
+.cok{color:var(--good)!important}.cbad{color:#c8372d!important}
 </style>
 </head><body>
 
@@ -158,6 +183,11 @@ textarea.field{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12p
 <section id="prof" class="screen">
   <div class="topbar"><button class="iconbtn" data-go="home" aria-label="Back"></button><h2 data-t>Profile</h2></div>
   <div class="scroll" id="profBody"></div>
+</section>
+
+<section id="friends" class="screen">
+  <div class="topbar"><button class="iconbtn" data-go="prof" aria-label="Back"></button><h2 data-t>Friends</h2></div>
+  <div class="scroll" id="frBody"></div>
 </section>
 
 <section id="ach" class="screen">

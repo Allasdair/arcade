@@ -35,6 +35,7 @@ button.card:active{transform:scale(.98)}
 .row2 .card .t{font-size:15.5px}
 .card .s{color:var(--sub);font-size:13px;margin-top:2px;line-height:1.3;overflow-wrap:anywhere}
 .card .grow{flex:1;min-width:0}
+.nact{display:flex;gap:8px;margin:-4px 0 12px}.nact button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 8px;font-weight:700;font-size:13px;text-align:center}
 .card .r{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;flex:none;max-width:42%}
 .card .r b{display:block;font-size:15px}
 .card .r span{font-size:10.5px;color:var(--sub);text-transform:uppercase;letter-spacing:.07em;font-weight:600}
@@ -286,7 +287,7 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-11-26',n:['First playable demo: play the computer at 8 strengths, with a colour choice, an optional clock and Chess960.','Puzzles from the Lichess puzzle database, by difficulty or theme, plus a Puzzle Streak that gets harder as you go.','Three campaigns of 15 levels: puzzle sets, endgame drills, position games and games against rising strengths.','A Daily puzzle, the same for everyone, easier on Monday and harder on Sunday.','2-Player: pass-and-play, or share codes that carry the whole game (and your Arcade avatar).','Post-game analysis: every move classified, an evaluation graph and your accuracy.','Our own engine, our own pieces and boards, and original music: Study and Gambit, plus Sweep\'s Daylight.']}];
+const CHANGES=[{v:'0.2.0',d:'2026-11-28',n:['Nearby: play a friend live on the same Wi-Fi, phone to phone. Two quick scans to connect, with clocks, resign and draw offers. If the link drops, reconnect or carry on by share code.','Nearby wins count toward Rivals, and two new achievements: Neighbours and Circle of Friends.']},{v:'0.1.0',d:'2026-11-26',n:['First playable demo: play the computer at 8 strengths, with a colour choice, an optional clock and Chess960.','Puzzles from the Lichess puzzle database, by difficulty or theme, plus a Puzzle Streak that gets harder as you go.','Three campaigns of 15 levels: puzzle sets, endgame drills, position games and games against rising strengths.','A Daily puzzle, the same for everyone, easier on Monday and harder on Sunday.','2-Player: pass-and-play, or share codes that carry the whole game (and your Arcade avatar).','Post-game analysis: every move classified, an evaluation graph and your accuracy.','Our own engine, our own pieces and boards, and original music: Study and Gambit, plus Sweep\'s Daylight.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -659,21 +660,28 @@ function openTp(){ renderTp(); show('tp'); }
 const ago=t=>{ const s=(Date.now()-t)/1000; return s<90?T('just now'):s<5400?TF('{0} min ago',Math.round(s/60)):s<129600?TF('{0} h ago',Math.round(s/3600)):TF('{0} days ago',Math.round(s/86400)); };
 // your seat always uses your current Arcade avatar; the other seat keeps the number from their latest code
 const gAvs=g=>{ const a=(g.avs||[0,0]).slice(); if(g.mode==='code'&&myAv()) a[g.me]=myAv(); else if(g.mode==='local'&&!a[0]) a[0]=myAv(); return a; };
-function tpStatus(g){ try{ return codeStatus(g); }catch(e){ return {over:false,p:fromFEN(START_FEN)}; } }
+function tpStatus(g){ try{ if(g.flag){ const p=codeStatus(Object.assign({},g,{end:0})).p; return {over:true,result:g.flag,reason:g.flagReason||'time',winner:g.flag==='1-0'?WHITE:g.flag==='0-1'?BLACK:null,p}; } return codeStatus(g); }catch(e){ return {over:false,p:fromFEN(START_FEN)}; } }
 function renderTp(){ let h=`<div class="top">${backBtn}<h2>2-Player</h2></div>
   <div class="row2" style="margin-bottom:10px"><button class="card" id="tNew"><div class="grow"><div class="t">New game</div><div class="s">Send it by share code</div></div></button>
   <button class="card" id="tPaste"><div class="grow"><div class="t">Paste code</div><div class="s">Join or reply</div></div></button></div>
+  ${NETOK()?`<button class="card" id="tNear"><div class="grow"><div class="t">Nearby (same Wi-Fi)</div><div class="s">Play live, phone to phone</div></div><div class="r"><b>${S.tp.nearWins||0}</b><span>Wins</span></div></button>`:''}
   <button class="card" id="tLocal"><div class="grow"><div class="t">Pass-and-play</div><div class="s">Two players on this device</div></div><div class="r"><b>${S.rec.pp.w}–${S.rec.pp.d}–${S.rec.pp.b}</b><span>W · D · B</span></div></button>
   <div class="label">Games <span>${S.tp.games.length}</span></div>`;
   if(!S.tp.games.length) h+=`<div class="sub" style="color:var(--sub);font-size:13.5px;margin:0 4px">No games yet. Start one and send the code to a friend.</div>`;
   for(const g of S.tp.games){ const st=tpStatus(g), loc=g.mode==='local', turnSeat=st.over?-1:seatOf(g,st.p.side), mine=loc||turnSeat===g.me, opp=loc?null:1-g.me;
-    const status=st.over?(st.result==='1/2-1/2'?'Draw':TF('{0} won',T(colourName(st.winner)))):loc?TF('{0} to move',T(colourName(st.p.side))):mine?'Your turn':'Waiting';
-    h+=`<div class="card" style="padding:0"><button class="card" style="margin:0;border:0;flex:1" data-g="${g.id}">${avOn()?`<span style="display:flex;gap:2px">${loc?avH(gAvs(g)[0],g.names[0],34)+avH(gAvs(g)[1],g.names[1],34):avH(gAvs(g)[opp],g.names[opp]||'?',40)}</span>`:''}<div class="grow"><div class="t">${loc?`<span data-raw>${esc(g.names[0])} &amp; ${esc(g.names[1])}</span>`:`<span data-raw>${esc(g.names[opp]||T('Waiting for a friend'))}</span>`}</div>
+    const near=isNear(g), live=near&&nearLive(g.id);
+    const status=st.over?(st.result==='1/2-1/2'?'Draw':TF('{0} won',T(colourName(st.winner)))):loc?TF('{0} to move',T(colourName(st.p.side))):near&&!live?'Not connected':mine?'Your turn':'Waiting';
+    h+=`<div class="card" style="padding:0"><button class="card" style="margin:0;border:0;flex:1" data-g="${esc(g.id)}">${avOn()?`<span style="display:flex;gap:2px">${loc?avH(gAvs(g)[0],g.names[0],34)+avH(gAvs(g)[1],g.names[1],34):avH(gAvs(g)[opp],g.names[opp]||'?',40)}</span>`:''}<div class="grow"><div class="t">${near?WIFI:''}${loc?`<span data-raw>${esc(g.names[0])} &amp; ${esc(g.names[1])}</span>`:`<span data-raw>${esc(g.names[opp]||T('Waiting for a friend'))}</span>`}</div>
       <div class="s"><b style="color:${!st.over&&mine&&!loc?'var(--good)':'var(--sub)'}">${esc(T(status))}</b> · ${esc(TF('{0} moves',Math.ceil(g.moves.length/2)))}${g.c960>=0?' · 960':''} · ${esc(ago(g.last))}</div></div></button>
-      <button class="iconbtn" style="margin-right:10px" data-del="${g.id}" aria-label="Delete game"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>`; }
+      <button class="iconbtn" style="margin-right:10px" data-del="${esc(g.id)}" aria-label="Delete game"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div>
+      ${near&&!st.over&&!live&&NETOK()?`<div class="nact"><button data-rc="${esc(g.id)}">Reconnect</button><button data-cc="${esc(g.id)}">Continue by code</button></div>`:''}`; }
   h+=`<div class="sub" style="color:var(--sub);font-size:12px;margin:14px 4px">Share-code games give no XP, but wins count toward the Rivals achievements. Pass-and-play counts nothing. Codes aren't secret: it's friendly play, not ranked.</div>`;
+  if(NETOK()) h+=`<div class="sub" style="color:var(--sub);font-size:12px;margin:0 4px 14px">Nearby games count like share-code games.</div>`;
   $('#tpBody').innerHTML=h;
   $('#tNew').onclick=()=>tpSetup('code'); $('#tLocal').onclick=()=>tpSetup('local'); $('#tPaste').onclick=()=>tpPaste();
+  if($('#tNear')) $('#tNear').onclick=()=>nearSheet(null);
+  $$('#tpBody [data-rc]').forEach(b=>b.onclick=()=>nearReconnect(tpFind(S,b.dataset.rc)));
+  $$('#tpBody [data-cc]').forEach(b=>b.onclick=()=>{ const g=tpFind(S,b.dataset.cc); nearToCode(g); });
   $$('#tpBody [data-g]').forEach(b=>b.onclick=()=>openTpGame(tpFind(S,b.dataset.g)));
   let armed=null; $$('#tpBody [data-del]').forEach(b=>b.onclick=()=>{ const id=b.dataset.del; if(armed!==id){ armed=id; toast('Tap again to delete this game'); return; } tpDelete(S,id); persist(); renderTp(); toast('Game deleted'); }); }
 function tpSetup(mode){ let n1=P.name||'', n2='', av2=0, colour='white', c960=false, clock='none';
@@ -716,7 +724,161 @@ function tpCodeText(g){ const code=encodeGame({id:g.idb,c960:g.c960,p0black:g.p0
   return `${head}\n${T('Paste this whole message into Chess (2-Player → Paste code):')}\n${code}`; }
 function openTpGame(g){ const loc=g.mode==='local', st=tpStatus(g);
   if(st.over){ const run=newRun({mode:loc?'pp':'tp',gid:g.id,g:{start:g.c960>=0?fen960(g.c960):START_FEN,moves:g.moves.slice(),c960:g.c960},me:loc?null:colourOf(g,g.me)}); startGame(run); G.sendEnd=false; endGame(st); return; }
-  startGame(newRun({mode:loc?'pp':'tp',gid:g.id,g:{start:g.c960>=0?fen960(g.c960):START_FEN,moves:g.moves.slice(),c960:g.c960},me:loc?null:colourOf(g,g.me),clock:loc?g.clock:null,left:loc?(g.left||(g.clock?[CLOCKS[g.clock].base,CLOCKS[g.clock].base]:null)):null})); }
+  const ck=loc||isNear(g);
+  startGame(newRun({mode:loc?'pp':'tp',gid:g.id,g:{start:g.c960>=0?fen960(g.c960):START_FEN,moves:g.moves.slice(),c960:g.c960},me:loc?null:colourOf(g,g.me),clock:ck?g.clock:null,left:ck?(g.left||(g.clock?[CLOCKS[g.clock].base,CLOCKS[g.clock].base]:null)):null}));
+  if(isNear(g)&&nearLive(g.id)) wakeOn(); }
+
+// ===================== NEARBY (Online Features 0.1: same Wi-Fi, phone to phone) =====================
+// Only in the Arcade build, with window.ArcadeNet and the Arcade's Nearby setting on. A Nearby game is a 2-Player game
+// (g.mode 'near') whose moves travel live over a direct link between the phones. It saves after every move like any
+// other game, so it can reconnect (a new pair of scans), or carry on as a share-code game when the players are apart.
+// Messages: accept / decline, sync {moves, end, offer, left, flag}, mv {i: index among the legal moves sorted by UCI,
+// ply, h: 32-bit position hash, left, offer}, ack {ply}, need (send me a sync), end {end}, over {result, reason}.
+const NETOK=()=>!!(ARCADE&&window.ArcadeNet&&ArcadeNet.settings().nearby);
+const WIFI='<svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px;margin-right:5px;vertical-align:-2px;color:var(--sub)"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>';
+let NEAR=null; // the live link: {conn, gid, host}
+const isNear=g=>!!g&&g.mode==='near';
+const nearLive=gid=>!!NEAR&&NEAR.gid===gid&&NEAR.conn.state==='open';
+const posHash=p=>p.hl>>>0;
+const nearSend=o=>!!NEAR&&NEAR.conn.send(o);
+// The other phone is trusted to be who it says (the signed hello), not to send sensible data: every field is checked.
+const UCI_RE=/^[a-h][1-8][a-h][1-8][qrbn]?$/, MAX_PLY=1200;
+const okIdb=b=>Array.isArray(b)&&b.length===6&&b.every(v=>Number.isInteger(v)&&v>=0&&v<=255);
+const okClock=c=>c==null||(typeof c==='string'&&Object.prototype.hasOwnProperty.call(CLOCKS,c)&&!!CLOCKS[c]);
+const okMeta=m=>!!m&&typeof m==='object'&&okIdb(m.idb)&&m.id===idHex(m.idb)&&Number.isInteger(m.c960)&&m.c960>=-1&&m.c960<960&&typeof m.p0black==='boolean'&&okClock(m.clock);
+const okLeft=a=>Array.isArray(a)&&a.length===2&&a.every(v=>typeof v==='number'&&isFinite(v)&&v>=0&&v<=4*3600e3);
+const okLine=a=>Array.isArray(a)&&a.length<=MAX_PLY&&a.every(u=>typeof u==='string'&&UCI_RE.test(u));
+const peerColour=g=>colourOf(g,1-g.me);
+let wake=null;
+async function wakeOn(){ try{ if(!wake&&navigator.wakeLock&&ArcadeNet.settings().awake){ wake=await navigator.wakeLock.request('screen'); wake.addEventListener('release',()=>{ wake=null; }); } }catch(e){} }
+function wakeOff(){ if(wake){ wake.release().catch(()=>{}); wake=null; } }
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&G&&nearLive(G.gid)) wakeOn(); });
+function nearClose(){ const n=NEAR; NEAR=null; wakeOff(); if(n) try{ n.conn.close(); }catch(e){} }
+function nearSheet(expect){ openSheet(`<h2>Nearby (same Wi-Fi)</h2><div class="sub">Play live, phone to phone. Both phones need the same Wi-Fi or one phone's hotspot.</div>
+  <button class="card" id="nInv"><div class="grow"><div class="t">Invite</div><div class="s">You set up the game; they scan your code.</div></div></button>
+  <button class="card" id="nJoin"><div class="grow"><div class="t">Join</div><div class="s">Scan their invite.</div></div></button>
+  <div class="btns"><button class="ghost" data-close>Close</button></div>`);
+  $('#nInv').onclick=()=>{ closeSheet(); nearSetup(expect); }; $('#nJoin').onclick=()=>{ closeSheet(); nearJoin(expect,null); }; }
+function nearSetup(expect){ let colour='random', clock='none', c960=false;
+  const draw=()=>{ openSheet(`<h2>Invite to a nearby game</h2><div class="sub">Your friend sees these settings before they accept.</div>
+    <div class="opt"><div class="h">You play</div>${segHtml('colour',[['white','White'],['black','Black'],['random','Random']],colour)}</div>
+    <div class="opt"><div class="h">Clock</div>${segHtml('clock',[['none','None'],['10','10 min'],['5+3','5 + 3'],['3+2','3 + 2']],clock)}</div>
+    <div class="opt"><div class="h">Start position</div>${segHtml('c960',[['0','Standard'],['1','Chess960']],c960?'1':'0')}</div>
+    <div class="btns"><button class="ghost" data-close>Close</button><button class="primary" id="nGo">Invite</button></div>`);
+    $$('#sheet [data-seg]').forEach(gp=>gp.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const k=gp.dataset.seg; if(k==='colour') colour=b.dataset.v; else if(k==='clock') clock=b.dataset.v; else c960=b.dataset.v==='1'; draw(); }));
+    $('#nGo').onclick=()=>{ closeSheet(); const idb=newGameId();
+      nearHost({id:idHex(idb),idb,c960:c960?Math.floor(Math.random()*960):-1,p0black:colour==='black'||(colour==='random'&&Math.random()<.5),clock:clock==='none'?null:clock},expect,null); }; };
+  draw(); }
+function nearFail(e,resume){ if(e&&e.message==='code'){ if(resume) nearToCode(resume); else tpSetup('code'); } }
+function nearAttach(conn,g,host){ NEAR={conn,gid:g.id,host};
+  conn.on('msg',m=>{ if(NEAR&&NEAR.conn===conn) nearMsg(m); });
+  const gone=()=>{ if(NEAR&&NEAR.conn===conn) nearLost(); }; conn.on('lost',gone); conn.on('close',gone);
+  conn.on('friend',()=>{ toast(TF('{0} added you as a friend',conn.peer.name||T('Your friend'))); });
+  // names and avatars follow the Arcade profile; the other seat takes theirs from this connection
+  const o=1-g.me; g.names[o]=cleanName(conn.peer.name)||g.names[o]; g.avs=g.avs||[0,0]; g.avs[o]=conn.peer.av; g.peer=conn.peer.code; tpSave(S,g); persist(); }
+// host: set up → Invite → they accept → play
+async function nearHost(st,expect,resume){ const meta={v:1,id:st.id,idb:st.idb,c960:st.c960,p0black:st.p0black,clock:st.clock};
+  let conn; try{ conn=await ArcadeNet.host({game:'chess',title:'Chess',meta,expect}); }catch(e){ nearFail(e,resume); return; }
+  if(resume&&resume.peer&&resume.peer!==conn.peer.code){ conn.close(); toast('This game is with someone else.'); return; }
+  let g=resume||tpFind(S,st.id);
+  if(!g){ g={id:st.id,idb:st.idb,mode:'near',host:true,me:0,names:[P.name||T('Player 1'),conn.peer.name||T('Player 2')],avs:[myAv(),conn.peer.av],c960:st.c960,p0black:st.p0black,moves:[],end:0,offer:false,
+      last:Date.now(),over:false,turn:0,clock:st.clock,left:st.clock?[CLOCKS[st.clock].base,CLOCKS[st.clock].base]:null,peer:conn.peer.code}; }
+  nearAttach(conn,g,true);
+  openSheet(`<div style="margin-bottom:8px">${avH(conn.peer.av,conn.peer.name,44)}</div><h2 data-raw>${esc(TF('Waiting for {0} to accept…',conn.peer.name||T('your friend')))}</h2>
+    ${conn.peer.mismatch?`<div class="sub" style="color:#c8372d" data-raw>${esc(ArcadeNet.ui.T('This isn\'t the code you added.'))}</div>`:''}
+    <div class="btns"><button class="ghost" id="nwX">Cancel</button></div>`);
+  $('#nwX').onclick=()=>{ closeSheet(); nearClose(); if(!resume&&!g.moves.length) tpDelete(S,g.id); persist(); };
+  NEAR.waitAccept=()=>{ NEAR.waitAccept=null; closeSheet(); if(!tpFind(S,g.id)) tpSave(S,g); persist(); openTpGame(g); nearSendSync(g); }; }
+// guest: Join → scan → accept their settings → play (a game we already share resumes without asking)
+async function nearJoin(expect,resume){ let conn; try{ conn=await ArcadeNet.join({game:'chess',title:'Chess',expect}); }catch(e){ nearFail(e,resume); return; }
+  const m=conn.meta||{}; if(!okMeta(m)){ conn.close(); toast('That invite didn\'t work'); return; }
+  const have=tpFind(S,m.id);
+  if(have){ if(!isNear(have)||have.peer!==conn.peer.code){ conn.send({k:'decline'}); conn.close(); toast('This game is with someone else.'); return; }
+    nearAttach(conn,have,false); conn.send({k:'accept'}); openTpGame(have); nearSendSync(have); return; }
+  const you=T(colourName(m.p0black?WHITE:BLACK));
+  openSheet(`<div style="margin-bottom:8px">${avH(conn.peer.av,conn.peer.name,44)}</div><h2 data-raw>${esc(TF('Join {0}\'s game',conn.peer.name||T('Player 1')))}</h2>
+    <div class="sub" data-raw>${esc(TF('You play {0}',you))}${m.c960>=0?' · Chess960':''}${m.clock?' · '+esc(CLOCKS[m.clock].name):''}</div>
+    ${conn.peer.friend?'':`<div class="sub" data-raw>${esc(ArcadeNet.ui.T('Not in your friends'))}</div>`}
+    ${conn.peer.mismatch?`<div class="sub" style="color:#c8372d" data-raw>${esc(ArcadeNet.ui.T('This isn\'t the code you added.'))}</div>`:''}
+    <div class="btns"><button class="ghost" id="jNo">Decline</button><button class="primary" id="jYes">Play</button></div>`);
+  $('#jNo').onclick=()=>{ closeSheet(); conn.send({k:'decline'}); setTimeout(()=>conn.close(),150); };
+  $('#jYes').onclick=()=>{ closeSheet();
+    const g={id:m.id,idb:m.idb.slice(),mode:'near',host:false,me:1,names:[cleanName(conn.peer.name)||T('Player 1'),P.name||T('Player 2')],avs:[conn.peer.av,myAv()],c960:m.c960,p0black:!!m.p0black,moves:[],end:0,offer:false,
+      last:Date.now(),over:false,turn:0,clock:m.clock||null,left:m.clock?[CLOCKS[m.clock].base,CLOCKS[m.clock].base]:null,peer:conn.peer.code};
+    tpSave(S,g); persist(); nearAttach(conn,g,false); conn.send({k:'accept'}); openTpGame(g); nearSendSync(g); }; }
+const curMoves=g=>G&&G.mode==='tp'&&G.gid===g.id?G.g.moves.slice():g.moves.slice();
+function nearSendSync(g){ const live=G&&G.mode==='tp'&&G.gid===g.id; if(live) commitClock();
+  nearSend({k:'sync',moves:curMoves(g),end:g.end||0,offer:!!g.offer,left:live?G.left:g.left,flag:g.flag||null,flagReason:g.flagReason||null}); }
+const validLine=(g,moves)=>{ try{ const p=fromFEN(g.c960>=0?fen960(g.c960):START_FEN); if(g.c960>=0) p.c960=true; for(const u of moves){ const m=fromUci(p,u); if(!m) return false; makeMove(p,m); } return true; }catch(e){ return false; } };
+const prefixOf=(a,b)=>a.length<=b.length&&a.every((u,i)=>u===b[i]);
+// both phones send a sync on connect; the longer line wins (the host's if they ever disagree)
+// Each phone saves its own moves before sending them, so the phone that's behind can only be missing the other
+// player's moves: a longer line is adopted only if every extra move is theirs. Lines that disagree are never merged.
+function nearSync(g,m){ if(!okLine(m.moves)) return; const mine=curMoves(g), theirs=m.moves; let changed=false, adopt=false;
+  if(!prefixOf(theirs,mine)&&!prefixOf(mine,theirs)){ nearClose(); toast('These two games don\'t match any more. Your game is unchanged.'); if(cur==='game'&&G&&G.gid===g.id) tpBanner(); return; }
+  if(theirs.length>mine.length&&validLine(g,theirs)){ const p=posAt({start:g.c960>=0?fen960(g.c960):START_FEN,moves:mine,c960:g.c960});
+    adopt=true; for(let k=mine.length;k<theirs.length;k++){ if(p.side!==peerColour(g)){ adopt=false; break; } makeMove(p,fromUci(p,theirs[k])); } }
+  if(adopt){ g.moves=theirs.slice(); if(okLeft(m.left)) g.left=m.left.slice(); g.offer=!!m.offer; g.myOffer=false; changed=true; }
+  else if(theirs.length===mine.length&&okLeft(m.left)&&g.clock&&!NEAR.host){ g.left=m.left.slice(); changed=true; } // same position: the host's clocks
+  if(nearEndOk(g,m.end)&&!g.end){ g.end=m.end; changed=true; }
+  if(!g.host&&g.clock&&['1-0','0-1','1/2-1/2'].includes(m.flag)&&!g.flag){ g.flag=m.flag; g.flagReason=m.flagReason==='timeout-draw'?'timeout-draw':'time'; changed=true; }
+  if(!changed) return; g.last=Date.now(); tpSave(S,g); persist();
+  if(G&&G.mode==='tp'&&G.gid===g.id){ if(!adopt&&g.left&&!G.over&&!tpStatus(g).over){ G.left=g.left.slice(); drawBars(); return; } openTpGame(g); } }
+function nearSendMove(g){ const n=G.g.moves.length; if(!n) return; const q=posAt(G.g,n-1), L=sortedLegal(q), i=L.findIndex(x=>x[0]===G.g.moves[n-1]);
+  g.offer=!!G.offerNext; g.myOffer=g.offer; G.offerNext=false; nearSend({k:'mv',i,ply:n,h:posHash(G.pos),left:G.left?G.left.slice():null,offer:g.offer}); }
+function nearRemoteMove(g,m){ if(!Number.isInteger(m.i)||!Number.isInteger(m.ply)||typeof m.h!=='number'||g.end||g.flag) return;
+  const live=G&&G.mode==='tp'&&G.gid===g.id&&!G.over, local=live?G.g.moves.length:g.moves.length;
+  if(m.ply<=local){ nearSend({k:'ack',ply:local}); return; }
+  if(m.ply!==local+1){ nearSend({k:'need'}); return; }
+  const p=live?G.pos:posAt({start:g.c960>=0?fen960(g.c960):START_FEN,moves:g.moves,c960:g.c960}), L=sortedLegal(p);
+  if(p.side!==peerColour(g)) { nearSend({k:'need'}); return; } // never a move for this phone's player
+  if(!(m.i>=0&&m.i<L.length)){ nearSend({k:'need'}); return; }
+  const q=clonePos(p); q.undo=[]; q.hist=p.hist.slice(); makeMove(q,L[m.i][1]);
+  if(posHash(q)!==m.h>>>0){ nearSend({k:'need'}); return; } // shouldn't happen: rebuild from the full move list
+  g.offer=!!m.offer; g.myOffer=false; // they moved: any draw this phone offered has lapsed
+  if(live){ if(viewPly!=null){ viewPly=null; hideBanner(); } G.remoteMove=true; playMove(L[m.i][1],{}); G.remoteMove=false; if(okLeft(m.left)&&G.left&&!G.over){ G.left=m.left.slice(); saveGame(); drawBars(); } }
+  else { g.moves.push(L[m.i][0]); if(okLeft(m.left)) g.left=m.left.slice(); g.last=Date.now(); const st=tpStatus(g); g.over=st.over; tpSave(S,g); persist(); }
+  nearSend({k:'ack',ply:m.ply}); }
+const nearEndOk=(g,e)=>(e===1&&peerColour(g)===WHITE)||(e===2&&peerColour(g)===BLACK)||(e===3&&!!g.myOffer);
+function nearMsg(m){ const g=NEAR&&tpFind(S,NEAR.gid); if(!m||typeof m.k!=='string') return;
+  if(m.k==='accept'){ if(NEAR.waitAccept) NEAR.waitAccept(); return; }
+  if(m.k==='decline'){ if(!NEAR.waitAccept) return; const nm=g?g.names[1-g.me]:''; closeSheet(); nearClose(); if(g&&!g.moves.length) tpDelete(S,g.id); persist(); toast(TF('{0} declined',nm||T('Your friend'))); return; }
+  if(!g) return;
+  if(m.k==='sync') nearSync(g,m);
+  else if(m.k==='mv') nearRemoteMove(g,m);
+  else if(m.k==='need') nearSendSync(g);
+  else if(m.k==='end'&&nearEndOk(g,m.end)&&!g.end&&!g.flag){ g.end=m.end; g.offer=false; g.myOffer=false; tpSave(S,g); persist();
+    if(G&&G.mode==='tp'&&G.gid===g.id&&!G.over){ hideBanner(); saveGame(); endGame(tpStatus(g)); } }
+  // flag falls: only the host decides them, and only in a game with a clock
+  else if(m.k==='over'&&!g.host&&g.clock&&!g.flag&&!g.end&&['1-0','0-1','1/2-1/2'].includes(m.result)){ g.flag=m.result; g.flagReason=m.reason==='timeout-draw'?'timeout-draw':'time'; if(okLeft(m.left)) g.left=m.left.slice(); tpSave(S,g); persist();
+    if(G&&G.mode==='tp'&&G.gid===g.id&&!G.over){ if(okLeft(m.left)&&G.left) G.left=m.left.slice(); endGame({over:true,result:g.flag,reason:g.flagReason}); } } }
+function nearLost(){ const n=NEAR; NEAR=null; wakeOff(); const g=tpFind(S,n.gid);
+  if(n.waitAccept){ closeSheet(); toast(ArcadeNet.ui.T('Connection lost')); return; }
+  if(!g||!G||G.mode!=='tp'||G.gid!==g.id||G.over){ if(cur==='tp') renderTp(); return; }
+  stopClock(); saveGame(); render(); tpBanner();
+  ArcadeNet.ui.lost({name:g.names[1-g.me]}).then(k=>{ if(k==='reconnect') nearReconnect(g); else if(k==='code') nearToCode(g); }); }
+// the original host invites again; the guest joins. The game picks up from whichever phone is further on.
+function nearReconnect(g){ if(!g||!NETOK()) return; if(g.host) nearHost({id:g.id,idb:g.idb,c960:g.c960,p0black:g.p0black,clock:g.clock},g.peer,g); else nearJoin(g.peer,g); }
+// a Nearby game becomes a normal share-code game at the current position; its CHF1 code carries every move so far
+function nearToCode(g){ if(!g) return; if(NEAR&&NEAR.gid===g.id) nearClose(); g.mode='code'; g.clock=null; g.left=null; g.wasNear=true; g.last=Date.now(); tpSave(S,g); persist();
+  openTpGame(g); const st=tpStatus(g); if(!st.over&&seatOf(g,st.p.side)!==g.me) setTimeout(tpShareSheet,250); }
+function nearBanner(g){ if(!nearLive(g.id)){ showBanner(`<b>${esc(T('Not connected'))}</b><button id="nRc">${esc(T('Reconnect'))}</button><button class="ok2" id="nCc">${esc(T('Continue by code'))}</button>`);
+    $('#nRc').onclick=()=>nearReconnect(g); $('#nCc').onclick=()=>nearToCode(g); return; }
+  if(g.offer&&G.pos.side===G.me){ const opp=g.names[1-g.me]||T('Your friend');
+    showBanner(`<b data-raw>${esc(TF('{0} offers a draw',opp))}</b><button id="dAcc">${esc(T('Accept'))}</button><button class="ok2" id="dDec">${esc(T('Play on'))}</button>`);
+    $('#dAcc').onclick=()=>{ hideBanner(); g.end=3; g.offer=false; g.myOffer=false; nearSend({k:'end',end:3}); saveGame(); endGame({over:true,result:'1/2-1/2',reason:'agreed'}); };
+    $('#dDec').onclick=()=>{ hideBanner(); g.offer=false; saveGame(); }; return; }
+  if(G.pos.side!==G.me) showBanner(`<b data-raw>${esc(TF('Waiting for {0}…',g.names[1-g.me]||T('your friend')))}</b>`); else hideBanner(); }
+// records against friends, Neighbours and Circle of Friends
+function nearFinished(g,outcome){ if(g.recorded) return []; g.recorded=true; S.tp.nearGames=(S.tp.nearGames||0)+1; if(outcome==='win') S.tp.nearWins=(S.tp.nearWins||0)+1;
+  const fr=g.peer&&window.ArcadeNet&&ArcadeNet.friend(g.peer);
+  if(g.peer&&window.ArcadeNet) ArcadeNet.record('chess',g.peer,outcome==='win'?'w':outcome==='draw'?'d':'l');
+  if(fr&&!S.tp.nearFriends.includes(g.peer)) S.tp.nearFriends.push(g.peer);
+  tpSave(S,g); persist(); return checkAch(S,{mode:'tp'}); }
+// added as a friend after the game: this game counts for Circle of Friends and the record
+function nearNoteFriend(g){ if(!g||!g.peer) return; if(g.recorded&&!S.tp.nearFriends.includes(g.peer)){ S.tp.nearFriends.push(g.peer);
+    const r=tpStatus(g), won=r.winner!=null&&seatOf(g,r.winner)===g.me; ArcadeNet.record('chess',g.peer,won?'w':r.result==='1/2-1/2'?'d':'l'); const a=checkAch(S,{mode:'tp'}); persist(); writeSummary();
+    if(a.length) toast(TF('Achievement: {0}',ACH.find(x=>x.id===a[0]).name)); } }
 
 // ===================== PROGRESS =====================
 let progTab='levels';
@@ -915,15 +1077,16 @@ function resumeRun(run){ if(!run) return; startGame(JSON.parse(JSON.stringify(ru
 // where the game is kept: S.run (Classic, campaign, puzzles), S.daily.run / .practice, and 2-Player games in S.tp
 function runOf(){ const o={}; for(const k in G) if(!['pos','sans','clockOn','t0','thinking','busy','hint','review','ann','st0'].includes(k)) o[k]=G[k]; o.g={start:G.g.start,moves:G.g.moves.slice(),c960:G.g.c960}; return o; }
 function saveGame(){ if(!G||G.review) return; commitClock(); const o=runOf();
-  if(G.mode==='tp'||G.mode==='pp'){ const g=tpFind(S,G.gid); if(g){ g.moves=G.g.moves.slice(); g.left=G.left; g.last=Date.now(); const st=codeStatus(g); g.over=st.over||!!g.end; g.turn=g.over?-1:seatOf(g,st.p.side); } }
+  if(G.mode==='tp'||G.mode==='pp'){ const g=tpFind(S,G.gid); if(g){ g.moves=G.g.moves.slice(); g.left=G.left; g.last=Date.now(); const st=tpStatus(g); g.over=st.over||!!g.end; g.turn=g.over?-1:seatOf(g,st.p.side); } }
   else if(G.mode==='daily'){ dailyFor(S,G.date).run=G.over?null:o; }
   else if(G.mode==='practice'){ dailyFor(S,G.date).practice=G.over?null:o; }
   else S.run=G.over?null:o;
   persist(); }
-function leaveGame(){ if(G&&!G.review) saveGame(); cancelFg(); G=null; hideBanner(); goHome(); }
+function leaveGame(){ if(G&&!G.review) saveGame(); if(NEAR&&G&&NEAR.gid===G.gid) nearClose(); cancelFg(); G=null; hideBanner(); goHome(); }
 
 // ---------- clock: starts on the first move; stops when paused, hidden or on another screen ----------
 function startClock(){ if(!G||G.over||G.review||G.clockOn||cur!=='game'||coverOn()||sheetOn) return; if(!G.g.moves.length&&!isPuzzle()) return; if(isPuzzle()&&!G.started) return;
+  if(G.mode==='tp'){ const g=tpFind(S,G.gid); if(isNear(g)&&!nearLive(g.id)) return; }
   G.clockOn=true; G.t0=performance.now(); }
 function commitClock(){ if(G&&G.clockOn){ const n=performance.now(), el=n-G.t0; G.time+=el; if(G.left) G.left[G.pos.side]-=el; G.t0=n; } }
 function stopClock(){ if(G&&G.clockOn){ commitClock(); G.clockOn=false; } }
@@ -988,7 +1151,8 @@ function barInfo(c){ const loc=G.mode==='pp', tg=(G.mode==='tp'||loc)?tpFind(S,G
   if(vsComputer()){ if(c===G.me) return {name:P.name||T('You'),av:avOn()?avH(myAv(),P.name||'Y',34):'',sub:''};
     return {name:strengthName(G.level),badge:G.level,sub:TF('Strength {0} · about {1}',G.level,STRENGTHS[G.level].elo)}; }
   if(tg){ const seat=loc?(c===WHITE?0:1):seatOf(tg,c), av=gAvs(tg)[seat], nm=tg.names[seat]||(loc?T(colourName(c)):T('Your friend'));
-    return {name:nm,av:avOn()?avH(av,nm,34):'',sub:(nm===T(colourName(c))?'':T(colourName(c)))+(!loc&&seat===tg.me?(nm===T(colourName(c))?'':' · ')+T('you'):'')}; }
+    const fr=isNear(tg)&&seat!==tg.me&&tg.peer&&window.ArcadeNet&&ArcadeNet.friend(tg.peer)?' · '+T('Friend'):'';
+    return {name:nm,av:avOn()?avH(av,nm,34):'',sub:(nm===T(colourName(c))?'':T(colourName(c)))+(!loc&&seat===tg.me?(nm===T(colourName(c))?'':' · ')+T('you'):'')+fr}; }
   if(isPuzzle()){ if(c===G.me) return {name:P.name||T('You'),av:avOn()?avH(myAv(),P.name||'Y',34):'',sub:TF('{0} to play',T(colourName(c)))};
     return {name:G.mode==='daily'||G.mode==='practice'?T('Daily puzzle'):T('Puzzle'),badge:'?',sub:TF('Rated {0}',G.pz.rating)}; }
   return {name:colourName(c),sub:''}; }
@@ -1027,19 +1191,19 @@ function drawTools(){ const rv=!!G.review, vc=vsComputer();
 function modeTag(){ if(G.mode==='classic') return [TF('Strength {0}',G.level),G.clock?CLOCKS[G.clock].name:'',G.g.c960>=0?'Chess960':''].filter(Boolean).join(' · ');
   if(G.mode==='puzzle') return G.streak!=null?TF('Puzzle Streak · {0}',G.streak):TF('Puzzle · {0}',G.pz.themes.filter(t=>PUZ_THEME_UI.some(u=>u[0]===t)).map(t=>T(PUZ_THEME_UI.find(u=>u[0]===t)[1])).slice(0,2).join(', ')||T('Tactics'));
   if(G.mode==='daily') return TF('Daily · {0}',G.date); if(G.mode==='practice') return TF('Daily practice · {0}',G.date);
-  if(G.mode==='pp') return T('Pass-and-play')+(G.g.c960>=0?' · Chess960':''); if(G.mode==='tp') return T('Share-code game')+(G.g.c960>=0?' · Chess960':''); return ''; }
+  if(G.mode==='pp') return T('Pass-and-play')+(G.g.c960>=0?' · Chess960':''); if(G.mode==='tp') return T(isNear(tpFind(S,G.gid))?'Nearby game':'Share-code game')+(G.g.c960>=0?' · Chess960':''); return ''; }
 const myMovesMade=()=>{ const first=fromFEN(G.g.start).side; for(let i=0;i<G.g.moves.length;i++) if(((first+i)&1)===G.me) return true; return false; };
 function showBanner(h){ const b=$('#banner'); b.innerHTML=h; b.hidden=false; }
 function hideBanner(){ $('#banner').hidden=true; }
 
 // ---------- input: tap-tap or drag ----------
 function canMoveNow(){ if(!G||G.over||G.review||viewPly!=null||G.thinking||G.busy) return false;
-  if(G.mode==='pp') return true; if(G.mode==='tp'){ const g=tpFind(S,G.gid); return !!g&&!g.end&&G.pos.side===G.me; } return G.pos.side===G.me; }
+  if(G.mode==='pp') return true; if(G.mode==='tp'){ const g=tpFind(S,G.gid); return !!g&&!g.end&&G.pos.side===G.me&&(!isNear(g)||nearLive(g.id)); } return G.pos.side===G.me; }
 function sqFromPoint(x,y){ const r=$('#boardWrap').getBoundingClientRect(), col=Math.floor((x-r.left)/LY.cs), row=Math.floor((y-r.top)/LY.cs); if(col<0||col>7||row<0||row>7) return -1; return sqAt(row,col); }
 const ownPiece=s=>{ const q=G.pos.b[s]; return q&&(q>>3)===G.pos.side; };
 $('#boardWrap').addEventListener('pointerdown',e=>{ if(!G) return; e.preventDefault(); const s=sqFromPoint(e.clientX,e.clientY); if(s<0) return;
   if(viewPly!=null&&!G.review){ viewPly=null; hideBanner(); render(); return; }
-  if(!canMoveNow()){ if(G&&!G.over&&!G.review&&(G.thinking||G.busy)) return; if(G.mode==='tp'&&!G.over) toast('Waiting for your friend\'s move'); return; }
+  if(!canMoveNow()){ if(G&&!G.over&&!G.review&&(G.thinking||G.busy)) return; if(G.mode==='tp'&&!G.over){ const g=tpFind(S,G.gid); toast(isNear(g)&&!nearLive(g.id)?'Not connected':'Waiting for your friend\'s move'); } return; }
   if(selSq>=0&&s!==selSq&&targetMove(selSq,s)){ tryMove(selSq,s); return; }
   if(ownPiece(s)){ selSq=s; sfx('tap'); drag={s,x:e.clientX,y:e.clientY,on:false,el:$(`#pcs .pc[data-s="${s}"]`),over:-1}; try{ $('#boardWrap').setPointerCapture(e.pointerId); }catch(er){} render(); drag.el=$(`#pcs .pc[data-s="${s}"]`); return; }
   selSq=-1; render(); });
@@ -1079,11 +1243,12 @@ function playMove(m,o){ o=o||{}; const p=G.pos, ms=legalMoves(p), san=toSan(p,m,
   if(G.mode==='pp'&&S.prefs.autoFlip&&!o.noflip){ flip=p.side===BLACK; buildBoard(); render(); } else render(anim.length?anim:null);
   if(chk) setTimeout(()=>checkFx(p.k[p.side],mate),anim.length?180:0);
   saveGame(); afterMove(); }
-function afterMove(){ const st=gameStatus(G.pos);
-  if(st.over&&!isPuzzle()){ if(G.mode==='tp') G.sendEnd=true; endGame(st); return; }
+function afterMove(){ const st=gameStatus(G.pos), ng=G.mode==='tp'?tpFind(S,G.gid):null, near=isNear(ng);
+  if(near&&!G.remoteMove) nearSendMove(ng);
+  if(st.over&&!isPuzzle()){ if(G.mode==='tp'&&!near) G.sendEnd=true; endGame(st); return; }
   if(G.mode==='campaign'&&!G.pz){ const L=levelById(G.lid); if(L.type==='hold'&&myMoveCount()>=L.hold){ endGame({over:true,result:'held',reason:'held'}); return; } }
   startClock();
-  if(G.mode==='tp'){ tpAfterMyMove(); return; }
+  if(G.mode==='tp'){ if(near){ saveGame(); tpBanner(); render(); return; } tpAfterMyMove(); return; }
   nextTurn(); }
 const myMoveCount=()=>{ const first=fromFEN(G.g.start).side; let n=0; for(let i=0;i<G.g.moves.length;i++) if(((first+i)&1)===G.me) n++; return n; };
 function nextTurn(){ if(!G||G.over||G.review) return; if(vsComputer()&&G.pos.side!==G.me) aiTurn(); }
@@ -1122,11 +1287,17 @@ function offerDraw(){ if(!vsComputer()||G.over) return; const q=clonePos(G.pos);
   toast('You offer a draw…');
   runJob(thinkGen(q,{depth:6,hard:1500}),{fg:true,done:r=>{ if(G!==game||G.over) return; const sc=G.pos.side===G.me?-r.score:r.score; // the computer's view
     if(acceptsDraw(G.pos,G.g.moves.length,sc)) endGame({over:true,result:'1/2-1/2',reason:'agreed'}); else toast('The computer declines the draw'); }}); }
-function resign(){ if(!G||G.over) return; if(G.mode==='tp'){ const g=tpFind(S,G.gid); G.sendEnd=true; g.end=G.me===WHITE?1:2; g.offer=false; saveGame(); endGame({over:true,result:G.me===WHITE?'0-1':'1-0',reason:'resign'}); return; }
+function resign(){ if(!G||G.over) return; if(G.mode==='tp'){ const g=tpFind(S,G.gid); G.sendEnd=!isNear(g); g.end=G.me===WHITE?1:2; g.offer=false; if(isNear(g)) nearSend({k:'end',end:g.end}); saveGame(); endGame({over:true,result:G.me===WHITE?'0-1':'1-0',reason:'resign'}); return; }
   if(G.mode==='pp'){ const c=G.pos.side; const g=tpFind(S,G.gid); g.end=c===WHITE?1:2; endGame({over:true,result:c===WHITE?'0-1':'1-0',reason:'resign'}); return; }
   endGame({over:true,result:G.me===WHITE?'0-1':'1-0',reason:'resign'}); }
 function flagFall(c){ const other=c^1, bare=material(G.pos,other)===0&&!G.pos.cnt[PAWN|other<<3];
-  if(isPuzzle()) return; endGame(bare?{over:true,result:'1/2-1/2',reason:'timeout-draw'}:{over:true,result:c===WHITE?'0-1':'1-0',reason:'time'}); }
+  if(isPuzzle()) return;
+  const ng=G.mode==='tp'?tpFind(S,G.gid):null;
+  if(isNear(ng)){ stopClock(); G.left[c]=0; // the host's phone decides flag falls; the guest waits for its word
+    if(!ng.host){ drawBars(); return; }
+    const r=bare?{over:true,result:'1/2-1/2',reason:'timeout-draw'}:{over:true,result:c===WHITE?'0-1':'1-0',reason:'time'};
+    ng.flag=r.result; ng.flagReason=r.reason; nearSend({k:'over',result:r.result,reason:r.reason,left:G.left}); endGame(r); return; }
+  endGame(bare?{over:true,result:'1/2-1/2',reason:'timeout-draw'}:{over:true,result:c===WHITE?'0-1':'1-0',reason:'time'}); }
 
 // ---------- 2-Player ----------
 function tpAfterMyMove(){ const g=tpFind(S,G.gid); g.offer=!!G.offerNext; G.offerNext=false; saveGame(); tpShareSheet(); render(); }
@@ -1136,6 +1307,7 @@ function tpShareSheet(){ const g=tpFind(S,G.gid); if(!g) return; const text=tpCo
   $('#tpCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(text); toast('Copied'); }catch(e){ $('#tpCode').select(); } };
   $('#tpShare').onclick=()=>share(text,'Copied: paste it to your friend'); $('#tpHome').onclick=()=>{ closeSheet(); cancelFg(); G=null; openTp(); }; }
 function tpBanner(){ const g=tpFind(S,G.gid); if(!g||G.over) return;
+  if(isNear(g)){ nearBanner(g); return; }
   if(g.offer&&G.pos.side===G.me){ const opp=g.names[1-g.me]||T('Your friend');
     showBanner(`<b data-raw>${esc(TF('{0} offers a draw',opp))}</b><button id="dAcc">${esc(T('Accept'))}</button><button class="ok2" id="dDec">${esc(T('Play on'))}</button>`);
     $('#dAcc').onclick=()=>{ hideBanner(); G.sendEnd=true; g.end=3; g.offer=false; saveGame(); endGame({over:true,result:'1/2-1/2',reason:'agreed'}); };
@@ -1215,7 +1387,8 @@ function endGame(st){ if(!G||G.over) return; stopClock(); cancelFg(); G.thinking
     const cr=campaignResult(S,L,o); res.stars=cr.earned; res.fresh=cr.fresh; res.camp=cr; if(cr.xp) res.xp=addXP(S,cr.xp);
     if(L.strength&&L.type!=='drill'&&L.type!=='hold') recordGame(S,{level:L.strength,colour:me,result:outcome,c960:g.c960>=0});
     res.ach=checkAch(S,{mode:'campaign',won,level:L.strength,colour:me,g,clock:G.clock}); }
-  else if(G.mode==='tp'){ const tg=tpFind(S,G.gid); if(tg){ const cs=codeStatus(tg); tg.over=true; if(tpCount(S,tg,Object.assign({},cs,{over:true,winner:st.result==='1-0'?WHITE:st.result==='0-1'?BLACK:null}))) res.ach=checkAch(S,{mode:'tp'}); } }
+  else if(G.mode==='tp'){ const tg=tpFind(S,G.gid); if(tg){ const cs=codeStatus(tg); tg.over=true; if(tpCount(S,tg,Object.assign({},cs,{over:true,winner:st.result==='1-0'?WHITE:st.result==='0-1'?BLACK:null}))) res.ach=checkAch(S,{mode:'tp'});
+      if(isNear(tg)) res.ach=[...new Set([...(res.ach||[]),...nearFinished(tg,outcome)])]; } }
   else if(G.mode==='pp'){ const k=st.result==='1-0'?'w':st.result==='0-1'?'b':'d'; S.rec.pp[k]++; }
   // the analysis (accuracy star, move classes) runs in the background and resumes after leaving
   if((G.mode==='classic'||G.mode==='campaign')&&g.moves.length>=2){ const e={id:G.id,mode:G.mode,lid:G.lid,level:G.level,colour:me,g,won:res.won,assisted:assistedNow(),evals:[],done:false,auto:S.prefs.analyse};
@@ -1232,7 +1405,9 @@ function showResults(res){ if(!G) return; const m=G.mode, L=G.lid?levelById(G.li
    <div class="kv"><div><b>${Math.ceil(G.g.moves.length/2)}</b><span>Moves</span></div><div><b id="accV">${an&&an.done&&an.acc!=null?an.acc+'%':'—'}</b><span>Accuracy</span></div><div><b>${G.hints+G.takebacks}</b><span>Assists</span></div></div>`;
   if(res.stars) h+=labels.map((lb,i)=>{ const pend=i===2&&res.pendingAcc&&!(an&&an.done); return `<div class="goal${res.stars[i]?' got':''}${res.fresh.includes(i)?' new':''}${pend?' wait':''}" ${i===2?'id="accStar"':''}><span class="st">★</span><span>${esc(T(lb))}${pend?' · '+esc(T(an&&!an.paused?'analysing…':'tap Analysis')):''}</span></div>`; }).join('');
   if(m==='campaign'&&!res.won) h+=`<div class="sub" style="margin-top:6px">Clear the level to earn its stars.</div>`;
-  if(m==='tp'||m==='pp') h+=`<div class="sub">${esc(T(m==='pp'?'Pass-and-play counts nothing.':'Share-code wins count toward the Rivals achievements.'))}</div>`;
+  const ntg=m==='tp'?tpFind(S,G.gid):null, nlive=isNear(ntg)&&nearLive(ntg.id);
+  if(m==='tp'||m==='pp') h+=`<div class="sub">${esc(T(m==='pp'?'Pass-and-play counts nothing.':isNear(ntg)?'Nearby wins count toward the Rivals achievements.':'Share-code wins count toward the Rivals achievements.'))}</div>`;
+  if(nlive&&!NEAR.conn.peer.friend) h+=`<div class="btns"><button class="ghost" id="rFr" style="color:var(--ink)" data-raw>${esc(TF('Add {0} as a friend',ntg.names[1-ntg.me]||T('your friend')))}</button></div>`;
   h+=xpHtml(res); if(res.camp&&res.camp.finished) h+=`<div class="sub"><b>${esc(TF('{0} complete!',T(CAMPS[L.camp].name)))}</b></div>`;
   if(res.recs&&res.recs.length) h+=`<div class="sub">${esc(TF('New record: {0}',res.recs.map(T).join(', ')))}</div>`;
   h+=achHtml(res.ach);
@@ -1240,9 +1415,10 @@ function showResults(res){ if(!G) return; const m=G.mode, L=G.lid?levelById(G.li
   h+=`<div class="btns">${G.g.moves.length>=2?'<button class="ghost" id="rAn">Analysis</button>':''}<button class="ghost" id="rHome">Home</button>
    ${m==='classic'?'<button class="primary" id="rNew">New game</button>':''}
    ${m==='campaign'?`<button class="ghost" id="rRetry">${res.won?'Retry for stars':'Retry'}</button>${res.won&&next&&unlocked(S,next)?'<button class="primary" id="rLv">Next level</button>':'<button class="primary" id="rMap">Campaign</button>'}`:''}
-   ${m==='tp'||m==='pp'?'<button class="primary" id="rTp">2-Player</button>':''}</div>${m==='tp'&&G.sendEnd?'<div class="btns"><button class="primary" id="rSend">Send the result to your friend</button></div>':''}`;
+   ${m==='tp'||m==='pp'?'<button class="primary" id="rTp">2-Player</button>':''}</div>${m==='tp'&&G.sendEnd&&!isNear(ntg)?'<div class="btns"><button class="primary" id="rSend">Send the result to your friend</button></div>':''}`;
   starSounds(res); openSheet(h,()=>{}); G.resOpen=true;
-  const end=()=>{ const g=G; G=null; return g; };
+  const end=()=>{ const g=G; if(NEAR&&g&&NEAR.gid===g.gid) nearClose(); G=null; return g; };
+  if($('#rFr')) $('#rFr').onclick=()=>{ if(!NEAR) return; NEAR.conn.addFriend(); nearNoteFriend(ntg); const b=$('#rFr'); b.textContent=T('Added to your friends'); b.disabled=true; };
   if($('#rAn')) $('#rAn').onclick=()=>{ closeSheet(); openAnalysis(G.anId||null); };
   $('#rHome').onclick=()=>{ end(); goHome(); };
   if($('#rNew')) $('#rNew').onclick=()=>{ closeSheet(); end(); startClassic(); };
@@ -1335,6 +1511,8 @@ function playWin(id,preview,card){ if(id==='topple'){ if(card){ const pv=card.qu
 // ===================== START =====================
 function boot(){ applyLook(); startI18n(); renderHome();
   if(location.hash==='#game-settings'){ openSettings(); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} }
+  else if(location.hash.startsWith('#nearby')){ const who=decodeURIComponent(location.hash.slice(8))||null; try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+    if(NETOK()){ openTp(); nearSheet(who); } }
   if(ARCADE) writeSummary();
   if(S.seenVer&&S.seenVer!==VERSION){ S.seenVer=VERSION; persist(); setTimeout(openNews,400); } else if(!S.seenVer){ S.seenVer=VERSION; persist(); }
   setTimeout(pumpAnalysis,1500); }

@@ -3,7 +3,7 @@
 // play-time stats, Arcade milestones and themes, and the overview. Each game owns its own save, XP, levels and unlocks.
 // The Arcade only ever reads a game's summary record, `arcade.summary.<id>`, which the game writes.
 // Storage keys are prefixed with the game's id so nothing collides.
-const VERSION='0.16', AKEY='arcade.v1';
+const VERSION='0.17', AKEY='arcade.v1';
 const GAME_BUILDS=/*GAME_BUILDS*/{}; // filled in by build.py: a hash of each game's page, for "Updated" badges
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -20,7 +20,7 @@ const GAMES=[
   {id:'solitaire',name:'Solitaire',desc:'Every deal winnable',path:'solitaire/index.html',prefix:'solitaire.',art:'solitaire'},
   {id:'mahjong',name:'Mahjong',desc:'Match pairs, clear the stack',path:'mahjong/index.html',prefix:'mahjong.',art:'mahjong'},
   {id:'sudoku',name:'Sudoku',desc:'Pure logic, never a guess',path:'sudoku/index.html',prefix:'sudoku.',art:'sudoku'},
-  {id:'chess',name:'Chess',desc:'Play, solve, improve',path:'chess/index.html',prefix:'chess.',art:'chess'},
+  {id:'chess',name:'Chess',desc:'Play, solve, improve',path:'chess/index.html',prefix:'chess.',art:'chess',nearby:true},
   {id:'quintessence',name:'Quintessence',desc:'Match the elements, master the storm',path:'quintessence/index.html',prefix:'quintessence.',art:'quintessence'},
   {id:'starling',name:'Starling',desc:'Break the swarm, conquer Neptune',path:'starling/index.html',prefix:'starling.',art:'starling'},
   {id:'spellsight',name:'Spellsight',desc:'Uncover the hidden word, cast the spell',path:'spellsight/index.html',prefix:'spellsight.',art:'spellsight'},
@@ -28,8 +28,20 @@ const GAMES=[
 ];
 const LIVE=GAMES.filter(g=>!g.soon), gameById=id=>GAMES.find(g=>g.id===id);
 
+// Online Features has its own version and patch notes (claude/online-features.md). ArcadeNet.ver is the source.
+const NET_VER=(window.ArcadeNet&&window.ArcadeNet.ver)||'0.1';
+const NET_CHANGES=[
+  ['0.1',['Friend codes: every player gets a code that never changes, in Profile → Friends',
+    'Add friends by scanning their QR (verified at once) or typing their code (verified when you first play)',
+    'Friends list with names, avatars, Verified badges, last played and your record against each friend',
+    'Nearby Chess: play a friend live on the same Wi-Fi. Two quick scans to connect; reconnect if the link drops, or carry on by share code when you\'re apart',
+    'Connects on more Wi-Fi networks: with camera permission, the phones find each other without the router\'s help',
+    'Everything the other phone sends is checked, so it can\'t move for you, end your game or change your history',
+    'Private by design: your phones talk directly; nothing goes to the internet',
+    'Backup now includes your friend code and friends']]];
 // What's new in the Arcade itself, newest first. Returning players see the entries since their last visit once.
 const CHANGES=[
+  ['0.17',['Online Features 0.1 (Preview): get a friend code, add friends by QR or code, and play Chess together on the same Wi-Fi']],
   ['0.16',['New game: Spellsight','A Rune avatar to unlock by playing Spellsight','Every game\'s home screen fits small phones and large text in every language: no labels running off their buttons, no words split across lines']],
   ['0.15',['New game: Starling','A Fighter avatar to unlock by playing Starling']],
   ['0.14',['New game: Quintessence']],
@@ -49,9 +61,9 @@ const CHANGES=[
 ];
 
 const REDUCED=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-const defSet=()=>({appearance:'system',motion:!REDUCED,sfx:true,music:true,haptics:true,fullscreen:false,cb:false,lefty:false,lang:'auto'});
+const defSet=()=>({appearance:'system',motion:!REDUCED,sfx:true,music:true,haptics:true,fullscreen:false,cb:false,lefty:false,lang:'auto',nearby:true,awake:true});
 const defA=()=>({v:1,name:'',askedName:false,set:defSet(),created:Date.now(),bk:{last:0,later:0},
-  avatar:'pad',theme:'classic',fav:[],sort:'recent',known:null,seenBuild:{},seenVer:null,stats:{},days:0,lastDay:'',ms:[],open:null});
+  avatar:'pad',theme:'classic',fav:[],sort:'recent',known:null,seenBuild:{},seenVer:null,stats:{},days:0,lastDay:'',ms:[],open:null,netIntro:false});
 const read=k=>{ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
 
 // ---------- load, or migrate from an existing Sweep save ----------
@@ -159,7 +171,7 @@ addEventListener('appinstalled',()=>{ installEvt=null; toast(t('Arcade installed
 // ---------- navigation ----------
 let cur='home';
 function show(id){ cur=id; $$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
-  if(id==='home') renderHome(); if(id==='prof') renderProfile(); if(id==='ach') renderAch(); if(id==='set') renderSettings(); }
+  if(id==='home') renderHome(); if(id==='prof') renderProfile(); if(id==='ach') renderAch(); if(id==='set') renderSettings(); if(id==='friends') renderFriends(); }
 document.addEventListener('click',e=>{ const g=e.target.closest('[data-go]'); if(g) show(g.dataset.go); });
 function launch(g,hash){ buzz(12);
   if(!A.known.includes(g.id)) A.known.push(g.id);
@@ -218,6 +230,7 @@ function renderProfile(){ const T=totals(), av=avatarById(A.avatar);
       <div class="tile"><b>${T.played}<small style="color:var(--sub);font-size:14px">/${LIVE.length}</small></b><span>${t('Games played')}</span></div>
       <div class="tile"><b>${T.got}<small style="color:var(--sub);font-size:14px">/${T.all||'–'}</small></b><span>${t('Achievements')}</span></div>
       <div class="tile"><b>${A.days||0}</b><span>${t('Days played')}</span></div></div>
+    ${NET?`<button class="card" style="margin-top:10px" id="frCard"><div class="grow"><div class="t">${t('Friends')}</div><div class="s">${NET.me().code?esc(NET.me().code)+' · ':''}${NET.friends().length?plural(NET.friends().length,'{0} friend','{0} friends'):t('Add friends and play Chess over Wi-Fi')}</div></div><span class="chev" style="color:var(--sub)">${icon('chev')}</span></button>`:''}
     ${top?`<button class="card" style="margin-top:10px" data-open="${top.g.id}"><div class="prow" style="padding:0">${avatarSvg(gameAvatar(top.g.id),40)}<div class="grow"><div class="d">${t('Most played')}</div><div class="n">${top.g.name} · ${fmtTime(top.st.time)}</div></div></div></button>`:''}
     <div class="label">${t('Your games')}</div>
     <div class="card" style="flex-direction:column;align-items:stretch;gap:0;padding:4px 16px">${rows.length?rows.map(({g,s,st})=>{ const got=s?s.ach.filter(a=>a[2]).length:0, n=s?s.ach.length:0;
@@ -230,7 +243,7 @@ function renderProfile(){ const T=totals(), av=avatarById(A.avatar);
       return `<div class="ms ${done?'':'off'}"><div class="sw2" style="background:${th?th.light[0]:'var(--accent)'}">${icon(done?'check':'lock')}</div><div class="grow"><div class="n" style="font-weight:700">${t(m.name)}</div>
         <div class="d" style="color:var(--sub);font-size:12.5px">${t(m.desc)}${th?' · '+t('{0} theme',t(th.name)):''}</div></div><b style="font-variant-numeric:tabular-nums;color:var(--sub)">${done?'✓':v+'/'+m.goal}</b></div>`; }).join('')}</div>
     <button class="primary" style="margin-top:14px" data-go="ach">${t('All achievements')}</button>`;
-  $('#avBtn').onclick=openAvatars; $('#nmEdit').onclick=()=>askName(true);
+  $('#avBtn').onclick=openAvatars; $('#nmEdit').onclick=()=>askName(true); if($('#frCard')) $('#frCard').onclick=openFriends;
   $$('#profBody [data-open]').forEach(b=>b.onclick=()=>launch(gameById(b.dataset.open)));
 }
 function openAvatars(){ const draw=()=>{ sheet(`<h2>${t('Avatar')}</h2><div class="sub">${t('Each game\'s avatar unlocks once you\'ve played that game.')}</div>
@@ -256,6 +269,68 @@ function renderAch(){ const T=totals(); $('#achCount').textContent=T.all?`${T.go
   $$('[data-play]').forEach(b=>b.onclick=()=>launch(gameById(b.dataset.play)));
 }
 
+// ---------- friends (Online Features) ----------
+// Everything about identity and friends lives in arcade.net.v1, written only by net.js (window.ArcadeNet).
+const NET=window.ArcadeNet||null;
+const NEARBY_GAMES=()=>LIVE.filter(g=>g.nearby), NEAREST_N=()=>NEARBY_GAMES().length;
+let frOpen=null, frArm=null;
+async function openFriends(){ if(!NET) return;
+  if(!A.netIntro){ sheet(`<h2>${t('Add friends and play Chess over Wi-Fi')}</h2>
+      <div class="sub">${t('You get a friend code that never changes. Friends add you by scanning your QR or typing your code.')}</div>
+      <div class="sub">${t('Play happens phone to phone on the same Wi-Fi. Nothing goes to the internet or to us.')}</div>
+      <div class="btns"><button class="primary" id="niGo">${t('Get my friend code')}</button><button class="ghost" data-close>${t('Not now')}</button></div>`);
+    $('#niGo').onclick=async()=>{ await NET.ready(); A.netIntro=true; persist(); hide(); show('friends'); }; return; }
+  await NET.ready(); show('friends'); }
+const recText=r=>Object.entries(r||{}).map(([g,v])=>`${(gameById(g)||{name:g}).name} ${v[0]}–${v[1]}–${v[2]}`).join(' · ');
+function renderFriends(){ if(!NET) return; const me=NET.me(), list=NET.friends().sort((a,b)=>(b.lastPlayed||0)-(a.lastPlayed||0)||a.name.localeCompare(b.name,lang()));
+  const lastTxt=f=>{ if(!f.lastPlayed) return t('Not played yet'); const g=Object.keys(f.rec||{})[0]; return t('Last played {0} · {1}',g?(gameById(g)||{name:g}).name:'',ago(f.lastPlayed)); };
+  $('#frBody').innerHTML=`<div class="card fcard"><div class="fme">${avatarSvg(avatarById(A.avatar),56)}<div class="grow"><div class="t">${A.name?esc(A.name):t('No username yet')}</div><div class="s">${t('Your friend code')}</div><div class="fcode" id="myCode">${esc(me.code||'…')}</div></div></div>
+      <div class="fbtns"><button id="fcCopy">${t('Copy')}</button><button id="fcShare">${t('Share')}</button><button id="fcQr" class="wide">${t('Show my QR')}</button></div></div>
+    <div class="label">${t('Add a friend')}</div>
+    <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="card" id="fScan" style="margin:0"><div class="grow"><div class="t">${t('Scan QR')}</div><div class="s">${t('Verified at once')}</div></div></button>
+      <button class="card" id="fType" style="margin:0"><div class="grow"><div class="t">${t('Enter code')}</div><div class="s">${t('Verified when you first play')}</div></div></button></div>
+    ${A.set.nearby!==false&&NEARBY_GAMES().length?`<div class="label">${t('Play nearby')}</div>`+NEARBY_GAMES().map(g=>`<button class="card" data-near="${g.id}">${avatarSvg(gameAvatar(g.id),40)}<div class="grow"><div class="t">${g.name}</div><div class="s">${t('On the same Wi-Fi, phone to phone')}</div></div><span class="chev" style="color:var(--sub)">${icon('chev')}</span></button>`).join(''):''}
+    <div class="label">${t('Friends')}<span>${list.length||''}</span></div>
+    <div class="card" style="flex-direction:column;align-items:stretch;gap:0;padding:4px 16px">${list.length?list.map(f=>`<button class="frow ${f.verified?'':'unv'}" data-fr="${esc(f.code)}">${ArcadeAvatars.html(f.verified?f.av:0,f.name||'?',40)}
+        <div class="grow"><div class="n"><span>${esc(f.name||t('Friend'))}</span><span class="vb ${f.verified?'ok':''}">${t(f.verified?'Verified':'Unverified')}</span></div><div class="cd">${esc(f.code)}</div><div class="d">${esc(lastTxt(f))}</div></div></button>
+      ${frOpen===f.code?`<div class="fdet">${recText(f.rec)?`<div class="kv">${t('Record (won–drawn–lost)')}<span>${esc(recText(f.rec))}</span></div>`:''}${f.verified?'':`<div>${t('Unverified: their name and avatar show after your first match.')}</div>`}
+        <div class="fbtns">${A.set.nearby!==false?NEARBY_GAMES().map(g=>`<button data-near="${g.id}" data-who="${esc(f.code)}">${t('Play {0}',g.name)}</button>`).join(''):''}<button data-rm="${esc(f.code)}" class="${(A.set.nearby!==false?NEAREST_N():0)%2?'':'wide'}" style="color:${frArm===f.code?'#c8372d':'var(--sub)'}">${t(frArm===f.code?'Tap again to remove':'Remove')}</button></div></div>`:''}`).join('')
+      :`<div class="note" style="padding:12px 0">${t('No friends yet. Show your QR to a friend, or scan theirs.')}</div>`}</div>
+    <p class="note">${t('Use one phone at a time with this code.')} ${t('Your backup holds your friend code.')}</p>
+    <div class="fver"><span>${t('Online Features {0}',NET_VER)}</span><span class="pv">${t('Preview')}</span><button id="fNews">${t('What\'s new')}</button><button id="fHow">${t('How it works')}</button></div>`;
+  const txt=t('Add me in Arcade: {0}',me.code);
+  $('#fcCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(me.code); toast(t('Friend code copied')); }catch(e){ toast(me.code); } };
+  $('#fcShare').onclick=async()=>{ if(navigator.share){ try{ await navigator.share({text:txt}); return; }catch(e){ if(e&&e.name==='AbortError') return; } } try{ await navigator.clipboard.writeText(txt); toast(t('Friend code copied')); }catch(e){} };
+  $('#fcQr').onclick=async()=>{ const q=await NET.myQr(); NET.ui.showQr({title:t('Your friend code'),sub:me.code+' · '+t('Let a friend scan this to add you.'),payload:q,people:[[NET.me().av,A.name]]}).catch(()=>{}); };
+  $('#fScan').onclick=scanFriend; $('#fType').onclick=typeFriend; $('#fNews').onclick=openNetNews; $('#fHow').onclick=openHowNet;
+  $$('#frBody [data-fr]').forEach(b=>b.onclick=()=>{ frOpen=frOpen===b.dataset.fr?null:b.dataset.fr; frArm=null; renderFriends(); });
+  $$('#frBody [data-near]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); launch(gameById(b.dataset.near),'#nearby'+(b.dataset.who?'='+b.dataset.who:'')); });
+  $$('#frBody [data-rm]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const c=b.dataset.rm; if(frArm!==c){ frArm=c; renderFriends(); return; } NET.removeFriend(c); frArm=null; frOpen=null; toast(t('Friend removed')); renderFriends(); }); }
+async function scanFriend(){ let r; try{ r=await NET.ui.scan({title:t('Scan a friend\'s QR'),sub:t('Their QR is in Arcade → Profile → Friends.'),check:async txt=>{ const x=await NET.addFromQr(txt);
+      if(!x.ok){ throw {show:x.why==='self'?t('That\'s your own code.'):t('That isn\'t a friend code QR.')}; } return x; }}); }catch(e){ return; }
+  NET.ui.close(); frOpen=r.friend.code; renderFriends(); toast(r.was?t('{0} is verified',r.friend.name||r.friend.code):t('{0} added',r.friend.name||r.friend.code)); }
+function typeFriend(){ sheet(`<h2>${t('Enter a friend code')}</h2><div class="sub">${t('12 characters, like ABCD-EFGH-JKMN. They show as Unverified until your first match.')}</div>
+    <input class="field cfield" id="fcIn" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
+    <div class="note" id="fcMsg" style="margin:6px 2px 0;min-height:18px"></div>
+    <input class="field" id="fcNm" maxlength="24" placeholder="${t('What do you call them?')}" style="margin-top:8px">
+    <div class="btns"><button class="primary" id="fcAdd">${t('Add friend')}</button><button class="ghost" data-close>${t('Cancel')}</button></div>`);
+  const f=$('#fcIn'), msg=$('#fcMsg'); setTimeout(()=>f.focus(),200);
+  const check=()=>{ const v=NET.typeCode(f.value); if(f.value!==v) f.value=v; const c=NET.checkCode(v);
+    msg.className='note '+(c.ok?'cok':v.replace(/-/g,'').length>=12?'cbad':''); msg.textContent=c.ok?t('Looks right'):v.replace(/-/g,'').length>=12?t('That code has a typo. Check it with your friend.'):''; return c; };
+  f.oninput=check;
+  $('#fcAdd').onclick=()=>{ const c=check(); if(!c.ok){ msg.className='note cbad'; msg.textContent=t('That code has a typo. Check it with your friend.'); return; }
+    const r=NET.addFriend({code:c.code,name:$('#fcNm').value}); if(!r.ok){ msg.className='note cbad'; msg.textContent=r.why==='self'?t('That\'s your own code.'):r.why==='have'?t('Already in your friends.'):t('That code has a typo. Check it with your friend.'); return; }
+    hide(); frOpen=r.friend.code; renderFriends(); toast(t('{0} added',r.friend.name||r.friend.code)); }; }
+function openHowNet(){ sheet(`<h2>${t('How it works')}</h2>
+  <h3>${t('Same Wi-Fi only, for now')}</h3><div class="sub">${t('Your phones talk to each other directly; nothing goes to the internet or to us.')}</div>
+  <h3>${t('What the other phone sees')}</h3><div class="sub">${t('Your name, avatar, friend code, and your phone\'s address on the local network.')}</div>
+  <h3>${t('Why it asks for the camera')}</h3><div class="sub">${t('To scan codes. While connecting it\'s also on for a moment, which helps the phones find each other on more routers. Nothing is recorded or sent.')}</div>
+  <h3>${t('Some networks block it')}</h3><div class="sub">${t('Guest, hotel, school and office Wi-Fi often do. Use one phone\'s hotspot instead.')}</div>
+  <h3>${t('Your backup holds your friend code')}</h3><div class="sub">${t('Without your save or your backup, it can\'t be recovered yet. Then you get a new code and re-add your friends.')} ${t('Keep your backup private: anyone with it can appear as you.')}</div>
+  <div class="btns"><button class="ghost" data-close>${t('Close')}</button></div>`); }
+function openNetNews(){ sheet(`<h2>${t('Online Features')}</h2><div class="sub">${t('Version {0} · Preview',NET_VER)}</div>${NET_CHANGES.map(([v,items])=>`<h3>${t('Version {0}',v)}</h3><ul>${items.map(i=>`<li>${esc(t(i))}</li>`).join('')}</ul>`).join('')}
+  <div class="btns"><button class="primary" data-close>${t('Got it')}</button></div>`); }
+
 // ---------- settings ----------
 function renderSettings(){ const S=A.set; translateStatic();
   const sw=(k,l)=>`<button class="srow" data-set="${k}"><span>${t(l)}</span><i class="sw ${S[k]?'on':''}"></i></button>`;
@@ -270,6 +345,9 @@ function renderSettings(){ const S=A.set; translateStatic();
     +`<div class="slabel">${t('Accessibility')}</div>`+sw('cb','Colourblind-safe colours')+sw('lefty','Left-handed controls')
     +more('langBtn',t('Language'),(LANGS.find(l=>l[0]===S.lang)||LANGS[0])[0]==='auto'?t('Automatic'):(LANGS.find(l=>l[0]===S.lang))[1])
     +`<div class="slabel">${t('Game settings')}</div>`+[...LIVE].sort((a,b)=>a.name.localeCompare(b.name,lang())).map(g=>more('gs_'+g.id,g.name,t('Gameplay, tutorial'))).join('')
+    +(NET?`<div class="slabel">${t('Online Features')}</div>`+sw('nearby','Nearby play')+sw('awake','Keep screen awake in Nearby games')
+      +more('frSet',t('Friends'),NET.friends().length?plural(NET.friends().length,'{0} friend','{0} friends'):'')+more('howNet',t('How it works'),'')
+      +more('netNews',t('Online Features {0}',NET_VER),t('Preview')):'')
     +`<div class="slabel">${t('Your data')}</div>`+more('bkBtn',t('Backup & restore'),t('All games'))+more('privBtn',t('Privacy'),'')
     +`<div class="slabel">${t('Arcade')}</div>`+(installEvt&&!standalone?more('instBtn',t('Install Arcade'),t('Play like an app')):'')
     +more('newsBtn',t('What\'s new'),'v'+VERSION)+more('aboutBtn',t('About Arcade'),'');
@@ -277,6 +355,7 @@ function renderSettings(){ const S=A.set; translateStatic();
   $('#bkBtn').onclick=openBackup; $('#privBtn').onclick=openPrivacy; $('#aboutBtn').onclick=openAbout; $('#newsBtn').onclick=()=>openNews(false);
   if($('#instBtn')) $('#instBtn').onclick=async()=>{ const e=installEvt; if(!e) return; e.prompt(); try{ await e.userChoice; }catch(x){} installEvt=null; renderSettings(); };
   LIVE.forEach(g=>$('#gs_'+g.id).onclick=()=>launch(g,'#game-settings'));
+  if($('#frSet')){ $('#frSet').onclick=openFriends; $('#howNet').onclick=openHowNet; $('#netNews').onclick=openNetNews; }
   $$('[data-ap]').forEach(b=>b.onclick=()=>{ S.appearance=b.dataset.ap; persist(); applyTheme(); renderSettings(); });
   $$('[data-set]').forEach(b=>b.onclick=()=>{ const k=b.dataset.set; S[k]=!S[k]; persist(); if(k==='motion') applyTheme(); if(k==='haptics') buzz(20);
     if(k==='fullscreen'){ if(S.fullscreen) document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{}); else if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }
@@ -312,6 +391,8 @@ function openLang(){ sheet(`<h2>${t('Language')}</h2><div class="sub">${t('Used 
   $$('[data-l]').forEach(b=>b.onclick=()=>{ A.set.lang=b.dataset.l; persist(); hide(); show(cur); }); }
 function openPrivacy(){ sheet(`<h2>${t('Privacy')}</h2><div class="sub">${t('The Arcade and its games collect nothing. There are no ads, analytics, trackers or accounts, and the only network requests are loading the app itself.')}</div>
   <div class="sub">${t('Your progress, settings, username and play-time stats are stored only on this device. Codes you choose to share (challenges, League results, backups) contain only what they say.')}</div>
+  <h3>${t('Online Features')}</h3>
+  <div class="sub">${t('Your friend code, its key and your friends list are kept only on this device and in your backup.')} ${t('Nearby play connects directly to the other phone on your local network and sends nothing to the internet.')} ${t('The other phone receives your name, avatar, friend code and local network address.')}</div>
   <div class="btns"><button class="ghost" data-close>${t('Close')}</button></div>`); }
 function openAbout(){ sheet(`<h2>${t('About Arcade')}</h2><div class="sub">${t('A home for ad-free games. Each game keeps its own levels and unlocks; the Arcade holds your profile and the settings they share, and backs everything up in one file.')}</div>
   <div class="kv">${t('Version')}<span>${VERSION}</span></div>${LIVE.map(g=>{ const s=summary(g.id); return `<div class="kv">${g.name}<span>${s?'v'+esc(s.ver):'–'}</span></div>`; }).join('')}
@@ -320,6 +401,7 @@ function openAbout(){ sheet(`<h2>${t('About Arcade')}</h2><div class="sub">${t('
   ${t('Tilecraft\'s words: the ENABLE word list (public domain). Its filter of offensive words started from the "List of Dirty, Naughty, Obscene and Otherwise Bad Words" by its contributors, under CC BY 4.0.')}<br>
   ${t('Chess puzzles: the Lichess puzzle database (database.lichess.org), public domain (CC0). Thank you, Lichess.')}<br>
   ${t('Spellsight\'s words: the ENABLE word list (public domain), with answers chosen using SCOWL by Kevin Atkinson (its copyright and permission notice is in Spellsight\'s About).')}<br>
+  ${t('QR codes: QR Code Generator for JavaScript by Kazuhiko Arase (MIT) and jsQR by Cosmo Wolfe (Apache 2.0). "QR Code" is a registered trademark of DENSO WAVE.')}<br>
   ${t('Arcade and its games are open source under the MIT licence.')}</div>
   <div class="btns"><button class="ghost" data-close>${t('Close')}</button></div>`); }
 // What's new: everything after `since` (returning players, once), or the full history from Settings.
@@ -347,6 +429,7 @@ const stamp=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getM
 async function openBackup(){ const code=await makeCode(), T=totals();
   sheet(`<h2>${t('Backup & restore')}</h2><div class="sub">${t('One file with your profile, settings and every game\'s progress. Keep it somewhere safe, or use it to move to another device.')}</div>
     <div class="kv">${t('Achievements')}<span>${T.got}/${T.all||'–'}</span></div>${LIVE.map(g=>{ const s=summary(g.id); return `<div class="kv">${g.name}<span>${s?t('Level {0}',s.level):t('No progress yet')}</span></div>`; }).join('')}
+    ${NET&&NET.me().code?`<div class="note" style="margin:10px 2px 0"><b>${t('Your backup now holds your friend code. Keep it private, like a password.')}</b></div>`:''}
     <div class="btns"><button class="primary" id="bkFile">${t('Save to file · {0}',fmtSize(code.length))}</button><button class="ghost" id="bkCopy" style="color:var(--ink)">${t('Copy backup code')}</button></div>
     <div class="slabel" style="margin-top:18px">${t('Restore')}</div>
     <textarea class="field" id="rsCode" placeholder="${t('Paste a backup code, or load a file')}" spellcheck="false"></textarea>
@@ -380,6 +463,9 @@ function doRestore(K,pick){ const own=k=>pick==='all'?(k.startsWith('arcade.')||
 // ---------- start ----------
 $('#icoA').innerHTML=icon('trophy'); $('#icoS').innerHTML=icon('gear'); $$('.topbar .iconbtn').forEach(b=>b.innerHTML=icon('back'));
 $('#idCard').onclick=()=>show('prof');
+// #friends opens Profile → Friends (from a game, or a link)
+const friendsHash=()=>{ if(location.hash==='#friends'&&NET){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} setTimeout(openFriends,0); } };
+friendsHash(); addEventListener('hashchange',friendsHash);
 settleSession(); applyTheme();
 if(location.hash==='#prefs'){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} show('set'); } else show('home');
 checkMilestones();

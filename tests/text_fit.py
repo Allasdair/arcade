@@ -12,16 +12,22 @@ from playwright.async_api import async_playwright
 U = 'http://localhost:8771/arcade/'
 PAGES = ['arcade', 'sweep', 'shipfight', 'snake', 't2048', 'linefall', 'drift', 'tilecraft', 'solitaire',
          'mahjong', 'sudoku', 'chess', 'quintessence', 'starling', 'spellsight']
+# Screens beyond the home screens: (name, path, script that opens it). Sheets are scanned too on these.
+EXTRA = [('arcade-friends', '', "(async()=>{ await ArcadeNet.ready(); ArcadeNet.addFriend({code:(await NetCore.newIdentity()).code,name:'Kai'}); show('friends'); })()"),
+         ('arcade-settings', '', "show('set')"),
+         ('chess-2player', 'chess/', "openTp()"),
+         ('chess-nearby', 'chess/', "openTp(); nearSheet(null)"),
+         ('chess-invite', 'chess/', "openTp(); nearSetup(null)")]
 LANGS = ['en', 'es', 'fr', 'de', 'pt']
 WIDTHS = [320, 360, 412]
 
-SCAN = r"""() => {
+SCAN = r"""(withSheets) => {
   const out = [], seen = new Set();
   const vis = el => { for (let e = el; e && e !== document.body; e = e.parentElement) { const s = getComputedStyle(e);
       if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity === 0) return false;
       if (s.position === 'fixed' && e.id !== 'home' && !e.matches('.screen.on,.screen.active,.scr.on')) {
         // overlays (sheets, toasts, first-run cards) aren't the home screen
-        if (/sheet|ov|modal|toast|dialog|overlay|cover|tip|intro|backdrop/i.test(e.id + ' ' + e.className)) return false; } }
+        if (!(withSheets && /sheet|^ov$|\bov\b|anet/i.test(e.id + ' ' + e.className)) && /sheet|ov|modal|toast|dialog|overlay|cover|tip|intro|backdrop/i.test(e.id + ' ' + e.className)) return false; } }
     return true; };
   const box = el => el.closest('button,a,[role=button],.card,.btn,.tile,.chip,.pill,.game,.row,.mode,.stat') || null;
   const path = el => { const p = []; for (let e = el; e && e !== document.body && p.length < 4; e = e.parentElement)
@@ -60,9 +66,14 @@ SCAN = r"""() => {
 async def setup(pg, page, lang):
     await pg.goto(U + 'fonts.css')
     await pg.evaluate("""l => { localStorage.clear(); localStorage.setItem('arcade.v1', JSON.stringify({v:1, name:'Alasdair',
-        askedName:true, avatar:'pad', seenVer:'9.9', set:{lang:l, appearance:'light'}})); }""", lang)
-    await pg.goto(U + ('' if page == 'arcade' else page + '/'))
+        askedName:true, avatar:'pad', seenVer:'9.9', netIntro:true, set:{lang:l, appearance:'light'}}));
+        localStorage.setItem('chess.v1', JSON.stringify({v:1, seenVer:'9.9', howto:true})); }""", lang)
+    ex = next((x for x in EXTRA if x[0] == page), None)
+    await pg.goto(U + (ex[1] if ex else '' if page == 'arcade' else page + '/'))
     await pg.wait_for_timeout(900)
+    if ex:
+        await pg.evaluate("()=>{ for(const id of ['ov','sheet']){ } }")
+        await pg.evaluate(ex[2]); await pg.wait_for_timeout(500)
 
 async def main(pages):
     found = {}
@@ -74,7 +85,7 @@ async def main(pages):
             for page in pages:
                 for lang in LANGS:
                     await setup(pg, page, lang)
-                    for it in await pg.evaluate(SCAN):
+                    for it in await pg.evaluate(SCAN, any(x[0] == page for x in EXTRA)):
                         k = (page, it['kind'], it['text'], it['where'])
                         found.setdefault(k, []).append(f'{lang}@{w}')
                     if lang in ('en', 'de') and w in (320, 360):
@@ -89,5 +100,5 @@ async def main(pages):
 
 if __name__ == '__main__':
     import os; os.makedirs('tests/shots', exist_ok=True)
-    f = asyncio.run(main(sys.argv[1:] or PAGES))
+    f = asyncio.run(main(sys.argv[1:] or PAGES + [x[0] for x in EXTRA]))
     sys.exit(1 if f else 0)

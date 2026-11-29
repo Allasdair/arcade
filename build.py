@@ -20,7 +20,7 @@ HEAD = ('<link rel="manifest" href="{r}manifest.webmanifest">\n<link rel="icon" 
         '<link rel="apple-touch-icon" href="{r}icons/apple-touch-icon.png">\n'
         '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">\n'
         '<meta name="apple-mobile-web-app-title" content="Arcade"><meta name="apple-mobile-web-app-status-bar-style" content="default">\n'
-        '<link rel="stylesheet" href="{r}fonts.css">\n<script src="{r}avatars.js"></script>\n' + CSP)
+        '<link rel="stylesheet" href="{r}fonts.css">\n<script src="{r}avatars.js"></script>\n<script src="{r}net.js"></script>\n' + CSP)
 # Every page registers the one Arcade service worker, so opening a game directly still makes the whole app offline-ready.
 REG = """<script>
 if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('{r}sw.js',{{scope:'{r}'}}).then(reg=>{{
@@ -48,7 +48,25 @@ def build_sweep():
 HEAD_LINKS = ('<link rel="manifest" href="../manifest.webmanifest">\n<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">\n'
               '<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">\n'
               '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">\n'
-              '<meta name="apple-mobile-web-app-title" content="Arcade">\n<script src="../avatars.js"></script>\n')
+              '<meta name="apple-mobile-web-app-title" content="Arcade">\n<script src="../avatars.js"></script>\n<script src="../net.js"></script>\n')
+
+# Online Features: net.js = net_core.js (the pure parts, tested in Node) + the QR encoder + net_ui.js (ArcadeNet).
+# The QR decoder (jsQR) is its own file, loaded only by browsers without BarcodeDetector (Safari, Firefox).
+NET_NOTICE = ('/* QR Code Generator for JavaScript. Copyright (c) 2009 Kazuhiko Arase. Licensed under the MIT license.\n'
+              '   The word "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. */\n')
+QRSCAN_NOTICE = ('/* jsQR 1.4.0 by Cosmo Wolfe, licensed under the Apache License, Version 2.0 (web/vendor/LICENSE-jsQR.txt). */\n')
+
+def build_net():
+    core = rd(root, 'web', 'net_core.js'); ui = rd(root, 'web', 'net_ui.js')
+    enc = rd(root, 'web', 'vendor', 'qrcode.min.js'); dec = rd(root, 'web', 'vendor', 'jsqr.min.js')
+    net = '/* Arcade Online Features (ArcadeNet). */\n' + core + '\n' + NET_NOTICE + enc + '\n' + ui
+    for f, t in [('net.js', net), ('qrscan.js', QRSCAN_NOTICE + dec)]:
+        assert 'http://' not in t.replace('http://www.w3.org', '') and 'https://' not in t, f
+        assert 'stun:' not in t and 'turn:' not in t, f
+        open(os.path.join(out, f), 'w', encoding='utf-8').write(t)
+    kb = len(net.encode()) // 1024
+    assert kb < 80, f'net.js is {kb} KB (target under 80 KB)'
+    print(f'  net.js {kb} KB, qrscan.js {len(dec.encode()) // 1024} KB')
 
 IMPORT_LOG = []
 
@@ -134,11 +152,13 @@ def main():
     shutil.copytree(os.path.join(sweep, 'web', 'fonts'), os.path.join(out, 'fonts'))
     shutil.copy(os.path.join(root, 'web', 'manifest.webmanifest'), out)
     shutil.copy(os.path.join(root, 'web', 'avatars.js'), out)
+    build_net()
     shutil.copytree(os.path.join(root, 'web', 'icons'), os.path.join(out, 'icons'))
     open(os.path.join(out, '.nojekyll'), 'w').write('')
     # One cache per part, named by a hash of its files: an update only re-downloads the parts that changed.
     ls = lambda d, ext: sorted(d + '/' + f for f in os.listdir(os.path.join(out, d)) if f.endswith(ext))
     parts = {'shell': ['index.html', 'fonts.css', 'manifest.webmanifest', 'avatars.js'] + ls('fonts', '.woff2') + ls('icons', '.png'),
+             'net': ['net.js', 'qrscan.js'],
              'sweep': ['sweep/index.html'], 'shipfight': ['shipfight/index.html'], 'snake': ['snake/index.html'], 't2048': ['t2048/index.html'], 'linefall': ['linefall/index.html'], 'drift': ['drift/index.html'], 'tilecraft': ['tilecraft/index.html'], 'solitaire': ['solitaire/index.html'], 'mahjong': ['mahjong/index.html'], 'sudoku': ['sudoku/index.html'], 'chess': ['chess/index.html'], 'quintessence': ['quintessence/index.html'], 'starling': ['starling/index.html'], 'spellsight': ['spellsight/index.html']}
     named = {}
     for part, files in parts.items():

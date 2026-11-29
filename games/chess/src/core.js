@@ -1,7 +1,7 @@
 // ===================== Chess core =====================
 // Save, XP and levels, hints, records, stars, puzzles, the Daily, the campaign, 2-Player games, achievements,
 // cosmetics, backup and the Arcade contract. No DOM: storage is passed in, so Node tests can run it.
-const VERSION='0.1.0', GAME_ID='chess', KEY='chess.v1', SUMKEY='arcade.summary.chess', ARCADE_KEY='arcade.v1';
+const VERSION='0.2.0', GAME_ID='chess', KEY='chess.v1', SUMKEY='arcade.summary.chess', ARCADE_KEY='arcade.v1';
 const MAXL=10, LVXP=[0,50,150,300,525,825,1225,1725,2375,3175]; // Sweep's first 10 steps: 50,100,150,225,300,400,500,650,800
 const levelOf=xp=>{ let l=1; while(l<MAXL&&xp>=LVXP[l]) l++; return l; };
 const SHARED=['appearance','motion','sfx','music','haptics','fullscreen','cb','lefty','lang'];
@@ -13,7 +13,7 @@ function defSave(reduced){ return {v:1,xp:0,ach:{},camp:{},campTab:0,hints:HINT_
   rec:{by:{},bestAcc:0,streak:0,bestStreak:0,c960:{w:0,d:0,l:0},games:0,puzSolved:0,puzFirst:0,puzStreak:0,puzBest:0,puzDay:{date:'',xp:0},pp:{w:0,b:0,d:0},wins:0,mates:0},
   daily:{date:'',scored:false,cleared:false,stars:0,time:0,first:false,hints:0,run:null,practice:null},
   dhist:{},dstreak:{cur:0,best:0,last:''},dweek:[0,0,0,0,0,0,0],dclears:0,d3:0,
-  tp:{games:[],deleted:[],wins:0,counted:[]},anq:[],
+  tp:{games:[],deleted:[],wins:0,counted:[],nearWins:0,nearGames:0,nearFriends:[]},anq:[],
   look:{pieces:'classic',board:'walnut',hl:'accent',check:'pulse',win:'none',track:'study',amb:'none',sound:'wood'},
   prefs:{legal:true,coords:true,autoQ:false,confirm:false,autoFlip:true,delay:true,analyse:true,notation:'letters',speed:'normal',letters:false,contrast:false,bigCoords:false},
   sfx:true,music:true,haptics:true,motion:!reduced,appearance:'system',fullscreen:false,cb:false,lefty:false,lang:'auto',name:'',
@@ -178,8 +178,8 @@ function shareLine(date,solved,stars,first,time){ const [,m,dd]=date.split('-').
 function tpFind(S,id){ return S.tp.games.find(g=>g.id===id); }
 function tpSave(S,g){ const k=S.tp.games.findIndex(x=>x.id===g.id); if(k>=0) S.tp.games[k]=g; else S.tp.games.unshift(g); }
 function tpDelete(S,id){ S.tp.games=S.tp.games.filter(g=>g.id!==id); if(!S.tp.deleted.includes(id)) S.tp.deleted.push(id); if(S.tp.deleted.length>200) S.tp.deleted.shift(); }
-// a finished share-code game won by this device's player counts once toward Rivals; pass-and-play counts nothing
-function tpCount(S,g,st){ if(g.mode!=='code'||!st.over||S.tp.counted.includes(g.id)) return false; S.tp.counted.push(g.id);
+// a finished share-code or Nearby game won by this device's player counts once toward Rivals; pass-and-play counts nothing
+function tpCount(S,g,st){ if((g.mode!=='code'&&g.mode!=='near')||!st.over||S.tp.counted.includes(g.id)) return false; S.tp.counted.push(g.id);
   if(st.winner!=null&&seatOf(g,st.winner)===g.me){ S.tp.wins++; return true; } return false; }
 
 // ---------- achievements ----------
@@ -219,11 +219,13 @@ const ACH=[
  {id:'dstar30',g:'Daily',name:'Constellation',desc:'3 stars on 30 Dailies',n:30},
  {id:'dstreak',g:'Daily',name:'Daily Streak',desc:'Solve the Daily 7 days in a row'},
  {id:'dweek',g:'Daily',name:'Full Week',desc:"3 stars on every weekday's Daily (Monday–Sunday, any weeks)"},
- {id:'riv1',g:'2-Player',name:'Rivals I',desc:'Win 5 share-code games',n:5},
- {id:'riv2',g:'2-Player',name:'Rivals II',desc:'Win 10 share-code games',n:10},
- {id:'riv3',g:'2-Player',name:'Rivals III',desc:'Win 20 share-code games',n:20},
- {id:'riv4',g:'2-Player',name:'Rivals IV',desc:'Win 50 share-code games',n:50},
- {id:'riv5',g:'2-Player',name:'Rivals V',desc:'Win 100 share-code games',n:100}];
+ {id:'riv1',g:'2-Player',name:'Rivals I',desc:'Win 5 share-code or Nearby games',n:5},
+ {id:'riv2',g:'2-Player',name:'Rivals II',desc:'Win 10 share-code or Nearby games',n:10},
+ {id:'riv3',g:'2-Player',name:'Rivals III',desc:'Win 20 share-code or Nearby games',n:20},
+ {id:'riv4',g:'2-Player',name:'Rivals IV',desc:'Win 50 share-code or Nearby games',n:50},
+ {id:'riv5',g:'2-Player',name:'Rivals V',desc:'Win 100 share-code or Nearby games',n:100},
+ {id:'neigh',g:'2-Player',name:'Neighbours',desc:'Win a Nearby game'},
+ {id:'circle',g:'2-Player',name:'Circle of Friends',desc:'Play Nearby with 3 different friends',n:3}];
 // How a game ended in mate, from the final position and move: {mate, smother, castle, ep, promo, minor}
 function mateKind(g){ if(!g.moves.length) return null; const p=posAt(g,g.moves.length-1), m=fromUci(p,g.moves[g.moves.length-1]); if(!m) return null;
   const mover=p.side, pc=p.b[mFrom(m)]&7; makeMove(p,m); const mate=inCheck(p)&&!legalMoves(p).length; if(!mate) return null;
@@ -237,7 +239,8 @@ function worstBalance(g,colour){ const p=fromFEN(g.start); if(g.c960>=0) p.c960=
 // ctx: {mode, won, level, colour, g (the game), clock, acc, assisted, practice, local, puzzle {rating, first}}
 function checkAch(S,ctx){ const got=[], give=id=>{ if(!S.ach[id]){ S.ach[id]=Date.now(); got.push(id); } };
   if(ctx.practice) return got;
-  if(ctx.mode==='tp'){ if(!ctx.local) for(const a of ACH) if(a.g==='2-Player'&&S.tp.wins>=a.n) give(a.id); return got; }
+  if(ctx.mode==='tp'){ if(!ctx.local){ for(const a of ACH) if(a.id.startsWith('riv')&&S.tp.wins>=a.n) give(a.id);
+      if((S.tp.nearWins||0)>=1) give('neigh'); if((S.tp.nearFriends||[]).length>=3) give('circle'); } return got; }
   if((ctx.mode==='classic'||ctx.mode==='campaign')&&ctx.won&&ctx.g){ const lv=ctx.level;
     if(lv) give('beat'+lv); if(lv>=5&&ctx.colour===BLACK) give('black5');
     if(worstBalance(ctx.g,ctx.colour)<=-5) give('comeback');
@@ -254,7 +257,7 @@ function checkAch(S,ctx){ const got=[], give=id=>{ if(!S.ach[id]){ S.ach[id]=Dat
   if(ctx.mode==='daily'){ const n=S.dclears||0, s3=S.d3||0; if(n>=7) give('d7'); if(n>=30) give('d30'); if(n>=100) give('d100');
     if(s3>=1) give('dstar1'); if(s3>=10) give('dstar10'); if(s3>=30) give('dstar30'); if(S.dstreak.cur>=7) give('dstreak'); if(S.dweek.every(Boolean)) give('dweek'); }
   return got; }
-const achProgress=(S,a)=>a.g==='Puzzles'&&a.n?Math.min(S.rec.puzSolved,a.n):a.id.startsWith('pstreak')?Math.min(S.rec.puzBest,a.id==='pstreak10'?10:25):/^d\d/.test(a.id)?Math.min(S.dclears||0,a.n):/^dstar/.test(a.id)?Math.min(S.d3||0,a.n):a.id==='dweek'?S.dweek.filter(Boolean).length:a.g==='2-Player'?Math.min(S.tp.wins,a.n):null;
+const achProgress=(S,a)=>a.g==='Puzzles'&&a.n?Math.min(S.rec.puzSolved,a.n):a.id.startsWith('pstreak')?Math.min(S.rec.puzBest,a.id==='pstreak10'?10:25):/^d\d/.test(a.id)?Math.min(S.dclears||0,a.n):/^dstar/.test(a.id)?Math.min(S.d3||0,a.n):a.id==='dweek'?S.dweek.filter(Boolean).length:a.id==='circle'?Math.min((S.tp.nearFriends||[]).length,3):a.id==='neigh'?null:a.g==='2-Player'?Math.min(S.tp.wins,a.n):null;
 const achTotal=a=>a.n||(a.id==='dweek'?7:a.id==='pstreak10'?10:a.id==='pstreak25'?25:null);
 
 // ---------- post-game analysis queue ----------

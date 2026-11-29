@@ -187,6 +187,15 @@ sec('2-Player codes');
   ok(!X.tpCount(S,{id:'bb',mode:'local',me:null},{over:true,winner:0}),'pass-and-play counts nothing');
   for(let i=0;i<4;i++) X.tpCount(S,{id:'c'+i,mode:'code',me:0,p0black:false},{over:true,winner:0}); ok(X.checkAch(S,{mode:'tp'}).includes('riv1'),'Rivals I at 5 wins'); ok(!X.checkAch(S,{mode:'tp',local:true}).length,'no achievements from pass-and-play'); }
 
+sec('Nearby (0.2.0)');
+{ const S=X.defSave(); ok(S.tp.nearWins===0&&Array.isArray(S.tp.nearFriends),'new save: Nearby records');
+  const old=X.loadSave(JSON.stringify({v:1,tp:{games:[],deleted:[],wins:2,counted:[]}})); ok(old.tp.wins===2&&Array.isArray(old.tp.nearFriends),'an old save gains the Nearby fields');
+  ok(X.tpCount(S,{id:'n1',mode:'near',me:0,p0black:false},{over:true,winner:0}),'a Nearby win counts toward Rivals'); ok(!X.tpCount(S,{id:'n1',mode:'near',me:0,p0black:false},{over:true,winner:0}),'…once');
+  S.tp.nearWins=1; ok(X.checkAch(S,{mode:'tp'}).includes('neigh'),'Neighbours for a Nearby win');
+  S.tp.nearFriends=['A','B']; ok(!X.checkAch(S,{mode:'tp'}).includes('circle'),'Circle of Friends needs 3 friends'); S.tp.nearFriends.push('C'); ok(X.checkAch(S,{mode:'tp'}).includes('circle'),'Circle of Friends with 3');
+  eq(X.ACH.length,49,'49 achievements'); ok(X.ACH.filter(a=>a.id.startsWith('riv')).every(a=>/Nearby/.test(a.desc)),'Rivals say Nearby wins count');
+  const P=X.defSave(); ok(!X.tpCount(P,{id:'p',mode:'local',me:null},{over:true,winner:0}),'pass-and-play still counts nothing'); }
+
 // ---------------- core ----------------
 sec('core');
 { const old=JSON.stringify({v:1,xp:120,ach:{beat1:1},rec:{wins:3}}), S=X.loadSave(old); eq(S.xp,120,'old save keeps XP'); ok(S.prefs&&S.look&&S.tp&&Array.isArray(S.anq),'old save gets new fields (defSave)'); eq(S.rec.wins,3,'nested fields kept'); eq(S.rec.puzSolved,0,'missing nested fields filled');
