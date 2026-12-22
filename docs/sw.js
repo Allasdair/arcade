@@ -9,9 +9,9 @@
 //   service workers can't touch at all.
 // - Self-repair: if a cache goes missing (cleared by the browser or another app on this site), it's
 //   refilled the next time the app is opened online.
-const BUILD='2ae5b44e';
+const BUILD='614a5f1e';
 const PARTS={
- "arcade-shell-26124ff506": [
+ "arcade-shell-0f37a32fec": [
   "index.html",
   "fonts.css",
   "manifest.webmanifest",
@@ -50,7 +50,7 @@ const PARTS={
  "arcade-tilecraft-43a1c3dc83": [
   "tilecraft/index.html"
  ],
- "arcade-solitaire-36ba5f0b60": [
+ "arcade-solitaire-168a7cf286": [
   "solitaire/index.html"
  ],
  "arcade-mahjong-3068ea66a1": [
@@ -59,13 +59,13 @@ const PARTS={
  "arcade-sudoku-897ab6bde4": [
   "sudoku/index.html"
  ],
- "arcade-chess-0347c06aae": [
+ "arcade-chess-f3093ebc7a": [
   "chess/index.html"
  ],
  "arcade-quintessence-25830ef23b": [
   "quintessence/index.html"
  ],
- "arcade-starling-5f270abb54": [
+ "arcade-starling-f7dd1d008f": [
   "starling/index.html"
  ],
  "arcade-spellsight-c2ba4fe3e4": [
@@ -73,6 +73,9 @@ const PARTS={
  ],
  "arcade-forage-d5b9e2bb3c": [
   "forage/index.html"
+ ],
+ "arcade-nonograms-c7e8af2252": [
+  "nonograms/index.html"
  ]
 };            // {cacheName: [files relative to this script]}
 const PREFIX='arcade-';

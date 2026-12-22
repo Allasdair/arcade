@@ -63,6 +63,6 @@ function art(kind){ const a='var(--accent)', s='var(--sub)';
     for(let i=0;i<9;i++) c+=`<rect x="${X(i)}" y="${Y(i)}" width="12" height="12" rx="3.5" fill="${a}" opacity="${on.includes(i)?1:.22}"/>`;
     const path=`<path d="M${on.map(i=>`${X(i)+6} ${Y(i)+6}`).join(' L')}" fill="none" stroke="${a}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`;
     return `<svg viewBox="0 0 74 54" width="80" height="58">${path}${c}<circle cx="${X(0)+6}" cy="${Y(0)+6}" r="1.8" fill="var(--accentInk)"/></svg>`; }
-  if(kind==='nono'){ let c=''; const g=['01110','11011','11111','01010','01110']; g.forEach((r,y)=>[...r].forEach((v,x)=>{ c+=`<rect x="${10+x*10}" y="${3+y*10}" width="9" height="9" rx="1.5" fill="${v==='1'?s:'var(--panel)'}"/>`; })); return `<svg viewBox="0 0 70 56" width="74" height="58">${c}</svg>`; }
+  if(kind==='nonograms'){ let c=''; const g=['01110','11011','11111','01010','01110']; g.forEach((r,y)=>[...r].forEach((v,x)=>{ c+=`<rect x="${10+x*10}" y="${3+y*10}" width="9" height="9" rx="1.5" fill="${v==='1'?s:'var(--panel)'}"/>`; })); return `<svg viewBox="0 0 70 56" width="74" height="58">${c}</svg>`; }
   return `<svg viewBox="0 0 70 50" width="74" height="54"><path d="M10 30h50l-7 10H17z" fill="${s}"/><path d="M26 30V16h16v14M33 16V8" fill="none" stroke="${s}" stroke-width="3"/><path d="M6 44q6-4 12 0t12 0 12 0 12 0 12 0" fill="none" stroke="${s}" stroke-width="2"/></svg>`; }
 

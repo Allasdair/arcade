@@ -20,6 +20,7 @@ const LIST=[
   {id:'fighter',game:'starling',name:'Fighter',bg:'#12204a',pal:{w:'#f0f4ff',c:'#4dabf7',b:'#1e3c8c',r:'#ff6b6b',o:'#ffb703'},px:['....w.....','....w.....','...cwc....','...wbw....','..cwwwc...','.cwwwwwc..','cwwrwrwwc.','c.wwwww.c.','...o.o....','..........']},
   {id:'rune',game:'spellsight',name:'Rune',bg:'#e8e2f7',pal:{s:'#5c548c',y:'#ffd666',w:'#fff8dc',h:'#847abe',d:'#3c3660'},px:['..........','..hhhhs...','.hsssysss.','.hssyyyss.','.ssywwwys.','.sssyyyss.','.ssssyssd.','..sssssdd.','...dddd...','..........']},
   {id:'acorn',game:'forage',name:'Acorn',bg:'#eaf2d7',pal:{s:'#4a2f17',c:'#6b4423',h:'#8a5a2b',n:'#c98a3e',l:'#e3ad62',w:'#fff1d6'},px:['....s.....','....s.....','..cchhcc..','.cchhcccc.','.cccccccc.','..nlnnnn..','..nwlnnn..','..nlnnnn..','...nnnn...','....nn....']},
+  {id:'cat',game:'nonograms',name:'Cat',bg:'#e7f0ec',pal:{k:'#30363d',y:'#ffd54a',p:'#ff9fb0'},px:['.k......k.','.kk....kk.','.kkkkkkkk.','.kkkkkkkk.','.kykkkkyk.','.kykkkkyk.','.kkkppkkk.','.kkkkkkkk.','..kkkkkk..','..........']},
 ];
 const byId=id=>LIST.find(a=>a.id===id)||null;
 const byIdx=n=>LIST[(n|0)-1]||null;

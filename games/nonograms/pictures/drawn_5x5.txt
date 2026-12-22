@@ -1,0 +1,274 @@
+// 5x5 pictures drawn for this game (MIT, like the rest of the Arcade).
+# heart-5x5 | Heart | 5x5 | Arcade | e23b3b,ff9aa8
+.A.A.
+AAAAA
+AAAAA
+.AAA.
+..A..
+
+# house-5x5 | House | 5x5 | Arcade | e23b3b,d9a066,8a5a34
+..A..
+.AAA.
+AAAAA
+.BcB.
+.BcB.
+
+# tree-5x5 | Tree | 5x5 | Arcade | 3fa34d,8a5a34
+.AAA.
+AAAAA
+.AAA.
+..B..
+..B..
+
+# boat-5x5 | Boat | 5x5 | Arcade | e9e9ef,8a5a34,2f7fd6
+..A..
+..AA.
+..A..
+BBBBB
+.BBB.
+
+# fish-5x5 | Fish | 5x5 | Arcade | f08a24,f5c02e
+.AA.A
+AAAAA
+AAAAA
+.AA.A
+.....
+
+# cat-5x5 | Cat | 5x5 | Arcade | 33333a,f5c02e
+A...A
+AAAAA
+AbAbA
+AAAAA
+.AAA.
+
+# smile-5x5 | Smile | 5x5 | Arcade | f5c02e,33333a
+BB.BB
+BB.BB
+.....
+B...B
+BBBBB
+
+# umbrella-5x5 | Umbrella | 5x5 | Arcade | 8d5fd3,33333a
+.AAA.
+AAAAA
+..B..
+..B..
+.BB..
+
+# mushroom-5x5 | Mushroom | 5x5 | Arcade | e23b3b,e9e9ef,e6c79c
+.AAA.
+AAbAA
+AAAAA
+..C..
+.CCC.
+
+# flag-5x5 | Flag | 5x5 | Arcade | e23b3b,33333a
+BAAA.
+BAAAA
+BAAA.
+B....
+B....
+
+# mug-5x5 | Mug | 5x5 | Arcade | 2f7fd6,8a5a34
+AAAA.
+AAAAA
+AAA.A
+AAAAA
+AAAA.
+
+# duck-5x5 | Duck | 5x5 | Arcade | f5c02e,f08a24
+.AA..
+BAA..
+..AAA
+.AAAA
+..AA.
+
+# dog-5x5 | Dog | 5x5 | Arcade | 8a5a34,33333a
+A..A.
+AAAAA
+.AAAA
+.A..A
+.A..A
+
+# crown-5x5 | Crown | 5x5 | Arcade | f5c02e,e23b3b
+A.A.A
+A.A.A
+AAAAA
+ABABA
+AAAAA
+
+# anchor-5x5 | Anchor | 5x5 | Arcade | 2f7fd6
+..A..
+.AAA.
+..A..
+A.A.A
+.AAA.
+
+# hourglass-5x5 | Hourglass | 5x5 | Arcade | 8a5a34,f5c02e
+AAAAA
+.BBB.
+..B..
+.BBB.
+AAAAA
+
+# flower-5x5 | Flower | 5x5 | Arcade | e23b3b,f5c02e,3fa34d
+.A.A.
+..B..
+.A.A.
+..C..
+.CC..
+
+# skull-5x5 | Skull | 5x5 | Arcade | 33333a,e9e9ef
+.BBB.
+BaBaB
+BBBBB
+.BBB.
+.BaB.
+
+# rocket-5x5 | Rocket | 5x5 | Arcade | e9e9ef,e23b3b,f08a24
+..A..
+.AAA.
+.AAA.
+BAAAB
+..C..
+
+# car-5x5 | Car | 5x5 | Arcade | e23b3b,33333a,9ad8f5
+.AAA.
+.AcAA
+AAAAA
+AAAAA
+.B.B.
+
+# lamp-5x5 | Lamp | 5x5 | Arcade | f5c02e,8a5a34
+.AAA.
+.AAA.
+AAAAA
+..B..
+.BBB.
+
+# butterfly-5x5 | Butterfly | 5x5 | Arcade | 8d5fd3,33333a
+AA.AA
+AABAA
+..B..
+AABAA
+A...A
+
+# candle-5x5 | Candle | 5x5 | Arcade | f08a24,e9e9ef
+..A..
+..A..
+.BBB.
+.BBB.
+.BBB.
+
+# snake-5x5 | Snake | 5x5 | Arcade | 3fa34d
+AAAAA
+....A
+AAAAA
+A....
+AAAAA
+
+# castle-5x5 | Castle | 5x5 | Arcade | 8e8e99,8a5a34
+A.A.A
+AAAAA
+AAAAA
+AAbAA
+AAbAA
+
+# music-note-5x5 | Music note | 5x5 | Arcade | 33333a
+..AAA
+..A.A
+..A..
+AAA..
+AAA..
+
+# goblet-5x5 | Goblet | 5x5 | Arcade | f5c02e
+AAAAA
+AAAAA
+.AAA.
+..A..
+.AAA.
+
+# star-5x5 | Star | 5x5 | Arcade | f5c02e
+..A..
+AAAAA
+.AAA.
+AA.AA
+A...A
+
+# key-5x5 | Key | 5x5 | Arcade | f5c02e
+.AAA.
+.A.A.
+.AAA.
+..A..
+..AA.
+
+# chair-5x5 | Chair | 5x5 | Arcade | 8a5a34
+A....
+A....
+AAAA.
+A..A.
+A..A.
+
+# tulip-5x5 | Tulip | 5x5 | Arcade | e23b3b,3fa34d
+A.A.A
+AAAAA
+.AAA.
+..B..
+BBB..
+
+# arrow-5x5 | Arrow | 5x5 | Arcade | 2f7fd6
+..A..
+.AAA.
+AAAAA
+..A..
+..A..
+
+# swan-5x5 | Swan | 5x5 | Arcade | c9d3e6,f08a24
+.AA..
+.BA..
+..A.A
+.AAAA
+.AAA.
+
+# table-5x5 | Table | 5x5 | Arcade | 8a5a34
+AAAAA
+AAAAA
+A...A
+A...A
+A...A
+
+# bow-tie-5x5 | Bow tie | 5x5 | Arcade | e23b3b
+A...A
+AA.AA
+AAAAA
+AA.AA
+A...A
+
+# sprout-5x5 | Sprout | 5x5 | Arcade | 3fa34d,8a5a34
+AA.AA
+.AAA.
+..A..
+..A..
+BBBBB
+
+# turtle-5x5 | Turtle | 5x5 | Arcade | 3fa34d,8a5a34
+.BB..
+BBBB.
+BBBBA
+.A.A.
+.A.A.
+
+# ice-lolly-5x5 | Ice lolly | 5x5 | Arcade | e23b3b,f5c02e,8a5a34
+.AAA.
+.AAA.
+.BBB.
+.BBB.
+..C..
+
+# mouse-5x5 | Mouse | 5x5 | Arcade | 9b9ba5,e23b3b
+.....
+AA.AA
+AAAAA
+.AAA.
+..B..
+
