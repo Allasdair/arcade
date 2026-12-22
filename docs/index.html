@@ -219,7 +219,7 @@ const TR={"es":{"{0} min":"{0} min","{0} h {1} min":"{0} h {1} min","{0} h":"{0}
 // The Arcade only ever reads a game's summary record, `arcade.summary.<id>`, which the game writes.
 // Storage keys are prefixed with the game's id so nothing collides.
 const VERSION='0.18', AKEY='arcade.v1';
-const GAME_BUILDS={"sweep": "3f52f9da01", "shipfight": "1269f1119d", "snake": "e179e07343", "t2048": "31a5171bc7", "linefall": "27b959bb39", "drift": "30750cfbd5", "tilecraft": "43a1c3dc83", "solitaire": "d4f56d1ccc", "mahjong": "15658e9662", "sudoku": "7fc3776d0e", "chess": "0347c06aae", "quintessence": "26c69b5e03", "starling": "5f270abb54", "spellsight": "db9cb7ce1f", "forage": "85ce10cdcf"}; // filled in by build.py: a hash of each game's page, for "Updated" badges
+const GAME_BUILDS={"sweep": "3f52f9da01", "shipfight": "1269f1119d", "snake": "e179e07343", "t2048": "31a5171bc7", "linefall": "27b959bb39", "drift": "30750cfbd5", "tilecraft": "43a1c3dc83", "solitaire": "65a74e6d5c", "mahjong": "15658e9662", "sudoku": "7fc3776d0e", "chess": "0347c06aae", "quintessence": "26c69b5e03", "starling": "5f270abb54", "spellsight": "db9cb7ce1f", "forage": "85ce10cdcf"}; // filled in by build.py: a hash of each game's page, for "Updated" badges
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 

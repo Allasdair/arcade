@@ -1,4 +1,4 @@
-# Solitaire v0.1.0 — handoff
+# Solitaire v0.1.1 — handoff
 
 Demo only. Nothing has been pushed to GitHub. Built 2026-11-25 from the kickoff (`claude/solitaire-kickoff.md`), the Arcade contract (`claude/arcade-integration.md`) and Tilecraft v0.1.0 (shell: i18n watcher, Web Audio synth, sheets, Style screen, settings, backup, `build.py`, test loader). This is the game on its own; the Arcade import is a later step (the Arcade contract is already built in, so it should drop in).
 
@@ -55,7 +55,7 @@ solitaire/
 - **Pruning (fast mode):** safe foundation moves are applied automatically; tableau moves must uncover a card, empty a column for a waiting King, or free a card that something can use; foundation-to-tableau only if something can then land on the card; one empty column stands for all.
 - **Stops at auto-complete:** once the stock and waste are empty and every card is face up, the rest always goes up (and costs no moves).
 - **"Still winnable?":** fast search first; if it runs out of moves, an **exact** search (no pruning that could hide a win, only provably safe auto-moves) must also run out before the banner shows. A timeout stays quiet. The tests check it never warns along 40 stored winning lines and does flag dead positions.
-- **Hints:** the first action of a fast-mode solution (a draw highlights the stock). A hint is only spent when one is found.
+- **Hints:** the first action of a winning line from the same two-step check (a draw highlights the stock). A hint is only spent when one is found. Until 0.1.1, Hint trusted the fast search alone and could say "can't be won" on a winnable Draw 3 board.
 
 ## Deal bank (from `tools/build_bank.js 3400`)
 | | Draw 1 | Draw 3 |

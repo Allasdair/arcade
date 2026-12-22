@@ -9,9 +9,9 @@
 //   service workers can't touch at all.
 // - Self-repair: if a cache goes missing (cleared by the browser or another app on this site), it's
 //   refilled the next time the app is opened online.
-const BUILD='61f24dc1';
+const BUILD='9497c9c9';
 const PARTS={
- "arcade-shell-c8ce4d0f85": [
+ "arcade-shell-6ad7c4676b": [
   "index.html",
   "fonts.css",
   "manifest.webmanifest",
@@ -50,7 +50,7 @@ const PARTS={
  "arcade-tilecraft-43a1c3dc83": [
   "tilecraft/index.html"
  ],
- "arcade-solitaire-d4f56d1ccc": [
+ "arcade-solitaire-65a74e6d5c": [
   "solitaire/index.html"
  ],
  "arcade-mahjong-15658e9662": [
