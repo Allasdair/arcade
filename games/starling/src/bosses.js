@@ -15,10 +15,10 @@ const BEAM_TELE=60, BEAM_FIRE=48, BEAM_W=12, BEAM_SWEEP=0.12; // the sweep is sl
 const ring=(n,rad,spd,hp,skip)=>{ const o=[]; for(let i=0;i<n;i++){ if(skip&&skip.includes(i)) continue; o.push({k:'armor',r:24,hp,orb:{rad,a:Math.round(i*256/n),spd},seg:1}); } return o; };
 const arcs=(rad,spd,hp)=>['Liberté','Égalité','Fraternité','Courage'].map((name,i)=>({k:'arc',name,r:28,hp,orb:{rad,a:32+i*64,spd}}));
 const BOSS_DEFS={
- naiad:{id:'naiad',name:'Naiad',R:66,y:190,w:250,par:55,phases:[
+ charon:{id:'charon',name:'Charon',R:66,y:190,w:250,par:35,phases:[
    {move:'dart',spd:1,parts:[{k:'turret',ox:-46,oy:40,r:18,hp:8,atk:'spread',cd:110},{k:'turret',ox:46,oy:40,r:18,hp:8,atk:'spread',cd:110},{k:'hangar',ox:0,oy:58,r:20,hp:10,unit:'krill',n:2,cd:280}]},
    {move:'dart',spd:1.4,cover:'none',parts:[{k:'core',ox:0,oy:18,r:26,hp:18},{k:'turret',ox:-50,oy:30,r:17,hp:6,atk:'aim',cd:70,vital:0},{k:'turret',ox:50,oy:30,r:17,hp:6,atk:'aim',cd:70,vital:0}]}]},
- thalassa:{id:'thalassa',name:'Thalassa',R:56,y:200,w:120,halves:110,enrage:1,par:40,phases:[
+ thalassa:{id:'thalassa',name:'Thalassa',R:56,y:200,w:120,halves:110,enrage:1,par:35,phases:[
    {move:'weave',spd:1,parts:[{k:'turret',half:0,ox:0,oy:44,r:18,hp:8,atk:'aim',cd:95},{k:'hangar',half:0,ox:-30,oy:30,r:18,hp:10,unit:'dart',n:2,cd:320},
      {k:'turret',half:1,ox:0,oy:44,r:18,hp:8,atk:'aim',cd:95},{k:'hangar',half:1,ox:30,oy:30,r:18,hp:10,unit:'dart',n:2,cd:320}]},
    {move:'weave',spd:1.3,cover:'none',parts:[{k:'core',half:0,ox:0,oy:10,r:26,hp:14},{k:'turret',half:0,ox:0,oy:46,r:17,hp:6,atk:'spread',cd:110,vital:0},
@@ -27,36 +27,208 @@ const BOSS_DEFS={
    {move:'sweep',spd:0.6,parts:[...ring(11,128,0.5,6,[2,6,9]),{k:'turret',ox:-38,oy:40,r:18,hp:8,atk:'fan',cd:130},{k:'turret',ox:38,oy:40,r:18,hp:8,atk:'fan',cd:130}]},
    {move:'sweep',spd:0.8,ringSpd:0.8,parts:[{k:'hangar',ox:0,oy:62,r:20,hp:10,unit:'krill',n:3,cd:300},{k:'turret',ox:-50,oy:20,r:17,hp:8,atk:'aim',cd:80},{k:'turret',ox:50,oy:20,r:17,hp:8,atk:'aim',cd:80}]},
    {move:'sweep',spd:1,ringSpd:1.1,cover:'shield',parts:[{k:'shield',ox:-56,oy:36,r:19,hp:10},{k:'shield',ox:56,oy:36,r:19,hp:10},{k:'core',ox:0,oy:14,r:31,hp:24,atk:'ring',cd:150}]}]},
- galatea:{id:'galatea',name:'Galatea',R:74,y:200,w:210,zone:0.40,par:55,phases:[
-   {move:'sweep',spd:0.7,emit:{by:'arcs',t:{4:['aim',100],3:['spread',100],2:['beam',230],1:['fan',70]}},parts:[...arcs(112,0.7,9),{k:'hangar',ox:-44,oy:52,r:19,hp:10,unit:'jelly',n:1,cd:380},{k:'hangar',ox:44,oy:52,r:19,hp:10,unit:'jelly',n:1,cd:380}]},
-   {move:'sweep',spd:1,cover:'none',emit:{atk:'spread',cd:90},parts:[{k:'core',ox:0,oy:20,r:29,hp:24},{k:'hangar',ox:0,oy:64,r:19,hp:10,unit:'jelly',n:1,cd:420,vital:0}]}]},
  proteus:{id:'proteus',name:'Proteus',R:80,y:190,w:220,par:60,phases:[
    {move:'sweep',spd:0.8,form:0,parts:[{k:'turret',ox:-62,oy:28,r:18,hp:7,atk:'aim',cd:100},{k:'turret',ox:62,oy:28,r:18,hp:7,atk:'aim',cd:100},{k:'turret',ox:-28,oy:62,r:18,hp:7,atk:'spread',cd:130},{k:'turret',ox:28,oy:62,r:18,hp:7,atk:'spread',cd:130}]},
    {move:'hover',spd:1,form:1,parts:[{k:'hangar',ox:-56,oy:40,r:20,hp:10,unit:'dart',n:2,cd:250},{k:'hangar',ox:0,oy:64,r:20,hp:10,unit:'dart',n:2,cd:250},{k:'hangar',ox:56,oy:40,r:20,hp:10,unit:'dart',n:2,cd:250},{k:'armor',ox:-30,oy:78,r:19,hp:8},{k:'armor',ox:30,oy:78,r:19,hp:8}]},
    {move:'charge',spd:1,form:2,cover:'none',parts:[{k:'core',ox:0,oy:28,r:31,hp:26,atk:'spread',cd:120},{k:'armor',ox:-24,oy:70,r:19,hp:8},{k:'armor',ox:24,oy:70,r:19,hp:8}]}]},
- triton:{id:'triton',name:'Triton',R:104,y:180,w:200,zone:0.38,par:80,phases:[
+ triton:{id:'triton',name:'Triton',R:104,y:180,w:200,zone:0.38,par:75,phases:[
    {move:'counter',spd:1,fx:{geyser:[260,2]},parts:[{k:'turret',ox:-72,oy:46,r:19,hp:9,atk:'spread',cd:120},{k:'turret',ox:72,oy:46,r:19,hp:9,atk:'spread',cd:120},{k:'hangar',ox:-36,oy:84,r:22,hp:11,unit:'spout',n:1,cd:330},{k:'hangar',ox:36,oy:84,r:22,hp:11,unit:'spout',n:1,cd:330}]},
    {move:'counter',spd:1.2,fx:{geyser:[210,3],conch:420},parts:[{k:'turret',ox:0,oy:96,r:19,hp:10,atk:'beam',cd:270},{k:'turret',ox:-80,oy:30,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:80,oy:30,r:18,hp:8,atk:'aim',cd:100},{k:'armor',ox:-44,oy:92,r:20,hp:8},{k:'armor',ox:44,oy:92,r:20,hp:8}]},
    {move:'counter',spd:1.4,cover:'parts',fx:{geyser:[190,3],conch:380},parts:[{k:'core',ox:0,oy:30,r:36,hp:30},{k:'turret',ox:-62,oy:56,r:18,hp:8,atk:'aim',cd:85},{k:'turret',ox:62,oy:56,r:18,hp:8,atk:'aim',cd:85}]}]},
- nereid:{id:'nereid',name:'Nereid',R:70,y:200,w:260,par:70,phases:[
-   {move:'swoop',spd:0.8,parts:[{k:'hangar',ox:-40,oy:44,r:19,hp:10,unit:'siren',n:1,cd:340},{k:'hangar',ox:40,oy:44,r:19,hp:10,unit:'siren',n:1,cd:340},{k:'turret',ox:0,oy:58,r:18,hp:8,atk:'aim',cd:90}]},
-   {move:'swoop',spd:1.1,cover:'none',parts:[{k:'core',ox:0,oy:16,r:29,hp:22},{k:'hangar',ox:0,oy:60,r:19,hp:10,unit:'siren',n:1,cd:400,vital:0},{k:'turret',ox:-46,oy:40,r:17,hp:6,atk:'spread',cd:110,vital:0},{k:'turret',ox:46,oy:40,r:17,hp:6,atk:'spread',cd:110,vital:0}]}]},
- halimede:{id:'halimede',name:'Halimede',R:80,y:200,w:200,par:80,phases:[
-   {move:'hover',spd:1,parts:[{k:'turret',ox:-54,oy:36,r:18,hp:8,atk:'aim',cd:105},{k:'turret',ox:0,oy:62,r:18,hp:8,atk:'fan',cd:140},{k:'turret',ox:54,oy:36,r:18,hp:8,atk:'aim',cd:105},{k:'armor',ox:-28,oy:76,r:18,hp:7},{k:'armor',ox:28,oy:76,r:18,hp:7}]},
-   {move:'hover',spd:1,nobody:1,clear:1,fx:{shatter:[1800,0.4]},parts:[{k:'frag',r:41,hp:10,atk:'aim',cd:120,frag:{a:0,rad:170,spd:0.35}},{k:'frag',r:41,hp:10,atk:'aim',cd:120,frag:{a:85,rad:170,spd:0.35}},{k:'frag',r:41,hp:10,atk:'aim',cd:120,frag:{a:170,rad:170,spd:0.35}}]},
-   {move:'charge',spd:1.2,cover:'parts',parts:[{k:'core',ox:0,oy:20,r:31,hp:26},{k:'turret',ox:-50,oy:46,r:17,hp:8,atk:'spread',cd:110},{k:'turret',ox:50,oy:46,r:17,hp:8,atk:'spread',cd:110}]}]},
- neso:{id:'neso',name:'Neso',R:116,y:190,w:160,zone:0.38,par:140,phases:[
+ neso:{id:'neso',name:'Neso',R:116,y:190,w:160,zone:0.38,par:130,phases:[
    // phase 1 eased after playtesting (2026-11-28): 8 shields of 5 hits (was 10 of 7), hangars send 1 Dart every 420 ticks (was 2 every 300), turrets fire every 180 (was 120)
    {move:'sweep',spd:0.5,parts:[...ring(12,150,0.6,5,[1,4,7,10]),{k:'turret',ox:-60,oy:52,r:19,hp:9,atk:'spread',cd:180},{k:'turret',ox:60,oy:52,r:19,hp:9,atk:'spread',cd:180},{k:'hangar',ox:-96,oy:20,r:20,hp:10,unit:'dart',n:1,cd:420},{k:'hangar',ox:96,oy:20,r:20,hp:10,unit:'dart',n:1,cd:420}]},
    {move:'sweep',spd:0.7,clear:1,emit:{by:'arcs',t:{4:['aim',95],3:['spread',95],2:['fan',80],1:['ring',110]}},parts:[...arcs(140,0.8,10),{k:'turret',ox:0,oy:100,r:19,hp:10,atk:'beam',cd:280}]},
    {move:'charge',spd:1,fx:{geyser:[230,2]},parts:[{k:'shield',ox:-70,oy:44,r:20,hp:12},{k:'shield',ox:70,oy:44,r:20,hp:12},{k:'hangar',ox:0,oy:96,r:20,hp:11,unit:'siren',n:1,cd:360},{k:'turret',ox:-100,oy:10,r:18,hp:8,atk:'aim',cd:95},{k:'turret',ox:100,oy:10,r:18,hp:8,atk:'aim',cd:95}]},
-   {move:'sweep',spd:0.9,cover:'parts',fx:{storm:1},parts:[{k:'core',ox:0,oy:22,r:38,hp:34,atk:'ring',cd:170},{k:'turret',ox:-58,oy:58,r:18,hp:9,atk:'spread',cd:100},{k:'turret',ox:58,oy:58,r:18,hp:9,atk:'spread',cd:100}]}]}};
-// time targets (par, seconds): the casual bot's median clear time × 1.25, rounded to 5 s (tests/sim.js levels, 2026-11-28 balance pass)
-const BOSS_IDS=['naiad','thalassa','despina','galatea','proteus','triton','nereid','halimede','neso'];
+   {move:'sweep',spd:0.9,cover:'parts',fx:{storm:1},parts:[{k:'core',ox:0,oy:22,r:38,hp:34,atk:'ring',cd:170},{k:'turret',ox:-58,oy:58,r:18,hp:9,atk:'spread',cd:100},{k:'turret',ox:58,oy:58,r:18,hp:9,atk:'spread',cd:100}]}]},
+ // ---------- Uranians: they weave and slide sideways, hide behind patchwork armour, sweep beams and launch Tumblers ----------
+ miranda:{id:'miranda',name:'Miranda',R:70,y:195,w:230,par:30,phases:[
+   {move:'weave',spd:0.9,parts:[{k:'turret',ox:-44,oy:40,r:18,hp:8,atk:'aim',cd:105},{k:'turret',ox:44,oy:40,r:18,hp:8,atk:'aim',cd:105},{k:'armor',ox:-22,oy:66,r:18,hp:6},{k:'armor',ox:22,oy:66,r:18,hp:6},{k:'armor',ox:0,oy:24,r:18,hp:6},{k:'hangar',ox:0,oy:-30,r:19,hp:9,unit:'krill',n:2,cd:300}]},
+   {move:'weave',spd:1.25,cover:'none',parts:[{k:'core',ox:0,oy:16,r:27,hp:18},{k:'turret',ox:-50,oy:34,r:17,hp:6,atk:'spread',cd:110,vital:0},{k:'turret',ox:50,oy:34,r:17,hp:6,atk:'spread',cd:110,vital:0}]}]},
+ ariel:{id:'ariel',name:'Ariel',R:78,y:195,w:220,par:45,phases:[
+   {move:'hover',spd:1,parts:[{k:'turret',ox:0,oy:72,r:19,hp:9,atk:'beam',cd:290},{k:'turret',ox:-56,oy:36,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:56,oy:36,r:18,hp:8,atk:'aim',cd:100}]},
+   {move:'weave',spd:1,parts:[{k:'hangar',ox:-48,oy:44,r:20,hp:10,unit:'tumbler',n:1,cd:340},{k:'hangar',ox:48,oy:44,r:20,hp:10,unit:'tumbler',n:1,cd:340},{k:'turret',ox:0,oy:70,r:18,hp:8,atk:'fan',cd:140}]},
+   {move:'weave',spd:1.2,cover:'parts',parts:[{k:'core',ox:0,oy:20,r:30,hp:22,atk:'aim',cd:120},{k:'turret',ox:-54,oy:50,r:17,hp:8,atk:'spread',cd:115},{k:'turret',ox:54,oy:50,r:17,hp:8,atk:'spread',cd:115}]}]},
+ umbriel:{id:'umbriel',name:'Umbriel',R:80,y:195,w:200,par:65,phases:[
+   {move:'sweep',spd:0.6,parts:[...ring(9,126,0.55,6,[2,6]),{k:'turret',ox:-40,oy:44,r:18,hp:8,atk:'spread',cd:130},{k:'turret',ox:40,oy:44,r:18,hp:8,atk:'spread',cd:130}]},
+   {move:'weave',spd:0.9,fx:{storm:1},parts:[{k:'hangar',ox:-52,oy:40,r:20,hp:10,unit:'dart',n:2,cd:320},{k:'hangar',ox:52,oy:40,r:20,hp:10,unit:'dart',n:2,cd:320},{k:'turret',ox:0,oy:72,r:18,hp:9,atk:'fan',cd:140}]},
+   {move:'sweep',spd:1,cover:'shield',parts:[{k:'shield',ox:-58,oy:36,r:19,hp:10},{k:'shield',ox:58,oy:36,r:19,hp:10},{k:'core',ox:0,oy:16,r:31,hp:24,atk:'ring',cd:160}]}]},
+ titania:{id:'titania',name:'Titania',R:96,y:185,w:200,zone:0.38,par:70,phases:[
+   {move:'counter',spd:1,parts:[{k:'turret',ox:-74,oy:40,r:18,hp:9,atk:'aim',cd:105},{k:'turret',ox:74,oy:40,r:18,hp:9,atk:'aim',cd:105},{k:'turret',ox:-32,oy:80,r:18,hp:9,atk:'spread',cd:130},{k:'turret',ox:32,oy:80,r:18,hp:9,atk:'spread',cd:130}]},
+   {move:'counter',spd:1.1,parts:[{k:'turret',ox:0,oy:92,r:19,hp:10,atk:'beam',cd:280},{k:'hangar',ox:-70,oy:30,r:20,hp:10,unit:'tumbler',n:1,cd:330},{k:'hangar',ox:70,oy:30,r:20,hp:10,unit:'tumbler',n:1,cd:330},{k:'armor',ox:-40,oy:88,r:20,hp:8},{k:'armor',ox:40,oy:88,r:20,hp:8}]},
+   {move:'counter',spd:1.3,cover:'shield',parts:[{k:'shield',ox:-64,oy:46,r:19,hp:11},{k:'shield',ox:64,oy:46,r:19,hp:11},{k:'core',ox:0,oy:24,r:35,hp:28,atk:'spread',cd:130}]}]},
+ oberon:{id:'oberon',name:'Oberon',R:112,y:190,w:170,zone:0.38,par:110,phases:[
+   {move:'weave',spd:0.6,parts:[...ring(10,146,0.6,5,[2,7]),{k:'turret',ox:-56,oy:52,r:19,hp:9,atk:'aim',cd:150},{k:'turret',ox:56,oy:52,r:19,hp:9,atk:'aim',cd:150},{k:'armor',ox:0,oy:78,r:19,hp:6},{k:'hangar',ox:0,oy:-40,r:20,hp:10,unit:'tumbler',n:1,cd:420}]},
+   {move:'hover',spd:0.9,fx:{storm:1},parts:[{k:'turret',ox:0,oy:100,r:19,hp:10,atk:'beam',cd:290},{k:'turret',ox:-80,oy:40,r:18,hp:9,atk:'fan',cd:150},{k:'turret',ox:80,oy:40,r:18,hp:9,atk:'fan',cd:150}]},
+   {move:'counter',spd:1,parts:[{k:'shield',ox:-72,oy:44,r:20,hp:12},{k:'shield',ox:72,oy:44,r:20,hp:12},{k:'hangar',ox:0,oy:96,r:20,hp:11,unit:'tumbler',n:2,cd:380},{k:'turret',ox:-100,oy:10,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:100,oy:10,r:18,hp:8,atk:'aim',cd:100}]},
+   {move:'weave',spd:1,cover:'parts',fx:{storm:1},parts:[{k:'core',ox:0,oy:22,r:38,hp:34,atk:'ring',cd:170},{k:'turret',ox:-58,oy:58,r:18,hp:9,atk:'spread',cd:105},{k:'turret',ox:58,oy:58,r:18,hp:9,atk:'spread',cd:105}]}]},
+ // ---------- Saturnians: rings of plates, geysers, a stare from one great core, and Hoopers ----------
+ mimas:{id:'mimas',name:'Mimas',R:72,y:195,w:230,par:25,phases:[
+   {move:'sweep',spd:0.9,parts:[{k:'turret',ox:-48,oy:38,r:18,hp:8,atk:'spread',cd:120},{k:'turret',ox:48,oy:38,r:18,hp:8,atk:'spread',cd:120},{k:'hangar',ox:0,oy:62,r:20,hp:10,unit:'krill',n:2,cd:290}]},
+   {move:'sweep',spd:1.2,cover:'none',parts:[{k:'core',ox:0,oy:16,r:34,hp:20,atk:'fan',cd:150},{k:'turret',ox:-56,oy:30,r:17,hp:6,atk:'aim',cd:80,vital:0},{k:'turret',ox:56,oy:30,r:17,hp:6,atk:'aim',cd:80,vital:0}]}]},
+ enceladus:{id:'enceladus',name:'Enceladus',R:78,y:195,w:210,par:55,phases:[
+   {move:'hover',spd:1,fx:{geyser:[270,2]},parts:[{k:'turret',ox:-50,oy:40,r:18,hp:8,atk:'aim',cd:105},{k:'turret',ox:50,oy:40,r:18,hp:8,atk:'aim',cd:105},{k:'hangar',ox:0,oy:66,r:20,hp:10,unit:'hooper',n:1,cd:360}]},
+   {move:'hover',spd:1.1,fx:{geyser:[230,3]},parts:[{k:'turret',ox:0,oy:70,r:18,hp:9,atk:'fan',cd:140},{k:'armor',ox:-34,oy:70,r:19,hp:7},{k:'armor',ox:34,oy:70,r:19,hp:7},{k:'turret',ox:-62,oy:24,r:17,hp:8,atk:'aim',cd:110},{k:'turret',ox:62,oy:24,r:17,hp:8,atk:'aim',cd:110}]},
+   {move:'sweep',spd:1.2,cover:'parts',parts:[{k:'core',ox:0,oy:20,r:30,hp:22},{k:'turret',ox:-54,oy:48,r:17,hp:8,atk:'spread',cd:115},{k:'turret',ox:54,oy:48,r:17,hp:8,atk:'spread',cd:115}]}]},
+ tethys:{id:'tethys',name:'Tethys',R:82,y:195,w:210,par:60,phases:[
+   {move:'sweep',spd:0.8,parts:[{k:'turret',ox:0,oy:76,r:19,hp:10,atk:'beam',cd:280},{k:'turret',ox:-58,oy:36,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:58,oy:36,r:18,hp:8,atk:'aim',cd:100}]},
+   {move:'sweep',spd:0.7,ringSpd:0.8,parts:[...ring(10,130,0.6,6,[3,8]),{k:'turret',ox:-40,oy:46,r:18,hp:8,atk:'fan',cd:140},{k:'turret',ox:40,oy:46,r:18,hp:8,atk:'fan',cd:140}]},
+   {move:'sweep',spd:1,cover:'shield',parts:[{k:'shield',ox:-58,oy:36,r:19,hp:10},{k:'shield',ox:58,oy:36,r:19,hp:10},{k:'core',ox:0,oy:16,r:31,hp:24,atk:'ring',cd:160}]}]},
+ rhea:{id:'rhea',name:'Rhea',R:90,y:190,w:200,zone:0.38,par:95,phases:[
+   {move:'sweep',spd:0.6,parts:[...ring(10,132,0.55,6,[2,7]),{k:'turret',ox:-44,oy:50,r:18,hp:9,atk:'spread',cd:130},{k:'turret',ox:44,oy:50,r:18,hp:9,atk:'spread',cd:130},{k:'hangar',ox:0,oy:-36,r:20,hp:10,unit:'hooper',n:1,cd:380}]},
+   {move:'sweep',spd:0.8,ringSpd:1,parts:[...ring(12,150,-0.5,6,[1,5,9]),{k:'turret',ox:0,oy:86,r:19,hp:10,atk:'beam',cd:290},{k:'turret',ox:-60,oy:30,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:60,oy:30,r:18,hp:8,atk:'aim',cd:100}]},
+   {move:'sweep',spd:1.1,cover:'shield',parts:[{k:'shield',ox:-62,oy:42,r:19,hp:11},{k:'shield',ox:62,oy:42,r:19,hp:11},{k:'hangar',ox:0,oy:80,r:20,hp:10,unit:'hooper',n:1,cd:400,vital:0},{k:'core',ox:0,oy:20,r:33,hp:26,atk:'fan',cd:150}]}]},
+ titan:{id:'titan',name:'Titan',R:116,y:190,w:160,zone:0.38,par:110,phases:[
+   {move:'sweep',spd:0.5,parts:[...ring(12,150,0.6,5,[1,4,7,10]),{k:'turret',ox:-60,oy:52,r:19,hp:9,atk:'spread',cd:180},{k:'turret',ox:60,oy:52,r:19,hp:9,atk:'spread',cd:180},{k:'hangar',ox:0,oy:-46,r:20,hp:10,unit:'hooper',n:1,cd:440}]},
+   {move:'hover',spd:0.9,fx:{geyser:[220,3]},parts:[{k:'turret',ox:0,oy:100,r:19,hp:10,atk:'beam',cd:290},{k:'turret',ox:-84,oy:40,r:18,hp:9,atk:'aim',cd:110},{k:'turret',ox:84,oy:40,r:18,hp:9,atk:'aim',cd:110}]},
+   {move:'sweep',spd:0.9,parts:[{k:'shield',ox:-72,oy:44,r:20,hp:12},{k:'shield',ox:72,oy:44,r:20,hp:12},{k:'hangar',ox:0,oy:96,r:20,hp:11,unit:'hooper',n:1,cd:360},{k:'turret',ox:-104,oy:10,r:18,hp:8,atk:'fan',cd:125},{k:'turret',ox:104,oy:10,r:18,hp:8,atk:'fan',cd:125}]},
+   {move:'sweep',spd:0.9,cover:'parts',fx:{storm:1},parts:[{k:'core',ox:0,oy:22,r:40,hp:34,atk:'ring',cd:160},{k:'hangar',ox:0,oy:-50,r:20,hp:10,unit:'hooper',n:1,cd:400,vital:0},{k:'turret',ox:-60,oy:58,r:18,hp:9,atk:'spread',cd:105},{k:'turret',ox:60,oy:58,r:18,hp:9,atk:'spread',cd:105}]}]},
+ // ---------- Jovians: speed, volcanic plumes, shields over an ocean, heavy armour, and Stormcells ----------
+ amalthea:{id:'amalthea',name:'Amalthea',R:64,y:195,w:260,par:55,phases:[
+   {move:'dart',spd:1.15,parts:[{k:'turret',ox:-44,oy:36,r:18,hp:8,atk:'aim',cd:95},{k:'turret',ox:44,oy:36,r:18,hp:8,atk:'aim',cd:95},{k:'hangar',ox:0,oy:56,r:19,hp:9,unit:'dart',n:2,cd:300}]},
+   {move:'dart',spd:1.5,cover:'none',parts:[{k:'core',ox:0,oy:16,r:26,hp:18,atk:'spread',cd:120},{k:'turret',ox:-48,oy:28,r:16,hp:6,atk:'aim',cd:75,vital:0},{k:'turret',ox:48,oy:28,r:16,hp:6,atk:'aim',cd:75,vital:0}]}]},
+ io:{id:'io',name:'Io',R:80,y:195,w:210,par:45,phases:[
+   {move:'sweep',spd:0.9,fx:{geyser:[260,2]},parts:[{k:'turret',ox:-52,oy:40,r:18,hp:8,atk:'spread',cd:125},{k:'turret',ox:52,oy:40,r:18,hp:8,atk:'spread',cd:125}]},
+   {move:'sweep',spd:1,fx:{geyser:[220,3]},parts:[{k:'turret',ox:0,oy:70,r:18,hp:9,atk:'fan',cd:140},{k:'hangar',ox:-56,oy:36,r:20,hp:10,unit:'stormcell',n:1,cd:380},{k:'hangar',ox:56,oy:36,r:20,hp:10,unit:'dart',n:2,cd:320}]},
+   {move:'sweep',spd:1.2,cover:'parts',fx:{geyser:[260,2]},parts:[{k:'core',ox:0,oy:20,r:30,hp:22},{k:'turret',ox:-54,oy:48,r:17,hp:8,atk:'aim',cd:100},{k:'turret',ox:54,oy:48,r:17,hp:8,atk:'aim',cd:100}]}]},
+ europa:{id:'europa',name:'Europa',R:84,y:195,w:200,par:75,phases:[
+   {move:'sweep',spd:0.6,parts:[...ring(10,128,0.55,6,[2,7]),{k:'turret',ox:-42,oy:44,r:18,hp:8,atk:'aim',cd:110},{k:'turret',ox:42,oy:44,r:18,hp:8,atk:'aim',cd:110}]},
+   {move:'hover',spd:1,parts:[{k:'hangar',ox:-54,oy:40,r:20,hp:10,unit:'krill',n:3,cd:310},{k:'hangar',ox:54,oy:40,r:20,hp:10,unit:'stormcell',n:1,cd:400},{k:'turret',ox:0,oy:72,r:18,hp:9,atk:'fan',cd:140}]},
+   {move:'sweep',spd:1,cover:'shield',parts:[{k:'shield',ox:-60,oy:38,r:19,hp:11},{k:'shield',ox:60,oy:38,r:19,hp:11},{k:'shield',ox:0,oy:70,r:19,hp:11},{k:'core',ox:0,oy:16,r:31,hp:24,atk:'ring',cd:160}]}]},
+ callisto:{id:'callisto',name:'Callisto',R:96,y:185,w:200,zone:0.38,par:80,phases:[
+   {move:'sweep',spd:0.7,parts:[{k:'armor',ox:-30,oy:84,r:20,hp:9},{k:'armor',ox:30,oy:84,r:20,hp:9},{k:'armor',ox:-76,oy:50,r:20,hp:9},{k:'armor',ox:76,oy:50,r:20,hp:9},{k:'turret',ox:-50,oy:60,r:18,hp:9,atk:'spread',cd:130},{k:'turret',ox:50,oy:60,r:18,hp:9,atk:'spread',cd:130},{k:'turret',ox:0,oy:40,r:18,hp:9,atk:'aim',cd:100}]},
+   {move:'charge',spd:1,parts:[{k:'hangar',ox:-64,oy:36,r:20,hp:10,unit:'stormcell',n:1,cd:360},{k:'turret',ox:0,oy:94,r:19,hp:10,atk:'beam',cd:290},{k:'hangar',ox:64,oy:36,r:20,hp:10,unit:'dart',n:2,cd:320},{k:'armor',ox:-34,oy:96,r:19,hp:8},{k:'armor',ox:34,oy:96,r:19,hp:8}]},
+   {move:'charge',spd:1.1,cover:'parts',parts:[{k:'core',ox:0,oy:26,r:35,hp:28,atk:'spread',cd:130},{k:'armor',ox:-28,oy:74,r:19,hp:8},{k:'armor',ox:28,oy:74,r:19,hp:8},{k:'turret',ox:-66,oy:44,r:18,hp:8,atk:'aim',cd:95},{k:'turret',ox:66,oy:44,r:18,hp:8,atk:'aim',cd:95}]}]},
+ ganymede:{id:'ganymede',name:'Ganymede',R:118,y:190,w:160,zone:0.38,par:115,phases:[
+   {move:'sweep',spd:0.5,parts:[...ring(12,152,0.6,5,[1,4,7,10]),{k:'turret',ox:-60,oy:54,r:19,hp:9,atk:'spread',cd:180},{k:'turret',ox:60,oy:54,r:19,hp:9,atk:'spread',cd:180},{k:'hangar',ox:-98,oy:20,r:20,hp:10,unit:'dart',n:1,cd:420},{k:'hangar',ox:98,oy:20,r:20,hp:10,unit:'dart',n:1,cd:420}]},
+   {move:'hover',spd:0.9,fx:{geyser:[220,3]},parts:[{k:'turret',ox:0,oy:102,r:19,hp:10,atk:'beam',cd:290},{k:'turret',ox:-84,oy:40,r:18,hp:9,atk:'aim',cd:110},{k:'turret',ox:84,oy:40,r:18,hp:9,atk:'aim',cd:110}]},
+   {move:'charge',spd:1,parts:[{k:'shield',ox:-72,oy:44,r:20,hp:12},{k:'shield',ox:72,oy:44,r:20,hp:12},{k:'hangar',ox:0,oy:96,r:20,hp:11,unit:'stormcell',n:1,cd:380},{k:'turret',ox:-104,oy:10,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:104,oy:10,r:18,hp:8,atk:'aim',cd:100}]},
+   {move:'sweep',spd:0.9,cover:'parts',fx:{storm:1},parts:[{k:'core',ox:0,oy:22,r:40,hp:34,atk:'ring',cd:170},{k:'turret',ox:-60,oy:58,r:18,hp:9,atk:'spread',cd:105},{k:'turret',ox:60,oy:58,r:18,hp:9,atk:'spread',cd:105}]}]},
+ // ---------- Martians: war machines. Heavy armour, mortars, beams down long hulls, mines from Sapper hangars ----------
+ deimos:{id:'deimos',name:'Deimos',R:66,y:195,w:250,par:50,phases:[
+   {move:'dart',spd:1,parts:[{k:'turret',ox:-44,oy:38,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:44,oy:38,r:18,hp:8,atk:'aim',cd:100},{k:'hangar',ox:0,oy:58,r:19,hp:9,unit:'krill',n:3,cd:300}]},
+   {move:'dart',spd:1.35,cover:'none',parts:[{k:'core',ox:0,oy:14,r:27,hp:18,atk:'spread',cd:125},{k:'armor',ox:-30,oy:50,r:17,hp:6},{k:'armor',ox:30,oy:50,r:17,hp:6},{k:'turret',ox:-50,oy:22,r:16,hp:6,atk:'aim',cd:80,vital:0},{k:'turret',ox:50,oy:22,r:16,hp:6,atk:'aim',cd:80,vital:0}]}]},
+ phobos:{id:'phobos',name:'Phobos',R:76,y:195,w:220,par:110,phases:[
+   {move:'dart',spd:1.1,parts:[{k:'turret',ox:-52,oy:40,r:18,hp:8,atk:'spread',cd:125},{k:'turret',ox:52,oy:40,r:18,hp:8,atk:'spread',cd:125},{k:'hangar',ox:0,oy:66,r:20,hp:10,unit:'sapper',n:1,cd:360}]},
+   {move:'hover',spd:1,parts:[{k:'turret',ox:0,oy:74,r:19,hp:9,atk:'beam',cd:290},{k:'armor',ox:-36,oy:70,r:19,hp:7},{k:'armor',ox:36,oy:70,r:19,hp:7},{k:'turret',ox:-62,oy:26,r:17,hp:8,atk:'aim',cd:105},{k:'turret',ox:62,oy:26,r:17,hp:8,atk:'aim',cd:105}]},
+   {move:'dart',spd:1.3,cover:'parts',parts:[{k:'core',ox:0,oy:20,r:30,hp:22,atk:'aim',cd:120},{k:'turret',ox:-54,oy:48,r:17,hp:8,atk:'fan',cd:140},{k:'turret',ox:54,oy:48,r:17,hp:8,atk:'fan',cd:140}]}]},
+ valles:{id:'valles',name:'Valles',R:58,y:200,w:120,halves:118,enrage:1,par:50,phases:[
+   {move:'sweep',spd:0.9,parts:[{k:'turret',half:0,ox:0,oy:46,r:18,hp:9,atk:'beam',cd:300},{k:'armor',half:0,ox:-34,oy:30,r:18,hp:7},{k:'hangar',half:0,ox:30,oy:28,r:18,hp:10,unit:'sapper',n:1,cd:380},
+     {k:'turret',half:1,ox:0,oy:46,r:18,hp:9,atk:'spread',cd:125},{k:'armor',half:1,ox:34,oy:30,r:18,hp:7},{k:'hangar',half:1,ox:-30,oy:28,r:18,hp:10,unit:'dart',n:2,cd:330}]},
+   {move:'sweep',spd:1.2,cover:'none',parts:[{k:'core',half:0,ox:0,oy:10,r:27,hp:16},{k:'turret',half:0,ox:0,oy:48,r:17,hp:7,atk:'fan',cd:140,vital:0},
+     {k:'core',half:1,ox:0,oy:10,r:27,hp:16},{k:'turret',half:1,ox:0,oy:48,r:17,hp:7,atk:'aim',cd:100,vital:0}]}]},
+ tharsis:{id:'tharsis',name:'Tharsis',R:94,y:185,w:200,zone:0.38,par:65,phases:[
+   {move:'sweep',spd:0.8,fx:{geyser:[260,2]},parts:[{k:'turret',ox:-56,oy:70,r:18,hp:9,atk:'spread',cd:135},{k:'turret',ox:0,oy:88,r:18,hp:9,atk:'aim',cd:105},{k:'turret',ox:56,oy:70,r:18,hp:9,atk:'spread',cd:135},{k:'armor',ox:-28,oy:84,r:18,hp:7},{k:'armor',ox:28,oy:84,r:18,hp:7}]},
+   {move:'counter',spd:1,parts:[{k:'hangar',ox:-70,oy:34,r:20,hp:10,unit:'sapper',n:1,cd:360},{k:'turret',ox:0,oy:92,r:19,hp:10,atk:'beam',cd:290},{k:'hangar',ox:70,oy:34,r:20,hp:10,unit:'sapper',n:1,cd:360}]},
+   {move:'counter',spd:1.2,cover:'shield',fx:{geyser:[240,2]},parts:[{k:'shield',ox:-64,oy:46,r:19,hp:11},{k:'shield',ox:64,oy:46,r:19,hp:11},{k:'core',ox:0,oy:24,r:35,hp:28,atk:'fan',cd:145}]}]},
+ olympus:{id:'olympus',name:'Olympus',R:118,y:190,w:160,zone:0.38,par:110,phases:[
+   {move:'sweep',spd:0.5,parts:[{k:'armor',ox:-36,oy:100,r:20,hp:7},{k:'armor',ox:36,oy:100,r:20,hp:7},{k:'armor',ox:-90,oy:60,r:20,hp:7},{k:'armor',ox:90,oy:60,r:20,hp:7},{k:'turret',ox:-60,oy:70,r:19,hp:9,atk:'spread',cd:170},{k:'turret',ox:60,oy:70,r:19,hp:9,atk:'spread',cd:170},{k:'hangar',ox:0,oy:-46,r:20,hp:10,unit:'sapper',n:1,cd:440}]},
+   {move:'hover',spd:0.9,fx:{geyser:[230,3]},parts:[{k:'turret',ox:0,oy:104,r:19,hp:10,atk:'beam',cd:290},{k:'turret',ox:-86,oy:40,r:18,hp:9,atk:'aim',cd:110},{k:'turret',ox:86,oy:40,r:18,hp:9,atk:'aim',cd:110}]},
+   {move:'charge',spd:1,parts:[{k:'shield',ox:-72,oy:44,r:20,hp:12},{k:'shield',ox:72,oy:44,r:20,hp:12},{k:'hangar',ox:0,oy:96,r:20,hp:11,unit:'sapper',n:1,cd:380},{k:'turret',ox:-104,oy:10,r:18,hp:8,atk:'fan',cd:140},{k:'turret',ox:104,oy:10,r:18,hp:8,atk:'fan',cd:140}]},
+   {move:'sweep',spd:0.9,cover:'parts',fx:{storm:1},parts:[{k:'core',ox:0,oy:22,r:40,hp:34,atk:'ring',cd:165},{k:'turret',ox:-60,oy:58,r:18,hp:9,atk:'spread',cd:105},{k:'turret',ox:60,oy:58,r:18,hp:9,atk:'spread',cd:105}]}]},
+ // ---------- Lunarians: crescent hulls, crater-rim plates, shields, calm beams and Eclipsers in the dark ----------
+ nubium:{id:'nubium',name:'Nubium',R:68,y:195,w:230,par:25,phases:[
+   {move:'sweep',spd:0.9,parts:[{k:'turret',ox:-46,oy:38,r:18,hp:8,atk:'aim',cd:105},{k:'turret',ox:46,oy:38,r:18,hp:8,atk:'aim',cd:105},{k:'hangar',ox:0,oy:60,r:19,hp:9,unit:'krill',n:3,cd:300}]},
+   {move:'sweep',spd:1.25,cover:'none',parts:[{k:'core',ox:0,oy:16,r:28,hp:18,atk:'spread',cd:125},{k:'turret',ox:-52,oy:30,r:17,hp:6,atk:'fan',cd:140,vital:0},{k:'turret',ox:52,oy:30,r:17,hp:6,atk:'fan',cd:140,vital:0}]}]},
+ crisium:{id:'crisium',name:'Crisium',R:78,y:195,w:210,par:65,phases:[
+   {move:'sweep',spd:0.6,parts:[...ring(10,124,0.6,6,[2,7]),{k:'turret',ox:-40,oy:44,r:18,hp:8,atk:'fan',cd:140},{k:'turret',ox:40,oy:44,r:18,hp:8,atk:'fan',cd:140}]},
+   {move:'weave',spd:1,parts:[{k:'hangar',ox:-50,oy:42,r:20,hp:10,unit:'dart',n:2,cd:320},{k:'hangar',ox:50,oy:42,r:20,hp:10,unit:'dart',n:2,cd:320},{k:'turret',ox:0,oy:72,r:18,hp:9,atk:'aim',cd:100}]},
+   {move:'sweep',spd:1.1,cover:'parts',parts:[{k:'core',ox:0,oy:20,r:30,hp:22,atk:'ring',cd:160},{k:'turret',ox:-54,oy:48,r:17,hp:8,atk:'spread',cd:120},{k:'turret',ox:54,oy:48,r:17,hp:8,atk:'spread',cd:120}]}]},
+ imbrium:{id:'imbrium',name:'Imbrium',R:84,y:195,w:200,par:70,phases:[
+   {move:'hover',spd:1,parts:[{k:'hangar',ox:-54,oy:40,r:20,hp:10,unit:'eclipser',n:1,cd:360},{k:'hangar',ox:54,oy:40,r:20,hp:10,unit:'eclipser',n:1,cd:360},{k:'turret',ox:0,oy:72,r:18,hp:9,atk:'spread',cd:130}]},
+   {move:'sweep',spd:0.7,ringSpd:0.8,parts:[...ring(10,132,0.55,6,[3,8]),{k:'turret',ox:-42,oy:46,r:18,hp:8,atk:'aim',cd:105},{k:'turret',ox:42,oy:46,r:18,hp:8,atk:'aim',cd:105}]},
+   {move:'sweep',spd:1,cover:'shield',parts:[{k:'shield',ox:-60,oy:38,r:19,hp:11},{k:'shield',ox:60,oy:38,r:19,hp:11},{k:'shield',ox:0,oy:70,r:19,hp:11},{k:'core',ox:0,oy:16,r:31,hp:24,atk:'fan',cd:150}]}]},
+ serenity:{id:'serenity',name:'Serenity',R:92,y:185,w:200,zone:0.38,par:80,phases:[
+   {move:'hover',spd:0.9,parts:[{k:'turret',ox:-46,oy:86,r:19,hp:10,atk:'beam',cd:300},{k:'turret',ox:46,oy:86,r:19,hp:10,atk:'beam',cd:300},{k:'turret',ox:-80,oy:36,r:18,hp:9,atk:'aim',cd:105},{k:'turret',ox:80,oy:36,r:18,hp:9,atk:'aim',cd:105}]},
+   {move:'hover',spd:1,parts:[{k:'hangar',ox:-70,oy:34,r:20,hp:10,unit:'eclipser',n:1,cd:360},{k:'turret',ox:0,oy:92,r:19,hp:10,atk:'beam',cd:280},{k:'hangar',ox:70,oy:34,r:20,hp:10,unit:'eclipser',n:1,cd:360},{k:'armor',ox:-40,oy:88,r:20,hp:8},{k:'armor',ox:40,oy:88,r:20,hp:8}]},
+   {move:'sweep',spd:1.2,cover:'shield',parts:[{k:'shield',ox:-64,oy:46,r:19,hp:11},{k:'shield',ox:64,oy:46,r:19,hp:11},{k:'core',ox:0,oy:24,r:35,hp:28,atk:'spread',cd:130}]}]},
+ tranquility:{id:'tranquility',name:'Tranquility',R:116,y:190,w:160,zone:0.38,par:115,phases:[
+   {move:'sweep',spd:0.5,parts:[...ring(12,150,0.6,5,[1,4,7,10]),{k:'turret',ox:-60,oy:52,r:19,hp:9,atk:'fan',cd:175},{k:'turret',ox:60,oy:52,r:19,hp:9,atk:'fan',cd:175},{k:'hangar',ox:0,oy:-46,r:20,hp:10,unit:'eclipser',n:1,cd:440}]},
+   {move:'hover',spd:0.9,parts:[{k:'turret',ox:-50,oy:100,r:19,hp:10,atk:'beam',cd:300},{k:'turret',ox:50,oy:100,r:19,hp:10,atk:'beam',cd:300},{k:'turret',ox:-90,oy:40,r:18,hp:9,atk:'aim',cd:110},{k:'turret',ox:90,oy:40,r:18,hp:9,atk:'aim',cd:110}]},
+   {move:'sweep',spd:0.9,parts:[{k:'shield',ox:-72,oy:44,r:20,hp:12},{k:'shield',ox:72,oy:44,r:20,hp:12},{k:'hangar',ox:0,oy:96,r:20,hp:11,unit:'eclipser',n:2,cd:380},{k:'turret',ox:-104,oy:10,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:104,oy:10,r:18,hp:8,atk:'aim',cd:100}]},
+   {move:'sweep',spd:0.9,cover:'parts',fx:{storm:1},parts:[{k:'core',ox:0,oy:22,r:40,hp:34,atk:'ring',cd:165},{k:'turret',ox:-60,oy:58,r:18,hp:9,atk:'spread',cd:105},{k:'turret',ox:60,oy:58,r:18,hp:9,atk:'spread',cd:105}]}]},
+ // ---------- Venusians: cloud-wrapped hulls, eruptions, shields, heat beams, winds that bend shots, and Smoggers ----------
+ lada:{id:'lada',name:'Lada',R:66,y:195,w:240,par:25,phases:[
+   {move:'weave',spd:1,parts:[{k:'turret',ox:-44,oy:38,r:18,hp:8,atk:'spread',cd:120},{k:'turret',ox:44,oy:38,r:18,hp:8,atk:'spread',cd:120},{k:'hangar',ox:0,oy:58,r:19,hp:9,unit:'krill',n:3,cd:300}]},
+   {move:'weave',spd:1.3,cover:'none',parts:[{k:'core',ox:0,oy:16,r:27,hp:18,atk:'fan',cd:140},{k:'turret',ox:-50,oy:28,r:16,hp:6,atk:'aim',cd:80,vital:0},{k:'turret',ox:50,oy:28,r:16,hp:6,atk:'aim',cd:80,vital:0}]}]},
+ alpha:{id:'alpha',name:'Alpha',R:78,y:195,w:210,par:55,phases:[
+   {move:'sweep',spd:0.9,parts:[{k:'turret',ox:-56,oy:36,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:56,oy:36,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:0,oy:70,r:18,hp:9,atk:'fan',cd:140}]},
+   {move:'hover',spd:1,parts:[{k:'hangar',ox:-50,oy:44,r:20,hp:10,unit:'smogger',n:1,cd:380},{k:'hangar',ox:50,oy:44,r:20,hp:10,unit:'dart',n:2,cd:320},{k:'armor',ox:0,oy:72,r:19,hp:8}]},
+   {move:'sweep',spd:1.1,cover:'shield',parts:[{k:'shield',ox:-58,oy:36,r:19,hp:10},{k:'shield',ox:58,oy:36,r:19,hp:10},{k:'core',ox:0,oy:16,r:31,hp:24,atk:'ring',cd:160}]}]},
+ aphrodite:{id:'aphrodite',name:'Aphrodite',R:84,y:195,w:200,par:60,phases:[
+   {move:'sweep',spd:0.9,fx:{geyser:[260,2]},parts:[{k:'turret',ox:-52,oy:40,r:18,hp:8,atk:'spread',cd:125},{k:'turret',ox:52,oy:40,r:18,hp:8,atk:'spread',cd:125},{k:'hangar',ox:0,oy:68,r:20,hp:10,unit:'smogger',n:1,cd:380}]},
+   {move:'weave',spd:1,fx:{geyser:[230,3]},parts:[{k:'turret',ox:0,oy:72,r:18,hp:9,atk:'fan',cd:140},{k:'armor',ox:-36,oy:70,r:19,hp:7},{k:'armor',ox:36,oy:70,r:19,hp:7},{k:'turret',ox:-62,oy:26,r:17,hp:8,atk:'aim',cd:105},{k:'turret',ox:62,oy:26,r:17,hp:8,atk:'aim',cd:105}]},
+   {move:'sweep',spd:1.2,cover:'parts',parts:[{k:'core',ox:0,oy:20,r:31,hp:24},{k:'turret',ox:-54,oy:48,r:17,hp:8,atk:'spread',cd:115},{k:'turret',ox:54,oy:48,r:17,hp:8,atk:'spread',cd:115}]}]},
+ ishtar:{id:'ishtar',name:'Ishtar',R:94,y:185,w:200,zone:0.36,par:75,phases:[
+   {move:'counter',spd:1,parts:[{k:'turret',ox:-74,oy:40,r:18,hp:9,atk:'aim',cd:100},{k:'turret',ox:74,oy:40,r:18,hp:9,atk:'aim',cd:100},{k:'turret',ox:-32,oy:80,r:18,hp:9,atk:'fan',cd:140},{k:'turret',ox:32,oy:80,r:18,hp:9,atk:'fan',cd:140}]},
+   {move:'counter',spd:1.1,fx:{storm:1},parts:[{k:'turret',ox:0,oy:92,r:19,hp:10,atk:'beam',cd:280},{k:'hangar',ox:-70,oy:30,r:20,hp:10,unit:'smogger',n:1,cd:360},{k:'hangar',ox:70,oy:30,r:20,hp:10,unit:'smogger',n:1,cd:360}]},
+   {move:'counter',spd:1.3,cover:'shield',parts:[{k:'shield',ox:-64,oy:46,r:19,hp:11},{k:'shield',ox:64,oy:46,r:19,hp:11},{k:'core',ox:0,oy:24,r:35,hp:28,atk:'spread',cd:125}]}]},
+ vesper:{id:'vesper',name:'Vesper',R:118,y:190,w:160,zone:0.38,par:105,phases:[
+   {move:'weave',spd:0.6,parts:[...ring(12,152,0.6,5,[1,4,7,10]),{k:'turret',ox:-60,oy:54,r:19,hp:9,atk:'spread',cd:175},{k:'turret',ox:60,oy:54,r:19,hp:9,atk:'spread',cd:175},{k:'hangar',ox:0,oy:-46,r:20,hp:10,unit:'smogger',n:1,cd:440}]},
+   {move:'hover',spd:0.9,fx:{geyser:[230,3]},parts:[{k:'turret',ox:0,oy:104,r:19,hp:10,atk:'beam',cd:290},{k:'turret',ox:-86,oy:40,r:18,hp:9,atk:'aim',cd:110},{k:'turret',ox:86,oy:40,r:18,hp:9,atk:'aim',cd:110}]},
+   {move:'weave',spd:1,fx:{storm:1},parts:[{k:'shield',ox:-72,oy:44,r:20,hp:12},{k:'shield',ox:72,oy:44,r:20,hp:12},{k:'hangar',ox:0,oy:96,r:20,hp:11,unit:'smogger',n:1,cd:380},{k:'turret',ox:-104,oy:10,r:18,hp:8,atk:'fan',cd:140},{k:'turret',ox:104,oy:10,r:18,hp:8,atk:'fan',cd:140}]},
+   {move:'sweep',spd:0.9,cover:'parts',fx:{storm:1},parts:[{k:'core',ox:0,oy:22,r:40,hp:34,atk:'ring',cd:165},{k:'turret',ox:-60,oy:58,r:18,hp:9,atk:'spread',cd:105},{k:'turret',ox:60,oy:58,r:18,hp:9,atk:'spread',cd:105}]}]},
+ // ---------- Mercurians: quicksilver speed, Blinker hangars, darting hulls and sweeping beams ----------
+ borealis:{id:'borealis',name:'Borealis',R:66,y:195,w:250,par:50,phases:[
+   {move:'dart',spd:1.2,parts:[{k:'turret',ox:-44,oy:38,r:18,hp:8,atk:'aim',cd:95},{k:'turret',ox:44,oy:38,r:18,hp:8,atk:'aim',cd:95},{k:'hangar',ox:0,oy:58,r:19,hp:9,unit:'krill',n:3,cd:290}]},
+   {move:'dart',spd:1.55,cover:'none',parts:[{k:'core',ox:0,oy:14,r:27,hp:18,atk:'spread',cd:120},{k:'turret',ox:-50,oy:24,r:16,hp:6,atk:'aim',cd:75,vital:0},{k:'turret',ox:50,oy:24,r:16,hp:6,atk:'aim',cd:75,vital:0}]}]},
+ hollows:{id:'hollows',name:'Hollows',R:76,y:195,w:220,par:105,phases:[
+   {move:'dart',spd:1.1,parts:[{k:'hangar',ox:-50,oy:42,r:20,hp:10,unit:'blinker',n:1,cd:340},{k:'hangar',ox:50,oy:42,r:20,hp:10,unit:'blinker',n:1,cd:340},{k:'turret',ox:0,oy:70,r:18,hp:9,atk:'spread',cd:125}]},
+   {move:'weave',spd:1.1,parts:[{k:'turret',ox:0,oy:74,r:19,hp:9,atk:'beam',cd:290},{k:'turret',ox:-60,oy:30,r:17,hp:8,atk:'aim',cd:100},{k:'turret',ox:60,oy:30,r:17,hp:8,atk:'aim',cd:100}]},
+   {move:'dart',spd:1.35,cover:'parts',parts:[{k:'core',ox:0,oy:20,r:30,hp:22,atk:'fan',cd:140},{k:'turret',ox:-54,oy:48,r:17,hp:8,atk:'aim',cd:105},{k:'turret',ox:54,oy:48,r:17,hp:8,atk:'aim',cd:105}]}]},
+ perihelion:{id:'perihelion',name:'Perihelion',R:82,y:195,w:210,par:75,phases:[
+   {move:'sweep',spd:0.75,ringSpd:1,parts:[...ring(10,130,0.75,6,[2,7]),{k:'turret',ox:-40,oy:46,r:18,hp:8,atk:'spread',cd:125},{k:'turret',ox:40,oy:46,r:18,hp:8,atk:'spread',cd:125}]},
+   {move:'hover',spd:1,parts:[{k:'turret',ox:-44,oy:80,r:19,hp:10,atk:'beam',cd:300},{k:'turret',ox:44,oy:80,r:19,hp:10,atk:'beam',cd:300},{k:'hangar',ox:0,oy:-36,r:20,hp:10,unit:'blinker',n:1,cd:360}]},
+   {move:'sweep',spd:1.1,cover:'shield',parts:[{k:'shield',ox:-58,oy:36,r:19,hp:10},{k:'shield',ox:58,oy:36,r:19,hp:10},{k:'core',ox:0,oy:16,r:31,hp:24,atk:'ring',cd:155}]}]},
+ caloris:{id:'caloris',name:'Caloris',R:96,y:185,w:200,zone:0.38,par:105,phases:[
+   {move:'sweep',spd:0.8,fx:{geyser:[250,2]},parts:[{k:'turret',ox:-70,oy:44,r:18,hp:9,atk:'aim',cd:100},{k:'turret',ox:70,oy:44,r:18,hp:9,atk:'aim',cd:100},{k:'turret',ox:-30,oy:84,r:18,hp:9,atk:'fan',cd:140},{k:'turret',ox:30,oy:84,r:18,hp:9,atk:'fan',cd:140}]},
+   {move:'dart',spd:1.1,parts:[{k:'hangar',ox:-70,oy:34,r:20,hp:10,unit:'blinker',n:1,cd:340},{k:'turret',ox:0,oy:92,r:19,hp:10,atk:'beam',cd:280},{k:'hangar',ox:70,oy:34,r:20,hp:10,unit:'dart',n:2,cd:320},{k:'armor',ox:-40,oy:88,r:20,hp:8},{k:'armor',ox:40,oy:88,r:20,hp:8}]},
+   {move:'sweep',spd:1.2,cover:'shield',fx:{geyser:[240,2]},parts:[{k:'shield',ox:-64,oy:46,r:19,hp:11},{k:'shield',ox:64,oy:46,r:19,hp:11},{k:'core',ox:0,oy:24,r:35,hp:28,atk:'spread',cd:125}]}]},
+ quicksilver:{id:'quicksilver',name:'Quicksilver',R:116,y:190,w:160,zone:0.38,par:145,phases:[
+   {move:'dart',spd:0.7,parts:[...ring(12,150,0.75,5,[1,4,7,10]),{k:'turret',ox:-60,oy:52,r:19,hp:9,atk:'spread',cd:170},{k:'turret',ox:60,oy:52,r:19,hp:9,atk:'spread',cd:170},{k:'hangar',ox:0,oy:-46,r:20,hp:10,unit:'blinker',n:1,cd:430}]},
+   {move:'hover',spd:1,parts:[{k:'turret',ox:-50,oy:100,r:19,hp:10,atk:'beam',cd:300},{k:'turret',ox:50,oy:100,r:19,hp:10,atk:'beam',cd:300},{k:'turret',ox:-90,oy:40,r:18,hp:9,atk:'aim',cd:105},{k:'turret',ox:90,oy:40,r:18,hp:9,atk:'aim',cd:105}]},
+   {move:'dart',spd:1,parts:[{k:'shield',ox:-72,oy:44,r:20,hp:12},{k:'shield',ox:72,oy:44,r:20,hp:12},{k:'hangar',ox:0,oy:96,r:20,hp:11,unit:'blinker',n:1,cd:400},{k:'turret',ox:-104,oy:10,r:18,hp:8,atk:'fan',cd:160},{k:'turret',ox:104,oy:10,r:18,hp:8,atk:'fan',cd:160}]},
+   {move:'sweep',spd:1,cover:'parts',fx:{storm:1},parts:[{k:'core',ox:0,oy:22,r:40,hp:30,atk:'ring',cd:175},{k:'turret',ox:-60,oy:58,r:18,hp:9,atk:'spread',cd:125},{k:'turret',ox:60,oy:58,r:18,hp:9,atk:'spread',cd:125}]}]},
+ // ---------- Solarians: plasma and fire. Flares, rings, eruptions, storms, and finally Sol ----------
+ prominence:{id:'prominence',name:'Prominence',R:68,y:195,w:240,par:30,phases:[
+   {move:'sweep',spd:1,parts:[{k:'turret',ox:-46,oy:38,r:18,hp:8,atk:'spread',cd:115},{k:'turret',ox:46,oy:38,r:18,hp:8,atk:'spread',cd:115},{k:'hangar',ox:0,oy:60,r:19,hp:9,unit:'krill',n:3,cd:290}]},
+   {move:'weave',spd:1.3,cover:'none',parts:[{k:'core',ox:0,oy:16,r:28,hp:18,atk:'ring',cd:150},{k:'turret',ox:-52,oy:30,r:17,hp:6,atk:'aim',cd:80,vital:0},{k:'turret',ox:52,oy:30,r:17,hp:6,atk:'aim',cd:80,vital:0}]}]},
+ chromos:{id:'chromos',name:'Chromos',R:78,y:195,w:210,par:65,phases:[
+   {move:'sweep',spd:0.9,parts:[{k:'hangar',ox:-50,oy:42,r:20,hp:10,unit:'flare',n:1,cd:340},{k:'hangar',ox:50,oy:42,r:20,hp:10,unit:'flare',n:1,cd:340},{k:'turret',ox:0,oy:70,r:18,hp:9,atk:'fan',cd:135}]},
+   {move:'hover',spd:1,parts:[{k:'turret',ox:0,oy:74,r:19,hp:9,atk:'beam',cd:290},{k:'armor',ox:-36,oy:70,r:19,hp:7},{k:'armor',ox:36,oy:70,r:19,hp:7},{k:'turret',ox:-62,oy:26,r:17,hp:8,atk:'aim',cd:100},{k:'turret',ox:62,oy:26,r:17,hp:8,atk:'aim',cd:100}]},
+   {move:'sweep',spd:1.2,cover:'parts',parts:[{k:'core',ox:0,oy:20,r:30,hp:22,atk:'ring',cd:155},{k:'turret',ox:-54,oy:48,r:17,hp:8,atk:'spread',cd:115},{k:'turret',ox:54,oy:48,r:17,hp:8,atk:'spread',cd:115}]}]},
+ corona:{id:'corona',name:'Corona',R:84,y:195,w:200,par:85,phases:[
+   {move:'sweep',spd:0.6,ringSpd:0.9,parts:[...ring(12,134,0.65,6,[1,5,9]),{k:'turret',ox:-42,oy:46,r:18,hp:8,atk:'spread',cd:125},{k:'turret',ox:42,oy:46,r:18,hp:8,atk:'spread',cd:125}]},
+   {move:'hover',spd:1,fx:{storm:1},parts:[{k:'hangar',ox:-54,oy:40,r:20,hp:10,unit:'flare',n:1,cd:360},{k:'hangar',ox:54,oy:40,r:20,hp:10,unit:'flare',n:1,cd:360},{k:'turret',ox:0,oy:72,r:18,hp:9,atk:'aim',cd:95}]},
+   {move:'sweep',spd:1.05,cover:'shield',parts:[{k:'shield',ox:-60,oy:38,r:19,hp:11},{k:'shield',ox:60,oy:38,r:19,hp:11},{k:'shield',ox:0,oy:70,r:19,hp:11},{k:'core',ox:0,oy:16,r:31,hp:24,atk:'fan',cd:145}]}]},
+ helios:{id:'helios',name:'Helios',R:96,y:185,w:200,zone:0.36,par:80,phases:[
+   {move:'counter',spd:1,fx:{geyser:[250,2]},parts:[{k:'turret',ox:-74,oy:40,r:18,hp:9,atk:'aim',cd:100},{k:'turret',ox:74,oy:40,r:18,hp:9,atk:'aim',cd:100},{k:'turret',ox:-32,oy:80,r:18,hp:9,atk:'spread',cd:130},{k:'turret',ox:32,oy:80,r:18,hp:9,atk:'spread',cd:130}]},
+   {move:'counter',spd:1.1,parts:[{k:'turret',ox:0,oy:92,r:19,hp:10,atk:'beam',cd:280},{k:'hangar',ox:-70,oy:30,r:20,hp:10,unit:'flare',n:1,cd:350},{k:'hangar',ox:70,oy:30,r:20,hp:10,unit:'flare',n:1,cd:350},{k:'armor',ox:-40,oy:88,r:20,hp:8},{k:'armor',ox:40,oy:88,r:20,hp:8}]},
+   {move:'counter',spd:1.3,cover:'shield',parts:[{k:'shield',ox:-64,oy:46,r:19,hp:11},{k:'shield',ox:64,oy:46,r:19,hp:11},{k:'core',ox:0,oy:24,r:35,hp:28,atk:'ring',cd:150}]}]},
+ // Sol, the last boss: five phases, each bringing back a trick from the worlds behind you
+ sol:{id:'sol',name:'Sol',R:120,y:190,w:150,zone:0.38,par:195,phases:[
+   // Pluto and Neptune's orbiting plates, Uranus's Tumblers and Saturn's Hoopers
+   {move:'sweep',spd:0.5,parts:[...ring(12,154,0.6,5,[1,4,7,10]),{k:'turret',ox:-60,oy:54,r:19,hp:9,atk:'spread',cd:180},{k:'turret',ox:60,oy:54,r:19,hp:9,atk:'spread',cd:180},{k:'hangar',ox:-100,oy:20,r:20,hp:10,unit:'tumbler',n:1,cd:440},{k:'hangar',ox:100,oy:20,r:20,hp:10,unit:'hooper',n:1,cd:440}]},
+   // Jupiter's Stormcells and Mars's Sappers, with eruptions and a beam
+   {move:'hover',spd:0.9,fx:{geyser:[240,2]},parts:[{k:'turret',ox:0,oy:104,r:19,hp:10,atk:'beam',cd:300},{k:'hangar',ox:-86,oy:40,r:20,hp:10,unit:'stormcell',n:1,cd:420},{k:'hangar',ox:86,oy:40,r:20,hp:10,unit:'sapper',n:1,cd:400}]},
+   // the Moon's Eclipsers and Venus's Smoggers, behind shields
+   {move:'charge',spd:1,parts:[{k:'shield',ox:-72,oy:44,r:20,hp:12},{k:'shield',ox:72,oy:44,r:20,hp:12},{k:'hangar',ox:-30,oy:96,r:20,hp:11,unit:'eclipser',n:1,cd:400},{k:'hangar',ox:30,oy:96,r:20,hp:11,unit:'smogger',n:1,cd:420},{k:'turret',ox:-104,oy:10,r:18,hp:8,atk:'aim',cd:100},{k:'turret',ox:104,oy:10,r:18,hp:8,atk:'aim',cd:100}]},
+   // Neso's arcs, with Mercury's Blinkers
+   {move:'sweep',spd:0.7,clear:1,emit:{by:'arcs',t:{4:['aim',100],3:['spread',100],2:['fan',85],1:['ring',115]}},parts:[...arcs(144,0.8,10),{k:'hangar',ox:0,oy:100,r:20,hp:10,unit:'blinker',n:1,cd:380}]},
+   // the Sun itself: its core, Flares, and a storm that bends its shots
+   {move:'sweep',spd:0.9,cover:'parts',fx:{storm:1},parts:[{k:'core',ox:0,oy:22,r:42,hp:36,atk:'ring',cd:165},{k:'hangar',ox:0,oy:-52,r:20,hp:10,unit:'flare',n:1,cd:400,vital:0},{k:'turret',ox:-62,oy:58,r:18,hp:9,atk:'spread',cd:105},{k:'turret',ox:62,oy:58,r:18,hp:9,atk:'spread',cd:105}]}]}};
+// time targets (par, seconds): the casual bot's median clear time × 1.25, rounded to 5 s (tests/sim.js levels, 2026-11-29)
+const BOSS_IDS=['charon','thalassa','despina','proteus','triton','neso','miranda','ariel','umbriel','titania','oberon','mimas','enceladus','tethys','rhea','titan','amalthea','io','europa','callisto','ganymede','deimos','phobos','valles','tharsis','olympus','nubium','crisium','imbrium','serenity','tranquility','lada','alpha','aphrodite','ishtar','vesper','borealis','hollows','perihelion','caloris','quicksilver','prominence','chromos','corona','helios','sol'];
+// retired in the expansion (2026-11-29): Naiad (its design became Charon), Galatea, Nereid and Halimede
 const SEEDED_NAMES=['Larissa','Hippocamp','Sao','Laomedeia','Psamathe'];
+// Classic and the Daily name their seeded flagships from the world they're flying through: small moons, regions and features
+const SEEDED_W={pluto:['Nix','Hydra','Kerberos','Styx'],neptune:SEEDED_NAMES,uranus:['Puck','Cordelia','Ophelia','Bianca','Cressida','Portia','Rosalind','Belinda'],
+ saturn:['Pan','Daphnis','Atlas','Janus','Epimetheus','Hyperion','Phoebe','Helene'],jupiter:['Metis','Adrastea','Thebe','Himalia','Elara','Carme','Ananke'],
+ mars:['Hellas','Argyre','Arabia','Tempe','Chryse','Amazonis'],moon:['Humorum','Nectaris','Frigoris','Vaporum','Cognitum','Fecunditatis'],
+ venus:['Beta','Themis','Atla','Lakshmi','Sedna','Guinevere'],mercury:['Suisei','Odin','Tir','Sobkou','Budh'],sun:['Spicule','Facula','Plage','Filament','Penumbra','Granule']};
 
 // ---------- seeded bosses: assembled from the kit by seed, within limits set by heat ----------
-function assembleBoss(seed,heat){ const R=rngFrom(seed), H=heatAt(heat), name=SEEDED_NAMES[rint(R,SEEDED_NAMES.length)]+'-'+(1+rint(R,9));
+function assembleBoss(seed,heat,world){ const R=rngFrom(seed), H=heatAt(heat), NM=SEEDED_W[world]||SEEDED_NAMES, name=NM[rint(R,NM.length)]+'-'+(1+rint(R,9));
   const nph=heat<45?2:3, atks=['aim','spread'].concat(heat>=30?['fan']:[],heat>=45?['beam']:[],heat>=70?['ring']:[]);
   const units=['krill','dart'].concat(heat>=30?['jelly']:[],heat>=45?['spout']:[]), moves=['sweep','hover','dart'].concat(heat>=40?['charge']:[],heat>=60?['swoop']:[]);
   const Rb=70+rint(R,24), phases=[];
@@ -141,7 +313,7 @@ function bossMove(st,b,ph){ const d=b.def, sp=(ph.spd||1)*(b.enr?1.3:1), t=b.t, 
   switch(ph.move){
   case 'sweep': tx=FW/2+Math.min(d.w,FW/2-Rb-20)*sinI(t*0.36*sp); ty=b.baseY+12*cosI(t*0.9*sp); break;
   case 'counter': tx=FW/2-Math.min(d.w,FW/2-Rb-20)*sinI(st.form.t*0.4*sp); ty=b.baseY+10*cosI(t*0.7); break;
-  case 'weave': tx=FW/2+Math.min(d.w,FW/2-Rb-d.halves-10)*sinI(t*0.35*sp); ty=b.baseY; break;
+  case 'weave': tx=FW/2+Math.min(d.w,FW/2-Rb-(d.halves||0)-10)*sinI(t*0.35*sp); ty=b.baseY; break;
   case 'swoop': tx=FW/2+(FW/2-70)*sinI(t*0.36*sp); ty=110+230*cosI(t*0.54*sp); break;
   case 'dart': if(--M.mt<=0){ M.mt=Math.round(110/sp); M.tx=lo+rnd(st.rng)*(hi-lo); } M.v=clamp((M.v||0)+clamp((M.tx-b.x)*0.01,-0.25,0.25),-3.4*sp,3.4*sp); if(Math.abs(M.tx-b.x)<40) M.v*=0.9; b.x=clamp(b.x+M.v,lo,hi); b.y=b.baseY+8*cosI(t*1.4); return;
   case 'hover': if(--M.mt<=0){ M.mt=Math.round(220/sp); M.tx=lo+rnd(st.rng)*(hi-lo); M.ty=b.baseY-30+rnd(st.rng)*60; } b.x+=clamp((M.tx-b.x)*0.025*sp,-2.2*sp,2.2*sp); b.y+=clamp(((M.ty||b.baseY)-b.y)*0.025*sp,-1.5,1.5); return;

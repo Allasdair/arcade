@@ -16,7 +16,7 @@ Ad-free games. Nothing to buy, nothing tracked. Play at **https://allasdair.gith
 | Sudoku | `games/sudoku` | Pure logic, never a guess |
 | Chess | `games/chess` | Play, solve, improve |
 | Quintessence | `games/quintessence` | Match the elements, master the storm |
-| Starling | `games/starling` | Break the swarm, conquer Neptune |
+| Starling | `games/starling` | Break the swarm, fight your way home |
 | Spellsight | `games/spellsight` | Uncover the hidden word, cast the spell |
 
 Each game keeps its own save, levels and unlocks. The Arcade adds the levels up, keeps the settings every game shares (username, appearance, sound, accessibility, language), and backs everything up in one file. Progress lives only on your device.
