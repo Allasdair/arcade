@@ -209,6 +209,15 @@ button.card:active{transform:scale(.98)}
 .banner button{background:rgba(255,255,255,.92);color:#1c1c1e;border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px}
 .banner button.ok2{background:rgba(255,255,255,.16);color:#fff}
 #review{display:flex;flex-direction:column;gap:6px;flex:none}
+.goalbar{background:var(--chip);color:var(--gInk);border-radius:11px;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.3;text-align:center;flex:none}
+#side.walk #mlist,#side.walk #tools,#side.walk .goalbar{display:none}
+#side.walk .banner{flex:0 1 auto;min-height:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+.walkT{flex:1;min-height:0;overflow-y:auto;font-size:14px;line-height:1.4}
+.walkT b{display:block;font-size:15px;font-weight:800}
+.walkB{display:flex;gap:8px;flex:none}.walkB button{flex:1;min-height:40px}
+.why{padding:4px 14px}.why .st{padding:8px 0;font-size:14px;line-height:1.45}.why .st+.st{border-top:1px solid var(--line)}
+.why b{display:block;font-weight:800;margin-bottom:1px}
+.objective{font-size:20px;font-weight:800;line-height:1.25;margin:2px 0 6px}
 .accrow{display:flex;gap:8px}
 .accrow div{flex:1;background:var(--chip);border-radius:12px;padding:6px 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.95;min-width:0;overflow-wrap:anywhere}
 .accrow b{display:block;font-size:18px;text-transform:none;letter-spacing:0}
@@ -261,7 +270,7 @@ button.card:active{transform:scale(.98)}
   <div class="gtop"><button class="gbtn" id="bPause" aria-label="Pause"><svg class="i" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button><div class="gtag" id="gtag"></div>
     <button class="gbtn" id="bFlip" aria-label="Flip board"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></button></div>
   <div id="main"><div id="bcol"><div class="pbar" id="pbTop"></div><div id="boardWrap"><div id="board"></div><div id="pcs"></div><svg id="arrows"></svg></div><div class="pbar" id="pbBot"></div></div>
-    <div id="side"><div class="banner" id="banner" hidden></div><div id="review" hidden></div><div id="mlist"></div>
+    <div id="side"><div class="goalbar" id="goalbar" data-raw hidden></div><div class="banner" id="banner" hidden></div><div id="review" hidden></div><div id="mlist"></div>
       <div id="tools">
         <button id="bBack" aria-label="Takeback"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg><span>Takeback</span></button>
         <button id="bHint" aria-label="Hint"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z"/></svg><span>Hint</span><i class="cnt" id="hintCnt"></i></button>
@@ -287,7 +296,7 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.2.0',d:'2026-11-28',n:['Nearby: play a friend live on the same Wi-Fi, phone to phone. Two quick scans to connect, with clocks, resign and draw offers. If the link drops, reconnect or carry on by share code.','Nearby wins count toward Rivals, and two new achievements: Neighbours and Circle of Friends.']},{v:'0.1.0',d:'2026-11-26',n:['First playable demo: play the computer at 8 strengths, with a colour choice, an optional clock and Chess960.','Puzzles from the Lichess puzzle database, by difficulty or theme, plus a Puzzle Streak that gets harder as you go.','Three campaigns of 15 levels: puzzle sets, endgame drills, position games and games against rising strengths.','A Daily puzzle, the same for everyone, easier on Monday and harder on Sunday.','2-Player: pass-and-play, or share codes that carry the whole game (and your Arcade avatar).','Post-game analysis: every move classified, an evaluation graph and your accuracy.','Our own engine, our own pieces and boards, and original music: Study and Gambit, plus Sweep\'s Daylight.']}];
+const CHANGES=[{v:'0.3.0',d:'2026-12-22',n:['The Daily tells you its objective when you press Play, such as checkmate in 2 moves, and keeps it on screen while you solve.','Puzzles explain why each move is best: what it attacks, what it wins, and what happens after the reply. Step through it on the board.','Campaign puzzle sets pause after each puzzle for the explanation, and the second hint says why the move works.']},{v:'0.2.0',d:'2026-11-28',n:['Nearby: play a friend live on the same Wi-Fi, phone to phone. Two quick scans to connect, with clocks, resign and draw offers. If the link drops, reconnect or carry on by share code.','Nearby wins count toward Rivals, and two new achievements: Neighbours and Circle of Friends.']},{v:'0.1.0',d:'2026-11-26',n:['First playable demo: play the computer at 8 strengths, with a colour choice, an optional clock and Chess960.','Puzzles from the Lichess puzzle database, by difficulty or theme, plus a Puzzle Streak that gets harder as you go.','Three campaigns of 15 levels: puzzle sets, endgame drills, position games and games against rising strengths.','A Daily puzzle, the same for everyone, easier on Monday and harder on Sunday.','2-Player: pass-and-play, or share codes that carry the whole game (and your Arcade avatar).','Post-game analysis: every move classified, an evaluation graph and your accuracy.','Our own engine, our own pieces and boards, and original music: Study and Gambit, plus Sweep\'s Daylight.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -507,6 +516,7 @@ function back(){
   if(cur==='game'&&G&&!G.over&&!G.review&&!sheetOn&&!coverOn()){ openPause(); return; }
   if(sheetOn){ closeSheet(); return; }
   if(coverOn()){ resume(); return; }
+  if(cur==='game'&&G&&G.walk){ endWalk(); return; }
   if(cur==='game'&&G){ leaveGame(); return; }
   if(cur==='set'&&setReturn){ backFromSettings(); return; }
   if(cur!=='home'){ goHome(); return; }
@@ -651,9 +661,17 @@ function openDaily(){ const date=todayStr(), d=dailyFor(S,date), dp=dailyPuzzle(
    <div class="label">Full Week<span>3 stars on each weekday</span></div><div class="week">${order.map(i=>`<div class="${S.dweek[i]?'on':''}">${esc(T(WD[i]))}</div>`).join('')}</div>
    ${last.length?`<div class="label">Last 7 Dailies</div><div class="box" style="padding:6px 12px"><table class="tbl">${last.map(k=>{ const r=S.dhist[k]; return `<tr><td>${k}</td><td>${r.won?fmtTime(r.time):'—'}</td><td>${starsHtml(r.stars)}</td></tr>`; }).join('')}</table></div>`:''}
    <div class="btns">${d.scored?`<button class="ghost" id="dShare">Share</button><button class="primary" id="dPrac">${d.practice?'Resume practice':'Practise'}</button>`:`<button class="ghost" data-close>Close</button><button class="primary" id="dGo">${d.run?'Resume':'Play'}</button>`}</div>`);
-  if($('#dGo')) $('#dGo').onclick=()=>{ closeSheet(); if(d.run) resumeRun(d.run); else startGame(puzzleRun('daily',dp,{date})); };
+  if($('#dGo')) $('#dGo').onclick=()=>{ closeSheet(); if(d.run) resumeRun(d.run); else dailyObjective(dp,date); };
   if($('#dPrac')) $('#dPrac').onclick=()=>{ closeSheet(); if(d.practice) resumeRun(d.practice); else startGame(puzzleRun('practice',dp,{date})); };
   if($('#dShare')) $('#dShare').onclick=()=>share(shareLine(date,d.cleared,d.stars,d.first,d.time)); }
+
+// Play on the Daily: first what today's puzzle asks for, then the board (the clock starts on your first move)
+function dailyObjective(pz,date){ const g=puzzleGoal(pz);
+  openSheet(`<h2>Today's objective</h2><div class="box" style="padding:14px"><div class="objective" data-raw>${esc(goalText(g,TF))}</div><div class="sub" style="margin:0" data-raw>${esc(T(GOAL_HOW[g.kind]))}</div></div>
+   <div class="sub"><span data-raw>${esc(T(g.side===WHITE?'You play White and move first.':'You play Black and move first.'))}</span> The computer plays the replies. A wrong move is taken back and you can try again.</div>
+   ${['Solve it','On the first try, with no wrong moves','With no hints'].map(t=>`<div class="goal"><span class="st">★</span><span>${esc(T(t))}</span></div>`).join('')}
+   <div class="btns"><button class="ghost" id="goBack">Back</button><button class="primary" id="goStart">Start</button></div>`);
+  $('#goBack').onclick=openDaily; $('#goStart').onclick=()=>{ closeSheet(); startGame(puzzleRun('daily',pz,{date})); }; }
 
 // ===================== 2-PLAYER =====================
 function openTp(){ renderTp(); show('tp'); }
@@ -1012,9 +1030,9 @@ function openHowto(){ openSheet(`<div class="howto"><h2>How to play</h2>
   <h3>Play the computer</h3><p>Eight strengths, from Pebble (about 400) to Titan (as strong as our engine gets). Ratings are rough labels from our own self-play tests, not official ratings. ★ win · ★ no assists (hints and takebacks are assists) · ★ accuracy 75% or more.</p>
   <h3>Accuracy</h3><p>After a game the engine reviews every move. Each move gets a class (best, good, inaccuracy, mistake, blunder) from how much it lowered your winning chances, and your accuracy is the average.</p>
   <h3>Chess960</h3><p>The back rank is shuffled into one of 960 positions (the same for both sides, bishops on opposite colours, the king between the rooks). Castling puts the king and rook on the usual squares (g and f, or c and d) wherever they started. To castle, move the king onto its own rook.</p>
-  <h3>Puzzles</h3><p>Find the best move; the computer plays the replies. Any move that also mates counts. ★ solved · ★ first try · ★ no hints. A first hint shows the piece to move, a second shows the move.</p>
+  <h3>Puzzles</h3><p>Find the best move; the computer plays the replies. Any move that also mates counts. ★ solved · ★ first try · ★ no hints. A first hint shows the piece to move, a second shows the move.</p><p>After a puzzle, "Why it works" explains each of your moves, and you can step through them on the board.</p>
   <h3>Campaign techniques</h3><h3 style="font-size:13px">Back-rank mate</h3>${techDiagram('backrank')}<h3 style="font-size:13px">The fork</h3>${techDiagram('fork')}<h3 style="font-size:13px">Deflection</h3>${techDiagram('deflection')}
-  <h3>Daily</h3><p>The same puzzle for everyone, rated about 800–1100 on Monday up to 2100–2400 on Sunday. One scored attempt, then unlimited practice.</p>
+  <h3>Daily</h3><p>The same puzzle for everyone, rated about 800–1100 on Monday up to 2100–2400 on Sunday. One scored attempt, then unlimited practice.</p><p>Play shows today's objective first, and it stays above the move list while you solve.</p>
   <h3>2-Player</h3><p>Pass-and-play on one device, or share codes: each move makes a code to send; paste the reply to continue. Codes aren't secret, so it's friendly play.</p>
   <h3>Puzzles credit</h3><p>Puzzles come from the Lichess puzzle database (database.lichess.org), released into the public domain (CC0). Thank you, Lichess.</p></div>
   <div class="btns"><button class="primary" data-close>Got it</button></div>`); S.howto=true; persist(); }
@@ -1066,8 +1084,9 @@ const isPuzzle=()=>G&&!!G.pz;
 const assistedNow=()=>!!(G.assisted||G.hints||G.takebacks);
 function startGame(run){ cancelFg(); closeSheet(); $('#cover').classList.remove('on');
   G=Object.assign({},run,{clockOn:false,t0:0}); G.pos=posAt(G.g); G.sans=gameSans(G.g); G.time=G.time||0;
-  viewPly=null; selSq=-1; drag=null; keyBuf=''; hideBanner();
+  viewPly=null; selSq=-1; drag=null; keyBuf=''; hideBanner(); $('#side').classList.remove('walk');
   flip=G.mode==='pp'?(S.prefs.autoFlip&&G.pos.side===BLACK):G.me===BLACK;
+  const daily=G.mode==='daily'||G.mode==='practice'; $('#goalbar').hidden=!daily; if(daily) $('#goalbar').textContent=TF('Objective: {0}',goalText(puzzleGoal(G.pz),TF));
   saveGame(); show('game'); buildBoard(); layoutBoard(); render();
   if(G.mode==='pp'&&G.g.moves.length&&!G.over) passCover();
   if(G.mode==='tp') tpBanner();
@@ -1075,12 +1094,12 @@ function startGame(run){ cancelFg(); closeSheet(); $('#cover').classList.remove(
   nextTurn(); }
 function resumeRun(run){ if(!run) return; startGame(JSON.parse(JSON.stringify(run))); }
 // where the game is kept: S.run (Classic, campaign, puzzles), S.daily.run / .practice, and 2-Player games in S.tp
-function runOf(){ const o={}; for(const k in G) if(!['pos','sans','clockOn','t0','thinking','busy','hint','review','ann','st0'].includes(k)) o[k]=G[k]; o.g={start:G.g.start,moves:G.g.moves.slice(),c960:G.g.c960}; return o; }
+function runOf(){ const o={}; for(const k in G) if(!['pos','sans','clockOn','t0','thinking','busy','hint','review','ann','st0','why','walk','resAgain','nextRun'].includes(k)) o[k]=G[k]; o.g={start:G.g.start,moves:G.g.moves.slice(),c960:G.g.c960}; return o; }
 function saveGame(){ if(!G||G.review) return; commitClock(); const o=runOf();
   if(G.mode==='tp'||G.mode==='pp'){ const g=tpFind(S,G.gid); if(g){ g.moves=G.g.moves.slice(); g.left=G.left; g.last=Date.now(); const st=tpStatus(g); g.over=st.over||!!g.end; g.turn=g.over?-1:seatOf(g,st.p.side); } }
   else if(G.mode==='daily'){ dailyFor(S,G.date).run=G.over?null:o; }
   else if(G.mode==='practice'){ dailyFor(S,G.date).practice=G.over?null:o; }
-  else S.run=G.over?null:o;
+  else S.run=G.over?(G.nextRun||null):o; // between two puzzles of a set, the next one is what's in progress
   persist(); }
 function leaveGame(){ if(G&&!G.review) saveGame(); if(NEAR&&G&&NEAR.gid===G.gid) nearClose(); cancelFg(); G=null; hideBanner(); goHome(); }
 
@@ -1138,6 +1157,7 @@ function drawPieces(p,anim){ const box=$('#pcs'); let h='';
 function arrowSvg(f,t,col,w){ const c=LY.cs, [x0,y0]=sqXY(f), [x1,y1]=sqXY(t), ax=x0+c/2, ay=y0+c/2, bx=x1+c/2, by=y1+c/2, L=Math.hypot(bx-ax,by-ay)||1, ux=(bx-ax)/L, uy=(by-ay)/L, hl=c*.38, ex=bx-ux*hl*.9, ey=by-uy*hl*.9;
   return `<line x1="${ax+ux*c*.18}" y1="${ay+uy*c*.18}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${c*(w||.16)}" stroke-linecap="round" opacity=".85"/><path d="M${bx} ${by}L${bx-ux*hl-uy*hl*.55} ${by-uy*hl+ux*hl*.55}L${bx-ux*hl+uy*hl*.55} ${by-uy*hl-ux*hl*.55}Z" fill="${col}" opacity=".9"/>`; }
 function drawArrows(){ const sv=$('#arrows'); sv.setAttribute('viewBox',`0 0 ${LY.bw} ${LY.bw}`); sv.setAttribute('width',LY.bw); sv.setAttribute('height',LY.bw); let h='';
+  if(G.walk) for(const [f,t] of G.why.steps[G.walk.i].facts.flatMap(x=>x.ar)) h+=arrowSvg(f,t,'#e8a913',.12);
   if(G.hint&&G.hint.arrow&&viewPly==null) h+=arrowSvg(G.hint.arrow[0],G.hint.arrow[1],'#e8a913');
   if(G.review&&G.ann&&viewPly!=null&&viewPly>0){ const a=G.ann.moves[viewPly-1]; if(a&&a.best&&a.best!==G.g.moves[viewPly-1]&&a.cls!=='best'&&a.cls!=='good'){ const q=posAt(G.g,viewPly-1); const m=fromUci(q,a.best); if(m){ const f=mFrom(m), t=mFlags(m)&F_CASTLE?(f&0x70)+(castleSide(m)?2:6):mTo(m); h+=arrowSvg(f,t,'#2f9e6a'); } } }
   sv.innerHTML=h;
@@ -1174,7 +1194,7 @@ function drawMoves(){ const ml=$('#mlist'), first=fromFEN(G.g.start).side, n0=fr
   if(ml.dataset.h!==h){ ml.innerHTML=h; ml.dataset.h=h; }
   const on=ml.querySelector('button.on'); if(on){ if(ml.scrollWidth>ml.clientWidth) ml.scrollLeft=on.offsetLeft-ml.clientWidth/2; } else if(cur===G.g.moves.length) ml.scrollLeft=ml.scrollWidth; }
 $('#mlist').addEventListener('click',e=>{ const b=e.target.closest('button[data-ply]'); if(!b||!G) return; goPly(+b.dataset.ply); });
-function goPly(n){ if(!G) return; n=Math.max(0,Math.min(G.g.moves.length,n)); viewPly=n===G.g.moves.length&&!G.review?null:n; selSq=-1; sfx('tap');
+function goPly(n){ if(!G||G.walk) return; n=Math.max(0,Math.min(G.g.moves.length,n)); viewPly=n===G.g.moves.length&&!G.review?null:n; selSq=-1; sfx('tap');
   if(viewPly!=null&&!G.review) showBanner(`<b>${esc(TF('Viewing move {0}',Math.ceil(n/2)||0))}</b><button id="bkGame">${esc(T('Back to game'))}</button>`), $('#bkGame').onclick=()=>{ viewPly=null; hideBanner(); render(); };
   else if(!G.review) hideBanner();
   render(); if(G.review) drawReview(); }
@@ -1193,15 +1213,15 @@ function modeTag(){ if(G.mode==='classic') return [TF('Strength {0}',G.level),G.
   if(G.mode==='daily') return TF('Daily · {0}',G.date); if(G.mode==='practice') return TF('Daily practice · {0}',G.date);
   if(G.mode==='pp') return T('Pass-and-play')+(G.g.c960>=0?' · Chess960':''); if(G.mode==='tp') return T(isNear(tpFind(S,G.gid))?'Nearby game':'Share-code game')+(G.g.c960>=0?' · Chess960':''); return ''; }
 const myMovesMade=()=>{ const first=fromFEN(G.g.start).side; for(let i=0;i<G.g.moves.length;i++) if(((first+i)&1)===G.me) return true; return false; };
-function showBanner(h){ const b=$('#banner'); b.innerHTML=h; b.hidden=false; }
-function hideBanner(){ $('#banner').hidden=true; }
+function showBanner(h){ if(!G||!G.walk) $('#side').classList.remove('walk'); const b=$('#banner'); b.innerHTML=h; b.hidden=false; }
+function hideBanner(){ $('#banner').hidden=true; if(!G||!G.walk) $('#side').classList.remove('walk'); }
 
 // ---------- input: tap-tap or drag ----------
 function canMoveNow(){ if(!G||G.over||G.review||viewPly!=null||G.thinking||G.busy) return false;
   if(G.mode==='pp') return true; if(G.mode==='tp'){ const g=tpFind(S,G.gid); return !!g&&!g.end&&G.pos.side===G.me&&(!isNear(g)||nearLive(g.id)); } return G.pos.side===G.me; }
 function sqFromPoint(x,y){ const r=$('#boardWrap').getBoundingClientRect(), col=Math.floor((x-r.left)/LY.cs), row=Math.floor((y-r.top)/LY.cs); if(col<0||col>7||row<0||row>7) return -1; return sqAt(row,col); }
 const ownPiece=s=>{ const q=G.pos.b[s]; return q&&(q>>3)===G.pos.side; };
-$('#boardWrap').addEventListener('pointerdown',e=>{ if(!G) return; e.preventDefault(); const s=sqFromPoint(e.clientX,e.clientY); if(s<0) return;
+$('#boardWrap').addEventListener('pointerdown',e=>{ if(!G) return; e.preventDefault(); if(G.walk) return; const s=sqFromPoint(e.clientX,e.clientY); if(s<0) return;
   if(viewPly!=null&&!G.review){ viewPly=null; hideBanner(); render(); return; }
   if(!canMoveNow()){ if(G&&!G.over&&!G.review&&(G.thinking||G.busy)) return; if(G.mode==='tp'&&!G.over){ const g=tpFind(S,G.gid); toast(isNear(g)&&!nearLive(g.id)?'Not connected':'Waiting for your friend\'s move'); } return; }
   if(selSq>=0&&s!==selSq&&targetMove(selSq,s)){ tryMove(selSq,s); return; }
@@ -1330,7 +1350,9 @@ function puzzleMove(m,dragged){ const pz=G.pz, step=G.g.moves.length, exp=pz.sol
     if(G.streak!=null){ puzzleDone(false); return; } toast('Not the best move: try again'); },650); }
 function puzzleHint(){ if(G.busy||G.pos.side!==G.me) return; const exp=G.pz.sol[G.g.moves.length]; if(!exp) return; const m=fromUci(G.pos,exp); if(!m) return;
   if(G.hintStage===0){ if(S.hints<=0){ toast('No hints left today. You get +1 for every level-up.'); return; } useHint(S); G.hints++; if(G.set) G.set.hints++; persist(); G.hintStage=1; G.hint={sq:mFrom(m)}; sfx('hint'); render(); toast('This piece moves'); return; }
-  G.hintStage=2; const f=mFrom(m), t=mFlags(m)&F_CASTLE?(f&0x70)+(castleSide(m)?2:6):mTo(m); G.hint={sq:-1,arrow:[f,t]}; sfx('hint'); render(); }
+  G.hintStage=2; const f=mFrom(m), t=mFlags(m)&F_CASTLE?(f&0x70)+(castleSide(m)?2:6):mTo(m); G.hint={sq:-1,arrow:[f,t]}; sfx('hint'); render();
+  const st=explainLine(G.pz.fen,G.pz.sol).steps.find(x=>x.ply===G.g.moves.length); if(!st) return; // the move, and why
+  showBanner(`<div class="walkT" data-raw><b>${esc(sanShow(st.san))}</b>${esc(stepText(st,TF,sanShow))}</div><div class="walkB"><button id="hOk">OK</button></div>`); $('#side').classList.add('walk'); $('#hOk').onclick=hideBanner; }
 function puzzleDone(solved){ stopClock(); G.over=true; const pz=G.pz, today=todayStr(); let res={kind:'puzzle',solved,stars:null,xp:null,ach:[],fresh:[]};
   if(G.mode==='puzzle'){ const r=recordPuzzle(S,pz,solved,G.wrong,G.hints,today); res.stars=puzzleStars(solved,G.wrong,G.hints); if(r.xp) res.xp=addXP(S,r.xp); res.recs=r.fresh;
     res.ach=checkAch(S,{mode:'puzzle',puzzle:{rating:pz.rating,first:solved&&!G.wrong}}); }
@@ -1339,27 +1361,47 @@ function puzzleDone(solved){ stopClock(); G.over=true; const pz=G.pz, today=toda
     res.ach=checkAch(S,{mode:'daily',puzzle:{rating:pz.rating,first:solved&&!G.wrong}}); }
   else if(G.mode==='practice') res.stars=puzzleStars(solved,G.wrong,G.hints);
   else if(G.mode==='campaign'){ const L=levelById(G.lid); recordPuzzle(S,pz,solved,G.wrong,G.hints,today);
-    if(G.set.i<L.puzzles.length-1){ G.set.i++; const next=puzById(L.puzzles[G.set.i]); sfx('right'); setTimeout(()=>{ if(!G||G.lid!==L.id) return; const set=G.set; startGame(puzzleRun('campaign',next,{lid:L.id,set})); toast(TF('Puzzle {0} of {1}',set.i+1,L.puzzles.length)); },900); saveGame(); render(); return; }
+    if(G.set.i<L.puzzles.length-1){ G.set.i++; G.nextRun=puzzleRun('campaign',puzById(L.puzzles[G.set.i]),{lid:L.id,set:G.set}); sfx('right'); saveGame(); render(); const game=G; setTimeout(()=>{ if(G===game) showSetStep(); },700); return; }
     const cr=campaignResult(S,L,{cleared:true,s2:!G.set.wrong,s3:!G.set.hints}); res.stars=cr.earned; res.fresh=cr.fresh; res.camp=cr; if(cr.xp) res.xp=addXP(S,cr.xp);
     res.ach=checkAch(S,{mode:'campaign',puzzle:{rating:pz.rating,first:!G.wrong}}); }
   G.result=null; saveGame(); persist(); writeSummary(); render();
   if(solved){ sfx('win'); buzz([20,40,20]); setTimeout(()=>showPuzzleResults(res),700); } else { sfx('lose'); showSolution(()=>showPuzzleResults(res)); } }
 // after a failed streak puzzle, play out the rest of the solution
 function showSolution(then){ const game=G; let k=0; const stepFn=()=>{ if(G!==game) return; const u=G.pz.sol[G.g.moves.length]; if(!u||k++>12){ setTimeout(then,500); return; } const m=fromUci(G.pos,u); if(!m){ then(); return; } playMove(m,{}); setTimeout(stepFn,650); }; setTimeout(stepFn,500); }
-function showPuzzleResults(res){ if(!G) return; const pz=G.pz, m=G.mode, L=G.lid?levelById(G.lid):null, labels=m==='campaign'?levelStarText(L):['Solved','First try','No hints'];
+// ---------- why the moves work: a list on the results, and a walk through the line on the board ----------
+function whyOf(){ if(G.why) return G.why; const game=G, e=G.why=explainLine(G.g.start,G.g.moves);
+  e.steps.forEach((st,i)=>{ if(!needsCompare(st)) return; // no single fact shows the point: ask the engine about the other moves
+    runJob(compareGen(posAt(G.g,st.ply),st.uci),{fg:true,done:f=>{ if(G!==game||!f) return; st.facts=st.facts.filter(x=>x.k!=='calm').concat(f);
+      const el=$(`#sheet [data-why="${i}"]`); if(el) el.textContent=stepText(st,TF,sanShow); if(G.walk&&G.walk.i===i) drawWalk(); }}); });
+  return e; }
+function whyHtml(){ const e=whyOf(); if(!e.steps.length) return '';
+  return `<div class="label">Why it works</div><div class="box why" data-raw>${e.steps.map((st,i)=>`<div class="st"><b>${i+1}. ${esc(sanShow(st.san))}</b><span data-why="${i}">${esc(stepText(st,TF,sanShow))}</span></div>`).join('')}<div class="st">${esc(lineSummary(e,TF))}</div></div>
+   <div class="btns" style="margin-top:0"><button class="ghost" id="whyGo">See it on the board</button></div>`; }
+function bindWhy(again){ G.resAgain=again; if($('#whyGo')) $('#whyGo').onclick=()=>{ closeSheet(); G.walk={i:0}; $('#side').classList.add('walk'); drawWalk(); }; }
+function drawWalk(){ const e=G.why, i=G.walk.i, st=e.steps[i], last=i===e.steps.length-1; viewPly=st.ply+1; render();
+  showBanner(`<div class="walkT" data-raw><b>${i+1}/${e.steps.length} · ${esc(sanShow(st.san))}</b>${esc(stepText(st,TF,sanShow))}${last?' '+esc(lineSummary(e,TF)):''}</div><div class="walkB"><button class="ok2" id="wkBack">${esc(T('Back'))}</button><button id="wkNext">${esc(T(last?'Done':'Next'))}</button></div>`);
+  $('#wkBack').onclick=()=>stepWalk(-1); $('#wkNext').onclick=()=>stepWalk(1); }
+function stepWalk(d){ const i=G.walk.i+d; sfx('tap'); if(i<0||i>=G.why.steps.length){ endWalk(); return; } G.walk.i=i; drawWalk(); }
+function endWalk(){ G.walk=null; viewPly=null; $('#side').classList.remove('walk'); hideBanner(); render(); G.resAgain(); }
+// between the puzzles of a campaign set
+function showSetStep(){ if(!G||!G.nextRun) return; const L=levelById(G.lid), next=G.nextRun;
+  openSheet(`<h2>Solved!</h2><div class="sub"><span data-raw>${esc(campName(L))}</span> · ${esc(TF('Puzzle {0} of {1}',G.set.i,L.puzzles.length))}</div>${whyHtml()}<div class="btns"><button class="primary" id="stNext">Next puzzle</button></div>`,()=>{});
+  bindWhy(showSetStep); $('#stNext').onclick=()=>startGame(next); }
+function showPuzzleResults(res,again){ if(!G) return; const pz=G.pz, m=G.mode, L=G.lid?levelById(G.lid):null, labels=m==='campaign'?levelStarText(L):['Solved','First try','No hints'];
   let h=`<h2>${esc(T(res.solved?(m==='practice'?'Practice solved':'Solved!'):G.streak!=null?'Streak over':'Not solved'))}</h2><div class="sub">${m==='campaign'?`<span data-raw>${esc(campName(L))}</span>`:esc(TF('Puzzle {0} · rated {1}',pz.id,pz.rating))}</div>
    <div class="kv"><div><b>${fmtTime(G.time)}</b><span>Time</span></div><div><b>${m==='campaign'?G.set.wrong:G.wrong}</b><span>Wrong moves</span></div><div><b>${m==='campaign'?G.set.hints:G.hints}</b><span>Hints</span></div></div>`;
   if(res.stars) h+=labels.map((lb,i)=>`<div class="goal${res.stars[i]?' got':''}${res.fresh.includes(i)?' new':''}"><span class="st">★</span><span>${esc(T(lb))}</span></div>`).join('');
   if(G.streak!=null) h+=`<div class="sub" style="margin-top:8px"><b>${esc(TF('Streak: {0}',G.streak+(res.solved&&!G.wrong?1:0)))}</b> · ${esc(TF('Best: {0}',S.rec.puzBest))}</div>`;
   if(m==='practice') h+=`<div class="sub">Practice doesn't score.</div>`;
+  h+=whyHtml();
   h+=xpHtml(res); if(res.camp&&res.camp.finished) h+=`<div class="sub"><b>${esc(TF('{0} complete!',T(CAMPS[L.camp].name)))}</b></div>`;
   h+=achHtml(res.ach)+`<div class="sub" style="font-size:12px;margin-top:8px">${esc(TF('Lichess puzzle {0}',pz.id))}</div>`;
   const next=m==='campaign'?LEVELS[LEVELS.indexOf(L)+1]:null, cont=G.streak!=null&&res.solved&&!G.wrong;
   h+=`<div class="btns"><button class="ghost" id="rHome">Home</button>${m==='puzzle'?`<button class="primary" id="rNext">${esc(T(cont?'Next puzzle':G.streak!=null?'New streak':'Next puzzle'))}</button>`:''}
    ${m==='campaign'?`<button class="ghost" id="rRetry">Retry for stars</button>${next&&unlocked(S,next)?'<button class="primary" id="rLv">Next level</button>':'<button class="primary" id="rMap">Campaign</button>'}`:''}
    ${m==='daily'?'<button class="ghost" id="rShare">Share</button><button class="primary" id="rPrac">Practise</button>':''}${m==='practice'?'<button class="primary" id="rPrac">Practise again</button>':''}</div>`;
-  starSounds(res); openSheet(h,()=>{});
-  const end=()=>{ const g=G; G=null; return g; };
+  if(!again) starSounds(res); openSheet(h,()=>{}); bindWhy(()=>showPuzzleResults(res,true));
+  const end=()=>{ cancelFg(); const g=G; G=null; return g; };
   $('#rHome').onclick=()=>{ end(); goHome(); };
   if($('#rNext')) $('#rNext').onclick=()=>{ closeSheet(); const g=end(); startPuzzle(g.streak!=null?(cont?g.streak+1:0):undefined); };
   if($('#rRetry')) $('#rRetry').onclick=()=>{ closeSheet(); end(); startLevel(L); };
@@ -1462,7 +1504,7 @@ $('#bMenu').onclick=()=>{ if(G&&G.review){ leaveGame(); return; } openPause(); }
 $('#bFlip').onclick=()=>{ if(!G) return; flip=!flip; sfx('tap'); buildBoard(); render(); };
 $('#bPrev').onclick=()=>{ if(!G) return; goPly((viewPly==null?G.g.moves.length:viewPly)-1); };
 $('#bNext').onclick=()=>{ if(!G||viewPly==null) return; goPly(viewPly+1); };
-function openPause(){ if(!G||G.review) return; if(G.over){ showResultsAgain(); return; } stopClock(); saveGame(); const m=G.mode, vc=vsComputer();
+function openPause(){ if(!G||G.review) return; if(G.over){ if(G.walk) endWalk(); else if(G.resAgain) G.resAgain(); else if(!isPuzzle()) showResultsAgain(); return; } stopClock(); saveGame(); const m=G.mode, vc=vsComputer();
   const cv=$('#cover'); cv.innerHTML=`<h2>Paused</h2><button id="pRes">Resume</button>
    ${vc?'<button id="pDraw">Offer a draw</button>':''}${m==='tp'&&G.pos.side===G.me?'<button id="pDraw2">Offer a draw with your next move</button>':''}
    ${vc||m==='tp'||m==='pp'?'<button id="pResign">Resign</button>':''}
@@ -1486,6 +1528,7 @@ function restartPuzzle(){ if(!G||!G.pz) return; const r=puzzleRun(G.mode,G.pz,{l
 // ---------- keyboard: type moves (e4, Nf3, O-O) and press Enter ----------
 document.addEventListener('keydown',e=>{ if(cur!=='game'||!G||sheetOn) return; if(coverOn()){ if(e.key==='Escape'||e.key==='p'||e.key==='P') resume(); return; }
   const k=e.key;
+  if(G.walk){ if(k==='Escape') endWalk(); else if(k==='ArrowLeft') stepWalk(-1); else if(k==='ArrowRight'||k==='Enter') stepWalk(1); else return; e.preventDefault(); return; }
   if(k==='Escape'){ if(keyBuf){ keyBuf=''; hideBanner(); return; } if(G.review) leaveGame(); else openPause(); e.preventDefault(); return; }
   if(k==='ArrowLeft'){ $('#bPrev').click(); e.preventDefault(); return; } if(k==='ArrowRight'){ if(viewPly!=null) $('#bNext').click(); e.preventDefault(); return; }
   if(k==='Enter'){ if(keyBuf&&canMoveNow()){ const m=fromSan(G.pos,keyBuf); if(m){ keyBuf=''; hideBanner(); const ms=targetMoves(mFrom(m),mTo(m)); if(mPromo(m)) preMove(m); else preMove(m); } else { toast(TF('Not a legal move: {0}',keyBuf)); keyBuf=''; hideBanner(); } } return; }

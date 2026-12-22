@@ -9,9 +9,9 @@
 //   service workers can't touch at all.
 // - Self-repair: if a cache goes missing (cleared by the browser or another app on this site), it's
 //   refilled the next time the app is opened online.
-const BUILD='61f24dc1';
+const BUILD='02399d29';
 const PARTS={
- "arcade-shell-c8ce4d0f85": [
+ "arcade-shell-797059f2b6": [
   "index.html",
   "fonts.css",
   "manifest.webmanifest",
@@ -59,7 +59,7 @@ const PARTS={
  "arcade-sudoku-7fc3776d0e": [
   "sudoku/index.html"
  ],
- "arcade-chess-0347c06aae": [
+ "arcade-chess-f3093ebc7a": [
   "chess/index.html"
  ],
  "arcade-quintessence-26c69b5e03": [
