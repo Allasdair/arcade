@@ -309,7 +309,8 @@ function botChoose(st,o){ const W=st.W, rows=rowsOf(st), w=o.w||BOT_W, cands=[st
       if(!best||v>best.v) best={v,t,r:p.r,x:p.x,hold:t!==st.cur.t}; } }
   return best; }
 // Drive one game: returns the final state. o = {kind:'casual'|'strong', maxTicks}
-const BOT_KINDS={casual:{hold:false,look:false,noise:0.6,think:40,miss:0.06},strong:{hold:true,look:true,noise:0,think:18,miss:0,quad:true},
+// human: casual at a person's pace, for the time stars only (score targets and tests keep casual)
+const BOT_KINDS={casual:{hold:false,look:false,noise:0.6,think:40,miss:0.06},human:{hold:false,look:false,noise:0.6,think:72,miss:0.08},strong:{hold:true,look:true,noise:0,think:18,miss:0,quad:true},
   flat:{hold:true,look:true,noise:0,think:18,miss:0,quad:false}};
 function botPlay(cfg,kind,maxTicks,onTick,botSeed){ const st=newGame(cfg), o=Object.assign({R:rngFrom((cfg.seed||'')+'|bot'+kind+'|'+(botSeed||0))},BOT_KINDS[kind]); let plan=null, wait=0, stage=0, serial=-1;
   maxTicks=maxTicks||LF_HZ*60*30;

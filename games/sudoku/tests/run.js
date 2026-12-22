@@ -256,4 +256,9 @@ sec('Arcade contract');
     ok(/window\.__ARCADE__=1/.test(a)&&/href="\.\.\/fonts\.css"/.test(a)&&!/base64,/.test(a.slice(0,5000)),'Arcade build: __ARCADE__, ../fonts.css, fonts not inlined');
     ok(/Content-Security-Policy[^>]*default-src 'self'/.test(a)&&/Content-Security-Policy/.test(s),'strict CSP in both builds'); ok(!/__ARCADE__=1/.test(s),'standalone is not in Arcade mode'); } }
 
+{ // par times are set for people: stored level pars match the formula, medians sit in a human range
+  const {levelPar}=require('../tools/par.js'); ok(X.LEVELS.every(L=>levelPar(L)===L.par),'every level par matches the formula');
+  const med=g=>{ const a=X.bankList('classic',g).slice(0,40).map(p=>X.puzzleInfo(p).par).sort((a,b)=>a-b); return a[a.length>>1]/60; };
+  const m=X.GRADES.map(med); ok(m[0]>=8&&m[0]<=12&&m[1]>=13&&m[1]<=18&&m[2]>=20&&m[2]<=30&&m[3]>=30&&m[3]<=45,'Classic median pars in minutes: '+m.join(' / ')); }
+
 const r=res(); console.log(`\n${r.pass} passed, ${r.fail} failed (${((Date.now()-t0)/1000).toFixed(1)} s)`); process.exit(r.fail?1:0);

@@ -194,4 +194,8 @@ sec('arcade contract');
   ok(!/#[a-z]+=/.test(app.replace(/#game-settings/g,'')),'no other page hashes'); }
 function FS(fs2){ return fs2.map(f=>fs.readFileSync(path.join(SRC,f),'utf8')).join('\n'); }
 
+{ // par times are set for people: at least 2 s a par move, and the levels' stored times match the bank's figures
+  ok(X.LEVELS.every(L=>L.parTime===X.parTimeOf(L.draw,L.grade,L.par)),'every level par time matches PAR_SPM');
+  ok(X.LEVELS.every(L=>L.parTime>=2*L.par),'no level asks for more than one par move every 2 s'); }
+
 const r=res(); console.log(`\n${r.fail?'FAILED':'ok'}: ${r.pass} passed, ${r.fail} failed · ${((Date.now()-t0)/1000).toFixed(1)} s`); process.exit(r.fail?1:0);

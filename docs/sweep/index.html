@@ -929,63 +929,76 @@ function decodeChallenge(text){
   const end=p+Math.ceil(((hasMask?N:0)+N*(dbl?2:1))/8), av=b[end]===0xA1?b[end+1]|0:0;
   return {mode,dbl,hasMask,mask,mines,W,H,diff,start,time,hints,src,lv,name,av};
 }
-if(typeof module!=='undefined') module.exports={deduce,genClassic,classicSolve,makeNb,Classic,Endless,K,KX,KY,nbK,classicHint,endlessHint,countNums,shapeMask,SHAPES,SHAPE_FILL,makePuzzle,makeNb,dblSolve,bbbv,analyze,classify,encodeChallenge,decodeChallenge,fdBoard,fdDay,fdDate,encodeResult,decodeResult,seedRng,boardPrint,allCodes,cleanName,lgNo,lgMonth,lgDate,lgLen,encodeSeason,decodeSeason};
+// ---------- Par times (v1.3) ----------
+// A board's work: the taps it needs (3BV), its flags, and the deductions that make you stop and think
+// (two-number pairs, the mine count). Seconds per unit of work ease a little on bigger boards: bigger
+// openings, more chording and more practised players. Calibrated for touch play so a typical board comes
+// out near 1:00 Beginner, 3:00 Intermediate, 6:00 Expert (casual-to-competent players, not speedrunners).
+const PAR_VAR={sq:1,hex:1.25,wrap:1.15,knight:1.6}, PAR_DBL=1.25; // variants take longer to read
+function parWork(b,mines,pair,count){ return 1.5*b+mines+5*(pair||0)+10*(count||0); }
+function parTime(work,mult){ const r=Math.min(1.4,Math.max(.8,1.5-.0016*work)); return Math.max(15,Math.round((10+work*r*(mult||1))/5)*5); }
+// Par for a dealt board (Classic, Daily, challenges, puzzles): its real 3BV and solver steps.
+function boardPar(g,rev0,stats,minesLeft){
+  const b=bbbv(g,rev0||null), st=stats||g.genStats, mult=(PAR_VAR[g.mode]||1)*(g.dbl?PAR_DBL:1);
+  const pair=st?st.pair:Math.round(b*.05), count=st?st.count:0;
+  return parTime(parWork(b,minesLeft==null?g.total:minesLeft,pair,count),mult); }
+if(typeof module!=='undefined') module.exports={parWork,parTime,boardPar,PAR_VAR,PAR_DBL,deduce,genClassic,classicSolve,makeNb,Classic,Endless,K,KX,KY,nbK,classicHint,endlessHint,countNums,shapeMask,SHAPES,SHAPE_FILL,makePuzzle,makeNb,dblSolve,bbbv,analyze,classify,encodeChallenge,decodeChallenge,fdBoard,fdDay,fdDate,encodeResult,decodeResult,seedRng,boardPrint,allCodes,cleanName,lgNo,lgMonth,lgDate,lgLen,encodeSeason,decodeSeason};
 
 // ===================== CAMPAIGNS =====================
 // Each level is a recipe; every attempt gets a fresh board built from it.
 // pair: how many "two numbers together" steps the board must need [min,max]
-// shape: board shape · puzzle: start part-solved · twist: replaces the time star · grad: graduation board
+// par: target time in seconds · shape: board shape · puzzle: start part-solved · twist: replaces the time star · grad: graduation board
 const CAMPS=[
  {id:'beginner',name:'Beginner',xp:5,bonus:50,k:.5,levels:[
-  {n:'First Light',W:6,H:6,M:3,pair:[0,0],tip:'Each number counts the mines touching that tile, diagonals included.'},
-  {n:'Warm-Up',W:7,H:7,M:5,pair:[0,0],tip:'If a number has exactly that many hidden neighbours, they\'re all mines. Flag them.'},
-  {n:'Clearing',W:8,H:8,M:7,pair:[0,0],tip:'When a number\'s mines are all flagged, tap it to clear the rest at once.'},
-  {n:'Diamond',shape:'diamond',W:10,H:10,d:.11,pair:[0,0],tip:'Shaped boards follow the same rules. Edge tiles just have fewer neighbours.'},
-  {n:'Two Heads',W:8,H:9,M:9,pair:[1,99],tip:'New: some tiles need two numbers together. Look for a 1 next to a 1 along an edge.'},
-  {n:'Pairs',W:9,H:9,M:10,pair:[1,99],tip:'Compare neighbouring numbers that share hidden tiles. The difference tells you something.'},
-  {n:'Pacifist',W:9,H:9,M:11,pair:[1,99],twist:'noflag',tip:'Bonus star: win without placing a single flag.'},
-  {n:'Heart',shape:'heart',W:11,H:10,d:.12,pair:[1,99],tip:'A shaped board with a pair or two to find.'},
-  {n:'Busy',W:10,H:10,M:13,pair:[2,99],tip:'More mines, more pairs. There\'s no clock on the first two stars.'},
-  {n:'Halfway',puzzle:true,W:10,H:10,M:14,pair:[2,99],tip:'Puzzle: this board is part-solved. The next move needs two numbers together.'},
-  {n:'Widening',W:10,H:12,M:16,pair:[2,99],tip:'A bigger board with the same logic.'},
-  {n:'Ring',shape:'ring',W:12,H:12,d:.14,pair:[2,99],tip:'Work your way around the ring.'},
-  {n:'Dense',W:11,H:12,M:19,pair:[3,99],tip:'Nearly Intermediate density.'},
-  {n:'No Shortcuts',W:12,H:12,M:21,pair:[3,99],twist:'nochord',tip:'Bonus star: win without tapping a number to clear around it.'},
-  {n:'Graduation',W:16,H:16,M:40,grad:true,tip:'A full Intermediate board. Clear it to graduate.'},
+  {par:25,n:'First Light',W:6,H:6,M:3,pair:[0,0],tip:'Each number counts the mines touching that tile, diagonals included.'},
+  {par:30,n:'Warm-Up',W:7,H:7,M:5,pair:[0,0],tip:'If a number has exactly that many hidden neighbours, they\'re all mines. Flag them.'},
+  {par:40,n:'Clearing',W:8,H:8,M:7,pair:[0,0],tip:'When a number\'s mines are all flagged, tap it to clear the rest at once.'},
+  {par:40,n:'Diamond',shape:'diamond',W:10,H:10,d:.11,pair:[0,0],tip:'Shaped boards follow the same rules. Edge tiles just have fewer neighbours.'},
+  {par:70,n:'Two Heads',W:8,H:9,M:9,pair:[1,99],tip:'New: some tiles need two numbers together. Look for a 1 next to a 1 along an edge.'},
+  {par:70,n:'Pairs',W:9,H:9,M:10,pair:[1,99],tip:'Compare neighbouring numbers that share hidden tiles. The difference tells you something.'},
+  {par:75,n:'Pacifist',W:9,H:9,M:11,pair:[1,99],twist:'noflag',tip:'Bonus star: win without placing a single flag.'},
+  {par:60,n:'Heart',shape:'heart',W:11,H:10,d:.12,pair:[1,99],tip:'A shaped board with a pair or two to find.'},
+  {par:100,n:'Busy',W:10,H:10,M:13,pair:[2,99],tip:'More mines, more pairs. There\'s no clock on the first two stars.'},
+  {par:80,n:'Halfway',puzzle:true,W:10,H:10,M:14,pair:[2,99],tip:'Puzzle: this board is part-solved. The next move needs two numbers together.'},
+  {par:110,n:'Widening',W:10,H:12,M:16,pair:[2,99],tip:'A bigger board with the same logic.'},
+  {par:85,n:'Ring',shape:'ring',W:12,H:12,d:.14,pair:[2,99],tip:'Work your way around the ring.'},
+  {par:130,n:'Dense',W:11,H:12,M:19,pair:[3,99],tip:'Nearly Intermediate density.'},
+  {par:140,n:'No Shortcuts',W:12,H:12,M:21,pair:[3,99],twist:'nochord',tip:'Bonus star: win without tapping a number to clear around it.'},
+  {par:195,n:'Graduation',W:16,H:16,M:40,grad:true,tip:'A full Intermediate board. Clear it to graduate.'},
  ]},
  {id:'intermediate',name:'Intermediate',xp:8,bonus:100,k:.42,levels:[
-  {n:'Step Up',W:13,H:13,M:26,tip:'Welcome to Intermediate. Same logic, more of it.'},
-  {n:'Room to Think',W:14,H:14,M:31,tip:'Look for pairs along the edges of open areas.'},
-  {n:'Overlaps',W:15,H:15,M:36,pair:[3,99],tip:'Plenty of spots where two numbers share tiles.'},
-  {n:'Cross',shape:'cross',W:18,H:18,d:.16,tip:'Clear the centre, then work out along each arm.'},
-  {n:'Standard Issue',W:16,H:16,M:42,pair:[3,99],tip:'Slightly denser than a regular Intermediate board.'},
-  {n:'Hands Off',W:16,H:16,M:44,twist:'noflag',tip:'Bonus star: win without placing a flag.'},
-  {n:'Tall Order',W:16,H:18,M:50,pair:[4,99],tip:'A taller board with more pairs to find.'},
-  {n:'Hourglass',shape:'hourglass',W:20,H:20,d:.17,tip:'The narrow waist joins the two halves.'},
-  {n:'Long Field',W:16,H:20,M:56,tip:'Keep a steady rhythm.'},
-  {n:'Deadlock',puzzle:true,W:16,H:16,M:44,pair:[4,99],tip:'Puzzle: part-solved. Find the move that needs two numbers.'},
-  {n:'Pressure',W:18,H:18,M:58,tip:'Near Expert density now.'},
-  {n:'Swiss Cheese',shape:'swiss',W:20,H:20,d:.17,tip:'Holes make new edges, and edges make new patterns.'},
-  {n:'Crowded',W:18,H:20,M:66,tip:'Busier still.'},
-  {n:'Steady Hands',W:18,H:22,M:76,twist:'nochord',tip:'Bonus star: win without tapping numbers to clear around them.'},
-  {n:'Graduation',W:16,H:30,M:99,grad:true,tip:'A full Expert board. Clear it to graduate.'},
+  {par:135,n:'Step Up',W:13,H:13,M:26,tip:'Welcome to Intermediate. Same logic, more of it.'},
+  {par:160,n:'Room to Think',W:14,H:14,M:31,tip:'Look for pairs along the edges of open areas.'},
+  {par:195,n:'Overlaps',W:15,H:15,M:36,pair:[3,99],tip:'Plenty of spots where two numbers share tiles.'},
+  {par:160,n:'Cross',shape:'cross',W:18,H:18,d:.16,tip:'Clear the centre, then work out along each arm.'},
+  {par:220,n:'Standard Issue',W:16,H:16,M:42,pair:[3,99],tip:'Slightly denser than a regular Intermediate board.'},
+  {par:210,n:'Hands Off',W:16,H:16,M:44,twist:'noflag',tip:'Bonus star: win without placing a flag.'},
+  {par:255,n:'Tall Order',W:16,H:18,M:50,pair:[4,99],tip:'A taller board with more pairs to find.'},
+  {par:230,n:'Hourglass',shape:'hourglass',W:20,H:20,d:.17,tip:'The narrow waist joins the two halves.'},
+  {par:255,n:'Long Field',W:16,H:20,M:56,tip:'Keep a steady rhythm.'},
+  {par:175,n:'Deadlock',puzzle:true,W:16,H:16,M:44,pair:[4,99],tip:'Puzzle: part-solved. Find the move that needs two numbers.'},
+  {par:265,n:'Pressure',W:18,H:18,M:58,tip:'Near Expert density now.'},
+  {par:270,n:'Swiss Cheese',shape:'swiss',W:20,H:20,d:.17,tip:'Holes make new edges, and edges make new patterns.'},
+  {par:290,n:'Crowded',W:18,H:20,M:66,tip:'Busier still.'},
+  {par:315,n:'Steady Hands',W:18,H:22,M:76,twist:'nochord',tip:'Bonus star: win without tapping numbers to clear around them.'},
+  {par:355,n:'Graduation',W:16,H:30,M:99,grad:true,tip:'A full Expert board. Clear it to graduate.'},
  ]},
  {id:'expert',name:'Expert',xp:12,bonus:150,k:.4,levels:[
-  {n:'Deep End',W:16,H:24,M:78,tip:'Expert density on a smaller board.'},
-  {n:'Stretch',W:16,H:26,M:85,tip:'Growing toward full size.'},
-  {n:'Full Expert',W:16,H:30,M:99,pair:[6,99],tip:'A regular Expert board, with plenty of pairs.'},
-  {n:'Twin Islands',shape:'islands',W:30,H:30,d:.19,tip:'Cross the bridge to reach the second island.'},
-  {n:'Tighter',W:16,H:30,M:103,tip:'A few more mines than standard Expert.'},
-  {n:'Zen',W:18,H:30,M:110,twist:'noflag',tip:'Bonus star: win without placing a flag.'},
-  {n:'Minefield',W:16,H:30,M:106,tip:'Denser than standard Expert.'},
-  {n:'Big Ring',shape:'ring',W:26,H:26,d:.2,tip:'A wide ring with dense edges.'},
-  {n:'Wide Open',W:18,H:30,M:120,tip:'A bigger board with denser mines.'},
-  {n:'Gordian',puzzle:true,W:16,H:30,M:105,pair:[6,99],tip:'Puzzle: a dense board, part-solved. The next move needs two numbers.'},
-  {n:'Gauntlet',W:20,H:30,M:135,tip:'Now past standard Expert.'},
-  {n:'Diamond Mine',shape:'diamond',W:30,H:30,d:.2,tip:'A big diamond.'},
-  {n:'Crush',W:20,H:30,M:140,tip:'Very dense. Take your time.'},
-  {n:'Precision',W:20,H:32,M:150,twist:'nochord',tip:'Bonus star: win without tapping numbers to clear around them.'},
-  {n:'Grandmaster',W:24,H:30,M:170,grad:true,tip:'The final board, beyond Expert.'},
+  {par:320,n:'Deep End',W:16,H:24,M:78,tip:'Expert density on a smaller board.'},
+  {par:335,n:'Stretch',W:16,H:26,M:85,tip:'Growing toward full size.'},
+  {par:355,n:'Full Expert',W:16,H:30,M:99,pair:[6,99],tip:'A regular Expert board, with plenty of pairs.'},
+  {par:305,n:'Twin Islands',shape:'islands',W:30,H:30,d:.19,tip:'Cross the bridge to reach the second island.'},
+  {par:360,n:'Tighter',W:16,H:30,M:103,tip:'A few more mines than standard Expert.'},
+  {par:360,n:'Zen',W:18,H:30,M:110,twist:'noflag',tip:'Bonus star: win without placing a flag.'},
+  {par:365,n:'Minefield',W:16,H:30,M:106,tip:'Denser than standard Expert.'},
+  {par:335,n:'Big Ring',shape:'ring',W:26,H:26,d:.2,tip:'A wide ring with dense edges.'},
+  {par:415,n:'Wide Open',W:18,H:30,M:120,tip:'A bigger board with denser mines.'},
+  {par:305,n:'Gordian',puzzle:true,W:16,H:30,M:105,pair:[6,99],tip:'Puzzle: a dense board, part-solved. The next move needs two numbers.'},
+  {par:450,n:'Gauntlet',W:20,H:30,M:135,tip:'Now past standard Expert.'},
+  {par:345,n:'Diamond Mine',shape:'diamond',W:30,H:30,d:.2,tip:'A big diamond.'},
+  {par:475,n:'Crush',W:20,H:30,M:140,tip:'Very dense. Take your time.'},
+  {par:505,n:'Precision',W:20,H:32,M:150,twist:'nochord',tip:'Bonus star: win without tapping numbers to clear around them.'},
+  {par:585,n:'Grandmaster',W:24,H:30,M:170,grad:true,tip:'The final board, beyond Expert.'},
  ]},
 ];
 // Build a concrete spec for a level (portrait boards rotate on landscape screens)
@@ -996,7 +1009,9 @@ function levelSpec(ci,li,landscape){
   if(L.shape){ mask=shapeMask(L.shape,W,H); let P=0; for(const v of mask) P+=v; M=Math.round(P*L.d); }
   const pr=L.pair||[0,99], accept=st=>st.pair>=pr[0]&&st.pair<=pr[1];
   let P=W*H; if(mask){ P=0; for(const v of mask) P+=v; }
-  const dens=M/P, par=Math.round(((P-M)*C.k*(1+Math.max(0,dens-.12)*2.5)+10)/5)*5;
+  // par: the target time (third star), measured from 200 dealt boards per level with parTime() in engine.js:
+  // the median board's par. Puzzles replace it with the dealt puzzle's own par. A level without one gets an estimate.
+  const dens=M/P, estB=(P-M)*Math.max(.1,2.3*dens-.03), par=L.par||parTime(parWork(estB,M,estB*.06,0));
   return {W,H,M,mask,accept,par,P};
 }
 if(typeof module!=='undefined') module.exports={CAMPS,levelSpec};
@@ -1388,6 +1403,7 @@ I18N_ROWS.push(
 ["Win Intermediate without placing a flag.","Gana en Intermedio sin poner banderas.","Gagne en Intermédiaire sans poser de drapeau.","Gewinne Fortgeschritten ohne Flagge.","Vença no Intermediário sem colocar bandeiras."],
 ["Speed Run","Contrarreloj","Course contre la montre","Speedrun","Corrida contra o tempo"],
 ["Win a standard Intermediate board in under 2 minutes.","Gana un tablero Intermedio estándar en menos de 2 minutos.","Gagne une grille Intermédiaire standard en moins de 2 minutes.","Gewinne ein normales Fortgeschrittenen-Feld in unter 2 Minuten.","Vença um tabuleiro Intermediário padrão em menos de 2 minutos."],
+["Win a standard Intermediate board in under 2:30.","Gana un tablero Intermedio estándar en menos de 2:30.","Gagne une grille Intermédiaire standard en moins de 2:30.","Gewinne ein normales Fortgeschrittenen-Feld in unter 2:30.","Vença um tabuleiro Intermediário padrão em menos de 2:30."],
 ["Around the World","La vuelta al mundo","Le tour du monde","Einmal um die Welt","Volta ao mundo"],
 ["Win an Intermediate board with Wraparound rules.","Gana un tablero Intermedio con reglas Envolvente.","Gagne une grille Intermédiaire en règles Torique.","Gewinne ein Fortgeschrittenen-Feld mit verbundenen Rändern.","Vença um tabuleiro Intermediário com regras Contínuo."],
 ["Knight Shift","Turno del caballo","Le tour du cavalier","Springer-Schicht","Turno do cavalo"],
@@ -1455,6 +1471,7 @@ I18N_ROWS.push(
 ["Trophy cabinet","Vitrina de trofeos","Vitrine à trophées","Trophäenschrank","Galeria de troféus"],
 ["Stars per round: {0}. Ties go to more total progress, then the faster total time. Round placements lock at midnight and count only if you beat at least one player; a round win also counts toward Top 2 and Top 3. Season results lock at the end of the 1st of next month.","Estrellas por ronda: {0}. Los empates se deciden por más progreso total y luego por menor tiempo total. Los puestos de cada ronda se cierran a medianoche y solo cuentan si superas al menos a un jugador; ganar una ronda también cuenta para el Top 2 y el Top 3. La temporada se cierra al final del día 1 del mes siguiente.","Étoiles par manche : {0}. En cas d'égalité, le plus de progression totale l'emporte, puis le temps total le plus court. Les places de chaque manche sont figées à minuit et ne comptent que si tu bats au moins un joueur ; une victoire de manche compte aussi pour le Top 2 et le Top 3. La saison est figée à la fin du 1er du mois suivant.","Sterne pro Runde: {0}. Bei Gleichstand zählt mehr Gesamtfortschritt, dann die schnellere Gesamtzeit. Rundenplätze werden um Mitternacht festgelegt und zählen nur, wenn du mindestens einen Spieler schlägst; ein Rundensieg zählt auch für Top 2 und Top 3. Die Saison wird am Ende des 1. des Folgemonats festgelegt.","Estrelas por rodada: {0}. Empates vão para quem tem mais progresso total e depois menor tempo total. As colocações de cada rodada fecham à meia-noite e só contam se você superar pelo menos um jogador; vencer uma rodada também conta para o Top 2 e o Top 3. A temporada fecha no fim do dia 1º do mês seguinte."],
 ["★ reach {0}% (even if you hit a mine) · ★ clear it · ★ no hints and under 2:30","★ llega al {0}% (aunque pises una mina) · ★ complétalo · ★ sin pistas y en menos de 2:30","★ atteins {0} % (même en touchant une mine) · ★ finis-la · ★ sans indice et en moins de 2:30","★ erreiche {0} % (auch wenn du eine Mine triffst) · ★ löse es · ★ ohne Tipp und unter 2:30","★ chegue a {0}% (mesmo se pisar numa mina) · ★ conclua · ★ sem dicas e em menos de 2:30"],
+["★ reach {0}% (even if you hit a mine) · ★ clear it · ★ no hints and under 3:00","★ llega al {0}% (aunque pises una mina) · ★ complétalo · ★ sin pistas y en menos de 3:00","★ atteins {0} % (même en touchant une mine) · ★ finis-la · ★ sans indice et en moins de 3:00","★ erreiche {0} % (auch wenn du eine Mine triffst) · ★ löse es · ★ ohne Tipp und unter 3:00","★ chegue a {0}% (mesmo se pisar numa mina) · ★ conclua · ★ sem dicas e em menos de 3:00"],
 ["Perfect round","Ronda perfecta","Manche parfaite","Perfekte Runde","Rodada perfeita"],
 ["Table: {0} of {1}","Clasificación: {0} de {1}","Classement : {0} sur {1}","Tabelle: Platz {0} von {1}","Tabela: {0} de {1}"],
 ["Table: {0} of {1} · Round: {2} of {3} so far","Clasificación: {0} de {1} · Ronda: {2} de {3} por ahora","Classement : {0} sur {1} · Manche : {2} sur {3} pour l'instant","Tabelle: Platz {0} von {1} · Runde: bisher Platz {2} von {3}","Tabela: {0} de {1} · Rodada: {2} de {3} até agora"],
@@ -1561,6 +1578,9 @@ I18N_ROWS.push(
 ["Update ready. Restart Sweep to use it.","Actualización lista. Reinicia Sweep para usarla.","Mise à jour prête. Redémarre Sweep pour l'utiliser.","Update bereit. Starte Sweep neu, um es zu nutzen.","Atualização pronta. Reinicie o Sweep para usá-la."],
 ["Progress is split into tabs: Levels, Achievements, Expeditions and Stats.","El progreso ahora está dividido en pestañas: Niveles, Logros, Expediciones y Estadísticas.","La progression est maintenant répartie en onglets : Niveaux, Succès, Expéditions et Statistiques.","Der Fortschritt ist jetzt in Tabs aufgeteilt: Level, Erfolge, Expeditionen und Statistik.","O progresso agora está dividido em abas: Níveis, Conquistas, Expedições e Estatísticas."],
 ["Long reward text in Progress now wraps instead of running off the screen.","El texto largo de recompensas en Progreso ahora se ajusta en vez de salirse de la pantalla.","Les longs textes de récompense dans Progression passent maintenant à la ligne au lieu de dépasser de l'écran.","Lange Belohnungstexte im Fortschritt werden jetzt umbrochen, statt aus dem Bildschirm zu laufen.","Textos longos de recompensa em Progresso agora quebram a linha em vez de sair da tela."],
+["Par times rebalanced for real players: most targets are now about twice as long, with Expert around 6:00 instead of 3:15. Pars come from the work each board needs (taps, flags and tricky spots), so the same board always has the same par.","Tiempos objetivo reequilibrados para jugadores reales: la mayoría son ahora casi el doble, con Experto en unos 6:00 en lugar de 3:15. Se calculan con el trabajo que pide cada tablero (toques, banderas y puntos difíciles), así que el mismo tablero siempre tiene el mismo objetivo.","Temps de référence rééquilibrés pour de vrais joueurs : la plupart sont maintenant presque deux fois plus longs, avec Expert vers 6:00 au lieu de 3:15. Ils viennent du travail que demande chaque grille (touches, drapeaux et passages délicats), donc la même grille a toujours le même temps.","Zielzeiten für echte Spieler neu abgestimmt: Die meisten sind jetzt etwa doppelt so lang, Experte rund 6:00 statt 3:15. Sie ergeben sich aus der Arbeit, die ein Brett verlangt (Tipps, Flaggen und knifflige Stellen), also hat dasselbe Brett immer dieselbe Zielzeit.","Tempos-alvo reequilibrados para jogadores reais: a maioria agora é quase o dobro, com Especialista em cerca de 6:00 em vez de 3:15. Eles vêm do trabalho que cada tabuleiro exige (toques, bandeiras e pontos difíceis), então o mesmo tabuleiro sempre tem o mesmo tempo."],
+["Classic and Daily pars are worked out from the board you were dealt. The win screen always shows the par when you miss the time star.","Los objetivos de Clásico y Diario se calculan con el tablero que te tocó. La pantalla de victoria siempre muestra el objetivo si no consigues la estrella de tiempo.","Les temps de référence en Classique et Quotidien sont calculés sur la grille qui t'a été donnée. L'écran de victoire affiche toujours ce temps si tu manques l'étoile de temps.","Zielzeiten in Klassisch und Täglich werden aus deinem ausgeteilten Brett berechnet. Der Siegbildschirm zeigt die Zielzeit immer, wenn dir der Zeitstern fehlt.","Os tempos-alvo do Clássico e do Diário são calculados a partir do tabuleiro que você recebeu. A tela de vitória sempre mostra o tempo-alvo quando você perde a estrela de tempo."],
+["League: the clean-clear star is now no hints and under 3:00. Weekly Speed Run: under 2:30.","Liga: la estrella de limpieza ahora es sin pistas y en menos de 3:00. Contrarreloj semanal: menos de 2:30.","Ligue : l'étoile de partie parfaite est maintenant sans indice et en moins de 3:00. Course contre la montre hebdo : moins de 2:30.","Liga: Der Stern für eine saubere Runde heißt jetzt ohne Tipps und unter 3:00. Wöchentlicher Speedrun: unter 2:30.","Liga: a estrela de partida limpa agora é sem dicas e em menos de 3:00. Corrida semanal: menos de 2:30."],
 ["Fixed: pop-up messages could get stuck peeking out at the top of the screen.","Corregido: los mensajes emergentes podían quedarse asomando en la parte superior de la pantalla.","Corrigé : les messages contextuels pouvaient rester coincés en haut de l'écran.","Behoben: Hinweise konnten oben am Bildschirmrand hängen bleiben.","Corrigido: mensagens podiam ficar presas aparecendo no topo da tela."],
 ["Settings now has its own screen: tap the gear next to Style.","Los ajustes ahora tienen su propia pantalla: toca el engranaje junto a Estilo.","Les réglages ont maintenant leur propre écran : touche l'engrenage à côté de Style.","Die Einstellungen haben jetzt einen eigenen Bildschirm: Tippe auf das Zahnrad neben Stil.","As configurações agora têm sua própria tela: toque na engrenagem ao lado de Estilo."],
 ["Effect previews play through before you can start another, so the game stays smooth.","Las vistas previas de efectos terminan antes de poder iniciar otra, para que el juego siga fluido.","Les aperçus d'effets se terminent avant que tu puisses en lancer un autre, pour que le jeu reste fluide.","Effekt-Vorschauen laufen erst zu Ende, bevor du eine neue starten kannst, damit das Spiel flüssig bleibt.","As prévias de efeitos terminam antes que você possa iniciar outra, para o jogo continuar fluido."],
@@ -2056,9 +2076,10 @@ const DENS={calm:{name:'Calm',p:.14,per:20},standard:{name:'Standard',p:.17,per:
 const LV=[0,50,150,300,525,825,1225,1725,2375,3175,4075,5075,6175,7375,8675,10075,11575,13175,14875,16675], MAXL=20;
 
 // ---------- save data (this browser only) ----------
-const KEY='sweep.v1', VERSION='1.2.2';
+const KEY='sweep.v1', VERSION='1.3';
 // What's new: shown once after an update (newest first). Keep entries short and player-facing.
 const CHANGES=[
+ {v:'1.3',items:['Par times rebalanced for real players: most targets are now about twice as long, with Expert around 6:00 instead of 3:15. Pars come from the work each board needs (taps, flags and tricky spots), so the same board always has the same par.','Classic and Daily pars are worked out from the board you were dealt. The win screen always shows the par when you miss the time star.','League: the clean-clear star is now no hints and under 3:00. Weekly Speed Run: under 2:30.']},
  {v:'1.2.2',items:['In the Arcade, League tables and friend challenges show each player\'s Arcade avatar next to their name. Codes from older versions still work.']},
  {v:'1.2.1',items:['Sweep now opens instantly even when your Wi-Fi is connected but the internet is down. Updates download in the background and are used the next time you open Sweep.']},
  {v:'1.2',items:['Progress is split into tabs: Levels, Achievements, Expeditions and Stats.','Long reward text in Progress now wraps instead of running off the screen.']},
@@ -2923,7 +2944,7 @@ function ovWin(t,nb,got,xp,x2,ups,hg,used,sk){ const st=statOf(cfg.d);
   <div class="stats"><div><b>${fmt(t)}</b><span>Time</span></div><div><b>${st.best?fmt(st.best):'—'}</b><span>Best</span></div>
   <div><b>${S.streak}</b><span>Win streak</span></div><div><b>${Math.round(st.won/Math.max(1,st.played,st.won)*100)}%</b><span>Win rate</span></div></div>
   <div class="xpline">+${xp+(cfg.wk?cfg.wk.xp:0)} XP${x2?'<small>Daily 2×</small>':''}${cfg.wk?'<small>incl. weekly</small>':''}</div>
-  <div class="starline">${starStr(winStars())}<small>${winStars()&2?'':'Stars: clear · no hints or guesses · under '+clock(parFor(G,cfg.d))}</small></div>
+  <div class="starline">${starStr(winStars())}<small>${winStars()===7?'':'Stars: clear · no hints or guesses · under '+clock(parFor(G))}</small></div>
   <div class="row-b"><button class="ghost" data-a="ana">${ICON.chart}Analysis</button><button class="ghost" data-a="share">${ICON.share}Share</button></div>
   ${streakLine(sk)}${weekLine(cfg.wk)}${ups.map(lvlLine).join('')}${hg.map(hintLine).join('')}${got.map(unl).join('')}${used?'<div class="sub" style="margin:0 0 8px;font-size:12.5px">Hinted wins still give XP but don\'t set best times or speed achievements.</div>':''}${btns()}`); }
 function ovLose(){
@@ -2946,7 +2967,7 @@ $('#sheet').addEventListener('click',e=>{ const a=e.target.closest('[data-a]')?.
 const WEEKLY=[
  {id:'hex',name:'Hex Week',desc:'Win an Intermediate board with Hex rules.',go:()=>startClassic('intermediate','standard','hex'),ok:w=>w.d==='intermediate'&&w.rule==='hex'},
  {id:'hands',name:'Hands Off',desc:'Win Intermediate without placing a flag.',go:()=>startClassic('intermediate','standard'),ok:w=>w.d==='intermediate'&&!w.flags},
- {id:'speed',name:'Speed Run',desc:'Win a standard Intermediate board in under 2 minutes.',go:()=>startClassic('intermediate','standard'),ok:w=>w.d==='intermediate'&&w.plain&&w.t<120},
+ {id:'speed',name:'Speed Run',desc:'Win a standard Intermediate board in under 2:30.',go:()=>startClassic('intermediate','standard'),ok:w=>w.d==='intermediate'&&w.plain&&w.t<150},
  {id:'wrap',name:'Around the World',desc:'Win an Intermediate board with Wraparound rules.',go:()=>startClassic('intermediate','standard','wrap'),ok:w=>w.d==='intermediate'&&w.rule==='wrap'},
  {id:'knight',name:'Knight Shift',desc:'Win an Intermediate board with Knight\'s move rules.',go:()=>startClassic('intermediate','standard','knight'),ok:w=>w.d==='intermediate'&&w.rule==='knight'},
  {id:'double',name:'Double Trouble',desc:'Win an Intermediate board with Double mines.',go:()=>startClassic('intermediate','standard','double'),ok:w=>w.d==='intermediate'&&w.rule==='double'},
@@ -2976,13 +2997,13 @@ function logGame(won){
 
 // ---------- post-game analysis ----------
 const DIDX=['beginner','intermediate','expert'];
-const parFor=(g,d)=>{ const k=(CAMPS.find(C=>C.id===d)||CAMPS[1]).k, P=g.NP, M=g.mineCells, base=P-M-(g.rev0?g.rev0.reduce((a,b)=>a+b,0):0);
-  return Math.round((base*k*(1+Math.max(0,M/P-.12)*2.5)+10)/5)*5; };
+// Par for any dealt board: from its real work (3BV, flags, pair and count steps), see parTime() in engine.js. Same board, same par.
+const parFor=g=>{ if(g.__par==null) g.__par=boardPar(g,g.rev0||null); return g.__par; };
 function getAna(){ if(G.ana) return G.ana; const log=G.log||[]; try{ G.ana=analyze(G,log,G.rev0||null); }catch(e){ G.ana={bbbv:0,clicks:log.length,hes:[],guesses:[]}; }
   G.ana.t=G.elapsed(); G.ana.eff=G.ana.clicks?G.ana.bbbv/G.ana.clicks:0; return G.ana; }
 // Three stars for any win: cleared · no hints and no guesses · under par. Campaign levels use their own stars.
 function winStars(){ if(cfg.camp&&cfg.lastBits!=null) return cfg.lastBits; const a=getAna(); let b=1;
-  if(!(G.hintsUsed||0)&&!a.guesses.length) b|=2; if(G.elapsed()<=parFor(G,cfg.d)) b|=4; return b; }
+  if(!(G.hintsUsed||0)&&!a.guesses.length) b|=2; if(G.elapsed()<=parFor(G)) b|=4; return b; }
 const KIND_TXT={single:'a single number settled it',pair:'a pattern across two numbers',count:'the mine count settled it',guess:'nothing proved it yet (a guess)'};
 const boardName=()=>cfg.camp?`${CAMPS[cfg.camp.ci].name} ${cfg.camp.li+1}`:cfg.challenge?cfg.challenge.label:(DIFF[cfg.d]?DIFF[cfg.d].name:'')+(cfg.rule?' '+RULES[cfg.rule].short:'')+(cfg.shape?' '+SHAPE_NAMES[cfg.shape]:'');
 function drawAnaBoard(cv,a){
@@ -3073,11 +3094,11 @@ function chalAfter(){
 // the same board for everyone, one attempt, graded with campaign stars. The season table adds up stars.
 const APP_URL=(location.protocol==='https:'&&!/claude|anthropic|usercontent/.test(location.hostname))?location.origin+location.pathname:'https://allasdair.github.io/sweep/';
 // Stars per round: one for progress, two for skill.
-// ★ reach 75% (counts even if you then hit a mine) · ★ clear the board · ★ clean clear: no hints and under 2:30
-const LG_TARGET=150, LG_PROG=75, LG_XP={1:150,2:100,3:75};
+// ★ reach 75% (counts even if you then hit a mine) · ★ clear the board · ★ clean clear: no hints and under 3:00 (2:30 before v1.3)
+const LG_TARGET=180, LG_PROG=75, LG_XP={1:150,2:100,3:75};
 const pctOf=x=>x?(x.won?100:x.p||0):0;
 const rStars=x=>x?(pctOf(x)>=LG_PROG?1:0)+(x.won?1:0)+(x.won&&!x.h&&x.t<=LG_TARGET?1:0):0;
-const STARBITS=[0,1,3,7], LG_RULE=`★ reach ${LG_PROG}% (even if you hit a mine) · ★ clear it · ★ no hints and under 2:30`;
+const STARBITS=[0,1,3,7], LG_RULE=`★ reach ${LG_PROG}% (even if you hit a mine) · ★ clear it · ★ no hints and under 3:00`;
 const addDays=(d,n)=>{ const [y,m,dd]=d.split('-').map(Number), t=new Date(y,m-1,dd+n); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; };
 const prevDay=d=>addDays(d,-1);
 const ord=n=>LANG==='es'?n+'.º':LANG==='pt'?n+'º':LANG==='de'?n+'.':LANG==='fr'?(n===1?'1er':n+'e'):n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
@@ -3409,7 +3430,7 @@ function startLevel(ci,li,sp){
   if(pz){ const g=new Classic(sp.W,sp.H,sp.M,sp.mask); g.setMines(pz.mines);
     for(let i=0;i<g.N;i++){ if(pz.rev[i]){ g.rev[i]=1; g.revCount++; } if(pz.mk[i]){ g.flag[i]=1; g.flagCount++; } }
     g.state='play'; g.t0=Date.now(); g.pending=true; g.rev0=g.rev.slice(); G=g;
-    cfg.camp.par=Math.round(((g.NP-g.total-g.revCount)*C.k*(1+Math.max(0,sp.M/sp.P-.12)*2.5)+10)/5)*5;
+    { const full=bbbv(g), rem=bbbv(g,g.rev0); cfg.camp.par=boardPar(g,g.rev0,{pair:Math.max(1,Math.round(pz.stats.pair*rem/Math.max(1,full))),count:pz.stats.count},g.total-g.flagCount); }
   } else G=new Classic(sp.W,sp.H,sp.M,sp.mask,{accept:sp.accept});
   recorded=false; pausedAt=0; paused=false; $('#pauseOv').classList.add('hidden'); fitCam(); hideOv(); hud(); render();
 }

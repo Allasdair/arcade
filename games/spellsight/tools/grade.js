@@ -12,12 +12,12 @@ const K={
   triesQ:.75,             // ★★ Sure-handed: the careful bot's 75th-percentile tries, but never fewer than
   humanSpare:2,           // … the tries minus 2 (the bots know every word: on 7 and 8 letters they solve in 3, people don't),
   triesSlack:n=>n<=4?1:0, // … plus one try of slack on levels 1–4; always at least one try short of the limit
-  guessBase:14, perLetter:3, // casual think time per guess, in seconds: 14 s + 3 s per letter, over the casual
+  guessBase:20, perLetter:4, // a person's think time per guess, in seconds: 20 s + 4 s per letter, over the casual
                           // bot's median tries (at least the tries minus 2, as above)
-  timeMult:n=>1.6-(n-1)*0.02, // ★★★ Quickened: the casual bot's median time × 1.6 at level 1 … × 1.32 at level 15
+  timeMult:n=>1.45-(n-1)*0.01, // ★★★ Quickened: that median time × 1.45 at level 1 … × 1.31 at level 15
   twinGuess:1.5,          // a Twin spell guess takes 1.5× as long (two tablets to read)
   prophecyGuesses:3,      // the Prophecy: deducing from the given rows counts as three guesses' thinking
-  dailyMult:1.5, roundTo:10 };
+  dailyMult:1.4, roundTo:10 };
 const ROOT=path.join(__dirname,'..');
 const {load}=require(path.join(ROOT,'tests','lib.js'));
 // ---------- the level plan ----------

@@ -11,7 +11,8 @@ const K={
   // targets = the bot's median × these factors; prog runs 0 → 1 through a campaign (level 1 → 15)
   f1:p=>.42+.08*p, f2:p=>.68+.08*p, f3:p=>.92+.10*p,
   gatheringEase:.9,         // the Gathering needs both goals at once: each part's targets × this
-  prizeT3:1.3, prizeT2Q:.75, prizeT2:1.5, // Prize find: ★★★ within the median time × 1.3, ★★ within the 75th-percentile × 1.5
+  prizeT3:2.5, prizeT2Q:.75, prizeT2:2.5, prizeMin:60, prizeGap:40, // Prize find: ★★★ within the median time × 2.5, ★★ within the 75th-percentile × 2.5. The
+                            // bot spots one long word far faster than a person does, so it gets more slack here than elsewhere
   roundTo:10,               // prize times round up to 10 s
   full:[60,80,100],         // Full Basket stars (% of its words), fixed by the kickoff
   // Daily stars and the Classic clear as a % of the grid's common points: from the bot's percentages
@@ -91,7 +92,7 @@ function setTargets(Lv,res,prog){ const g=Lv.goal;
   tgt(g,res,prog,1,Lv.time); }
 function tgt(g,res,prog,ease,time){
   if(g.k==='full'){ g.T=K.full.slice(); return; }
-  if(g.k==='prize'){ const t3=Math.min(time-60,Math.max(20,ceilTo(median(res)*K.prizeT3/1000,K.roundTo))), t2=Math.min(time-30,Math.max(t3+20,ceilTo(Math.min(time*1000,q(res,K.prizeT2Q))*K.prizeT2/1000,K.roundTo)));
+  if(g.k==='prize'){ const t3=Math.min(time-60,Math.max(K.prizeMin,ceilTo(median(res)*K.prizeT3/1000,K.roundTo))), t2=Math.min(time-30,Math.max(t3+K.prizeGap,ceilTo(Math.min(time*1000,q(res,K.prizeT2Q))*K.prizeT2/1000,K.roundTo)));
     g.T=[0,t2,t3]; return; }
   const m=median(res), rnd=x=>g.k==='harvest'&&x>=20?Math.round(x/5)*5:Math.round(x);
   const T=[rnd(m*K.f1(prog)*ease),rnd(m*K.f2(prog)*ease),rnd(m*K.f3(prog)*ease)].map(x=>Math.max(1,x));

@@ -163,6 +163,7 @@ I18N_ROWS.push(
 ["Win Intermediate without placing a flag.","Gana en Intermedio sin poner banderas.","Gagne en Intermédiaire sans poser de drapeau.","Gewinne Fortgeschritten ohne Flagge.","Vença no Intermediário sem colocar bandeiras."],
 ["Speed Run","Contrarreloj","Course contre la montre","Speedrun","Corrida contra o tempo"],
 ["Win a standard Intermediate board in under 2 minutes.","Gana un tablero Intermedio estándar en menos de 2 minutos.","Gagne une grille Intermédiaire standard en moins de 2 minutes.","Gewinne ein normales Fortgeschrittenen-Feld in unter 2 Minuten.","Vença um tabuleiro Intermediário padrão em menos de 2 minutos."],
+["Win a standard Intermediate board in under 2:30.","Gana un tablero Intermedio estándar en menos de 2:30.","Gagne une grille Intermédiaire standard en moins de 2:30.","Gewinne ein normales Fortgeschrittenen-Feld in unter 2:30.","Vença um tabuleiro Intermediário padrão em menos de 2:30."],
 ["Around the World","La vuelta al mundo","Le tour du monde","Einmal um die Welt","Volta ao mundo"],
 ["Win an Intermediate board with Wraparound rules.","Gana un tablero Intermedio con reglas Envolvente.","Gagne une grille Intermédiaire en règles Torique.","Gewinne ein Fortgeschrittenen-Feld mit verbundenen Rändern.","Vença um tabuleiro Intermediário com regras Contínuo."],
 ["Knight Shift","Turno del caballo","Le tour du cavalier","Springer-Schicht","Turno do cavalo"],
