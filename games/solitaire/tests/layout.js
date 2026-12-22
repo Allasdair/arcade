@@ -44,6 +44,12 @@ let pass=0, fail=0; const ok=(c,m)=>{ if(c) pass++; else { fail++; console.log('
       st.cols=[rest.slice(0,6).concat(run),[rest[6]],[rest[7]],[rest[8]],[rest[9]],[rest[10]],[rest[11]]]; st.down=[6,0,0,0,0,0,0]; st.deck=rest.slice(12); st.wp=0; st.f=[0,0,0,0]; render(false);
       const last=EL.cards[0].getBoundingClientRect(), w=$('#tableWrap').getBoundingClientRect(); return last.bottom<=w.bottom; });
     ok(fit,'the longest column fits the screen height'); await p.context().close(); }
+  // ---- Hint on a winnable board the fast search gives up on: it shows a move, not "can't be won" ----
+  { const p=await page(360,'');
+    await p.evaluate(()=>{ S.setup={draw:3,passes:0,open:false,grade:'any'}; startClassic(); }); await p.waitForTimeout(1800);
+    await p.evaluate(()=>{ S.hints=5; restore(G.st,'4,2,2,0;4;3;0,0,1,2,3,3,2;c,MfrdIUnSl^,jT,WRXJVHam_k,otQpb,eqE`,P]K;ZihFLGsgY'); render(false); });
+    await p.click('#bHint'); await p.waitForFunction(()=>!job,null,{timeout:20000});
+    const r=await p.evaluate(()=>({banner:!$('#banner').hidden,marks:$$('#table .hint').length,left:S.hints})); ok(!r.banner&&r.marks>0&&r.left===4,`Hint shows a move on a winnable board (${JSON.stringify(r)})`); await p.context().close(); }
   // ---- input ----
   { const p=await page(360,'');
     await p.evaluate(()=>{ S.setup={draw:1,passes:0,open:false,grade:'any'}; startClassic(); }); await p.waitForTimeout(1800);

@@ -132,9 +132,10 @@ function solveAll(st,o){ const S=makeSolver(st,o); while(!S.done) S.step(1e9); r
 
 // Is this position still winnable? 'yes' | 'no' | 'unknown'. A sliced job: call .step(nodes) until .result is set.
 // Fast search first; if it runs out of moves, the exact search confirms (it stays 'unknown' rather than guess).
+// On 'yes', .solution is a winning line (hints use it). A fast 'fail' alone proves nothing: its pruning can hide a win.
 function makeWinCheck(st,limit){ limit=limit||150000; const J={result:null,nodes:0}; let S=makeSolver(st,{mode:'fast',limit});
   J.step=n=>{ if(J.result) return J.result; const r=S.step(n); J.nodes=S.nodes+(J.exact?J.exact.nodes:0);
-    if(J.exact){ if(r==='win') J.result='yes'; else if(r==='fail') J.result='no'; else if(r==='limit') J.result='unknown'; return J.result; }
+    if(J.exact){ if(r==='win'){ J.result='yes'; J.solution=S.solution; } else if(r==='fail') J.result='no'; else if(r==='limit') J.result='unknown'; return J.result; }
     if(r==='win'){ J.result='yes'; J.solution=S.solution; } else if(r==='limit') J.result='unknown'; else if(r==='fail'){ J.exact=S=makeSolver(st,{mode:'exact',limit:limit*2}); }
     return J.result; };
   return J; }
