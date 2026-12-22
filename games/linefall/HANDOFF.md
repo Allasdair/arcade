@@ -70,7 +70,7 @@ linefall/
 
 ## Star targets and the Daily table (from the bot sims)
 Two bots play through `step()` with real inputs. **Casual:** no hold, no lookahead, noisy weights, ~0.7 s per piece, occasional off-by-one drops (an average player). **Strong:** hold, one-piece lookahead, builds a well for Quads, ~0.3 s per piece (mastery). A **flat** variant of the strong bot (no Quad well) was used for Survive and Dig.
-- Sprint: ★2 = casual median time × ~1.15 (par), ★3 = 0.8 × par, ★4 no hold, ★5 Quads ≈ 0.6 × the strong bot's count. No-hold levels use a strong-bot time for ★4.
+- Sprint: ★2 = the `human` bot's median time × 1.1 (the casual bot's choices at about 1.4 s a piece; since v0.1.1), ★3 = 0.8 × that, ★4 no hold, ★5 Quads ≈ 0.6 × the strong bot's count. No-hold levels use 0.6 × ★2 for ★4. Dig times allow the casual bot's pieces at that same pace.
 - Survive: ★2 = casual median final stack height, ★3 = casual median score, ★4 no hold, ★5 never above half height (the flat bot manages it on every level except Long Haul, whose ★5 is a score instead).
 - Score Attack: ★2 ≈ 0.7 × casual 40th percentile, ★3 = casual 75th percentile, ★4 = 2 × that, ★5 a Clean Sweep.
 - Dig: the casual bot digs poorly (95–264 pieces), so ★2/★3 sit between it and the strong bot (5, 41 and 43 pieces).

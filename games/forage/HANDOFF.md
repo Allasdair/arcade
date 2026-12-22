@@ -106,7 +106,7 @@ at level 10). Forage shows no other players, so no avatar or Nearby code.
   over 5 + a search cost that grows as easy words run out, × 0.6–1.5; and makes an invalid try 5% of the time (1.2% in
   Basket levels). Untimed puzzles: 7 minutes, and it spots more (×1.35). On a 4×4 in 3:00 it finds about 19 words, 35 points.
 - **Campaign targets** = the bot's median × 0.42 / 0.68 / 0.92 at level 1, rising to × 0.50 / 0.76 / 1.02 at level 15
-  (the Gathering's parts × 0.9). Prize find: ★★★ within the median time × 1.3, ★★ within the 75th percentile × 1.5,
+  (the Gathering's parts × 0.9). Prize find: ★★★ within the median time × 2.5 (at least 1:00), ★★ within the 75th percentile × 2.5 (the bot spots a long word much faster than a person; × 1.3 and × 1.5 before v0.1.1),
   rounded up to 10 s. Full Basket: the kickoff's 60 / 80 / 100%. All constants are `K` at the top of `tools/grade.js`.
 - Stage A grades on grids that only pass their floors; stage B checks the targets on grids that must also hold 2.5× the
   third target (the medians and clear rates below are stage B's).
@@ -123,9 +123,9 @@ at level 10). Forage shows no other players, so no avatar or Nearby code.
 | m8 | Long Grass | 4×4 | 3:00 | Long stems 4+: 6 / 9 / 13 | — | 13 → 14 | 100 / 100 / 85% | 9.6% → 37.4% |
 | m9 | Hedgerow | 4×4 | 3:00 | Long stems 4+: 6 / 9 / 13 | — | 13 → 14 | 100 / 100 / 79% | 11% → 33.5% |
 | m10 | Seed Pod | 3×3 | untimed | Full Basket: 60 / 80 / 100% | — | 78.6 → 77.8 | 93 / 46 / 7% | 28.2% → 34.2% |
-| m11 | Four-Leaf Find | 4×4 | 3:00 | Prize find 5+: any / 0:50 / 0:30 | — | 16 s → 19 s | 100 / 93 / 77% | 6% → 9.4% |
+| m11 | Four-Leaf Find | 4×4 | 3:00 | Prize find 5+: any / 1:40 / 1:00 | — | 16 s → 19 s | 100 / 100 / 97% | 6% → 9.4% |
 | m12 | Bramble Basket | 4×4 | 3:00 | Basket: 9 / 13 / 18 | — | 18 → 19 | 90 / 86 / 65% | 9.9% → 24.8% |
-| m13 | Honey Hunt | 4×4 | 3:00 | Prize find 6+: any / 2:30 / 1:00 | — | 41 s → 32 s | 95 / 94 / 79% | 11% → 35.9% |
+| m13 | Honey Hunt | 4×4 | 3:00 | Prize find 6+: any / 2:30 / 1:50 | — | 41 s → 32 s | 95 / 94 / 91% | 11% → 35.9% |
 | m14 | Mossy Stones | 4×4 | 3:00 | Gather: 9 / 14 / 19 | Mossy tiles | 19 → 19 | 100 / 100 / 57% | 5.4% → 25.9% |
 | m15 | The Gathering | 4×4 | 3:30 | Harvest: 25 / 35 / 50 + Long stems 4+: 7 / 10 / 14 | — | 52 + 15 → 55 + 17 | 100 / 100 / 68% | 10.2% → 37% |
 | w1 | Acorn Trail | 5×5 | 3:00 | Gather: 9 / 14 / 19 | — | 21 → 21 | 100 / 100 / 89% | 9.6% → 11.8% |
@@ -135,8 +135,8 @@ at level 10). Forage shows no other players, so no avatar or Nearby code.
 | w5 | Tall Ferns | 5×5 | 3:00 | Long stems 5+: 4 / 6 / 9 | — | 9 → 9 | 100 / 97 / 65% | 14.5% → 22.3% |
 | w6 | Hare Run | 5×5 | 1:30 | Rush: 4 / 7 / 10 | — | 10 → 10 | 100 / 99 / 77% | 12% → 10.7% |
 | w7 | Creeping Ivy | 5×5 | 3:00 | Gather: 10 / 15 / 20 | Overgrowth | 21 → 21 | 100 / 100 / 78% | 11.2% → 13.8% |
-| w8 | Truffle | 5×5 | 3:00 | Prize find 6+: any / 1:20 / 0:40 | — | 29 s → 26 s | 97 / 89 / 68% | 12.5% → 10.4% |
-| w9 | Chanterelle | 5×5 | 3:00 | Prize find 7+: any / 2:30 / 1:30 | — | 69 s → 47 s | 89 / 85 / 75% | 12.3% → 38.1% |
+| w8 | Truffle | 5×5 | 3:00 | Prize find 6+: any / 2:00 / 1:20 | — | 29 s → 26 s | 97 / 94 / 89% | 12.5% → 10.4% |
+| w9 | Chanterelle | 5×5 | 3:00 | Prize find 7+: any / 2:30 / 2:00 | — | 69 s → 47 s | 89 / 85 / 81% | 12.3% → 38.1% |
 | w10 | Hazel Knot | 4×4 | untimed | Full Basket: 60 / 80 / 100% | — | 76 → 76.9 | 94 / 37 / 2% | 80% → 77.7% |
 | w11 | Berry Basket | 5×5 | 3:00 | Basket: 10 / 15 / 20 | — | 20 → 20 | 89 / 84 / 62% | 7.7% → 11.2% |
 | w12 | Woodsmoke | 5×5 | 3:00 | Harvest: 20 / 30 / 40 | — | 42 → 41 | 100 / 98 / 61% | 13.5% → 10.2% |
@@ -147,7 +147,7 @@ at level 10). Forage shows no other players, so no avatar or Nearby code.
 | x2 | Bracken Deep | 6×6 | 4:00 | Long stems 5+: 6 / 10 / 13 | — | 14 → 14 | 100 / 97 / 75% | 18% → 16.4% |
 | x3 | Wolf Moon | 6×6 | 4:00 | Harvest: 25 / 40 / 55 | — | 61 → 61 | 100 / 100 / 79% | 16.2% → 17.6% |
 | x4 | Fox Run | 5×5 | 1:30 | Rush: 4 / 7 / 9 | — | 10 → 10 | 100 / 100 / 94% | 8.5% → 11% |
-| x5 | Elder Root | 6×6 | 4:00 | Prize find 7+: any / 2:00 / 1:00 | — | 42 s → 44 s | 95 / 83 / 60% | 17.8% → 18.5% |
+| x5 | Elder Root | 6×6 | 4:00 | Prize find 7+: any / 3:20 / 1:50 | — | 42 s → 44 s | 95 / 94 / 81% | 17.8% → 18.5% |
 | x6 | Owl Flight | 6×6 | 2:00 | Rush: 6 / 10 / 13 | — | 14 → 14 | 100 / 100 / 87% | 17.4% → 16% |
 | x7 | Moss Hollow | 6×6 | 4:00 | Gather: 13 / 20 / 27 | Mossy tiles | 28 → 28 | 100 / 100 / 84% | 21.3% → 16.4% |
 | x8 | Thorn Basket | 5×5 | 3:00 | Basket: 9 / 14 / 19 | — | 20 → 20 | 90 / 83 / 73% | 11% → 13.3% |

@@ -235,7 +235,8 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-11-24',n:['First playable demo: Normal mode with 11 modifiers, three 15-level campaigns with bosses, and Endless waves.','A handheld console with three control layouts (D-pad + A/B, D-pad only, Thumbstick), Direct or Classic steering, plus keyboard.','XP levels, 22 achievements, Endless expeditions and 35 cosmetics.','Original soundtracks: Orbit and Afterburn, plus Sweep\'s Daylight and Linefall\'s Signal.']}];
+const CHANGES=[{v:'0.1.1',d:'2026-12-22',n:['Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.']},
+ {v:'0.1.0',d:'2026-11-24',n:['First playable demo: Normal mode with 11 modifiers, three 15-level campaigns with bosses, and Endless waves.','A handheld console with three control layouts (D-pad + A/B, D-pad only, Thumbstick), Direct or Classic steering, plus keyboard.','XP levels, 22 achievements, Endless expeditions and 35 cosmetics.','Original soundtracks: Orbit and Afterburn, plus Sweep\'s Daylight and Linefall\'s Signal.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };

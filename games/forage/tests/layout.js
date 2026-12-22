@@ -27,8 +27,8 @@ const sec=n=>console.log('— '+n);
     for(let k=1;k<r.length;k++){ const [a,bb]=r[k-1], [x,y]=r[k]; for(let s=1;s<=6;s++) await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pt([a+(x-a)*s/6,bb+(y-bb)*s/6])}); }
     await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}); await p.waitForTimeout(150); };
   const inView=(p,sel)=>p.evaluate(s=>{ const r=document.querySelector(s).getBoundingClientRect(); return r.top>=-1&&r.left>=-1&&r.bottom<=innerHeight+1&&r.right<=innerWidth+1&&r.width>0; },sel);
-  const SEEN=JSON.stringify({v:1,xp:900,seenVer:'0.1.0'});
-  const withLang=(lang,o)=>JSON.stringify(Object.assign({v:1,xp:900,lang,seenVer:'0.1.0'},o||{}));
+  const SEEN=JSON.stringify({v:1,xp:900,seenVer:'0.1.1'});
+  const withLang=(lang,o)=>JSON.stringify(Object.assign({v:1,xp:900,lang,seenVer:'0.1.1'},o||{}));
 
   // ---------- every screen and sheet, in English and German, at 360 and 390 px ----------
   sec('Screens and sheets (en, de × 360, 390)');
@@ -116,7 +116,7 @@ const sec=n=>console.log('— '+n);
     await p.evaluate(()=>{ S.rec.cur=3; }); const g0=await p.evaluate(()=>G.st.g.join()); await p.evaluate(()=>openPause()); await p.click('#pRestart'); await p.click('#rsGo'); await waitGame(p);
     ok(await p.evaluate(g=>G.st.g.join()!==g&&G.st.found.length===0,g0),'Restart deals a new grid'); ok(await p.evaluate(()=>S.rec.cur===0),'and counts as a loss');
     ok(!p.errs.length,'no page errors: '+p.errs.join(' | ')); await p.ctx.close(); }
-  { const p=await page({w:1280,h:800,save:JSON.stringify({v:1,seenVer:'0.1.0',lefty:false})});
+  { const p=await page({w:1280,h:800,save:JSON.stringify({v:1,seenVer:'0.1.1',lefty:false})});
     await p.evaluate(()=>{ S.setup={n:5,time:-1}; startClassic(); }); await waitGame(p);
     const right=await p.evaluate(()=>$('#basket').getBoundingClientRect().left>$('#board').getBoundingClientRect().left); await p.evaluate(()=>{ S.lefty=true; refreshShared(); layoutGame(); });
     const left=await p.evaluate(()=>$('#basket').getBoundingClientRect().left<$('#board').getBoundingClientRect().left); ok(right&&left,'left-handed puts the basket on the other side');
@@ -159,13 +159,13 @@ const sec=n=>console.log('— '+n);
 
   // ---------- accessibility ----------
   sec('Accessibility');
-  { const p=await page({w:360,h:740,save:JSON.stringify({v:1,seenVer:'0.1.0',prefs:{large:true,contrast:true,thick:true}})});
+  { const p=await page({w:360,h:740,save:JSON.stringify({v:1,seenVer:'0.1.1',prefs:{large:true,contrast:true,thick:true}})});
     await p.evaluate(()=>{ S.setup={n:4,time:-1}; startClassic(); }); await waitGame(p); const wr=await wordRects(p); await p.mouse.move(...wr.r[0]); await p.mouse.down(); await p.mouse.move(wr.r[1][0],wr.r[1][1],{steps:5});
     const r=await p.evaluate(()=>({bg:getComputedStyle($('#board .tile:not(.on) .st')).backgroundColor,lit:getComputedStyle($('#board .tile.on .st')).backgroundColor,w:+$('#trace path').getAttribute('stroke-width'),ts:LY.ts}));
     ok(r.bg==='rgb(255, 255, 255)'&&r.lit==='rgb(0, 0, 0)','high-contrast stones: white, traced black'); ok(r.w>=r.ts*.18,'thicker trace');
     await p.screenshot({path:path.join(SHOTS,'contrast.png')}); await p.mouse.up();
     await p.evaluate(()=>{ S.prefs.contrast=false; S.prefs.large=false; applyLook(); }); const small=await p.evaluate(()=>LY.ts); await p.evaluate(()=>{ S.prefs.large=true; layoutGame(); }); ok(await p.evaluate(()=>LY.ts)>=small,'large tiles are not smaller'); await p.ctx.close(); }
-  { const p=await page({w:360,h:740,save:JSON.stringify({v:1,seenVer:'0.1.0',motion:false})});
+  { const p=await page({w:360,h:740,save:JSON.stringify({v:1,seenVer:'0.1.1',motion:false})});
     await p.evaluate(()=>{ S.setup={n:4,time:-1}; startClassic(); }); await waitGame(p); const wr=await wordRects(p); await dragMouse(p,wr.r);
     ok(await p.evaluate(()=>!document.querySelector('.fly')),'Animations off: no flying words'); await p.ctx.close(); }
 

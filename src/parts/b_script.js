@@ -3,7 +3,7 @@
 // play-time stats, Arcade milestones and themes, and the overview. Each game owns its own save, XP, levels and unlocks.
 // The Arcade only ever reads a game's summary record, `arcade.summary.<id>`, which the game writes.
 // Storage keys are prefixed with the game's id so nothing collides.
-const VERSION='0.18', AKEY='arcade.v1';
+const VERSION='0.21', AKEY='arcade.v1';
 const GAME_BUILDS=/*GAME_BUILDS*/{}; // filled in by build.py: a hash of each game's page, for "Updated" badges
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -42,6 +42,7 @@ const NET_CHANGES=[
     'Backup now includes your friend code and friends']]];
 // What's new in the Arcade itself, newest first. Returning players see the entries since their last visit once.
 const CHANGES=[
+  ['0.21',['Time targets are now set for everyday players in nine games, so most give you noticeably more time. Stars and records you already have are kept']],
   ['0.18',['New game: Forage','An Acorn avatar to unlock by playing Forage']],
   ['0.17',['Online Features 0.1 (Preview): get a friend code, add friends by QR or code, and play Chess together on the same Wi-Fi']],
   ['0.16',['New game: Spellsight','A Rune avatar to unlock by playing Spellsight','Every game\'s home screen fits small phones and large text in every language: no labels running off their buttons, no words split across lines']],

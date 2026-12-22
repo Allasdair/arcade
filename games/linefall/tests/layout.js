@@ -21,19 +21,19 @@ async function screens(p,tag){ const vis=async(name,fn)=>{ await fn(); await p.w
   await noSide(p,`${tag} results`); ok(await p.evaluate(()=>sheetOn&&!!document.querySelector('#rHome')),`${tag}: game over shows results`); }
 
 (async()=>{ const b=await chromium.launch(); const t0=Date.now();
-  for(const w of [360,390]) for(const lang of ['en','de']){ const p=await page(b,{vp:{width:w,height:780},save:{lang,seenVer:'0.1.0',howto:true}}); await screens(p,`${w}px ${lang}`);
+  for(const w of [360,390]) for(const lang of ['en','de']){ const p=await page(b,{vp:{width:w,height:780},save:{lang,seenVer:'0.1.1',howto:true}}); await screens(p,`${w}px ${lang}`);
     ok(!p.errs.length,`${w}px ${lang}: no page errors ${p.errs.join(' | ')}`);
     if(lang==='de'&&w===390){ const miss=await p.evaluate(()=>[...window.__i18nMiss].filter(t=>!/^[\d\s.,:/×·—★☆+%-]+$/.test(t))); console.log(`  (German: ${miss.length} untranslated strings seen${miss.length?': '+miss.join(' | '):''})`); }
     await p.close(); }
 
   // the board and side panel fit the console screen on every board at 360 px
-  for(const board of ['small','medium','large']){ const p=await page(b,{vp:{width:360,height:740},save:{setup:{board,speed:'1',set:'classic',hold:true,next:5,ghost:true,garbage:false,fading:false},seenVer:'0.1.0'}});
+  for(const board of ['small','medium','large']){ const p=await page(b,{vp:{width:360,height:740},save:{setup:{board,speed:'1',set:'classic',hold:true,next:5,ghost:true,garbage:false,fading:false},seenVer:'0.1.1'}});
     await p.evaluate(()=>startGame('classic',{})); await p.waitForTimeout(300);
     const f=await p.evaluate(()=>({L:LY,r:document.getElementById('scr').getBoundingClientRect()}));
     ok(f.L.bx>=0&&f.L.px+f.L.pw<=f.r.width+1&&f.L.by+f.L.bh<=f.r.height+1&&f.L.cs>=10,`${board} at 360px: board (${f.L.cs}px cells) and panel fit the screen`); await p.close(); }
 
   // controls
-  { const p=await page(b,{save:{seenVer:'0.1.0'}}); await p.evaluate(()=>startGame('classic',{})); await p.waitForTimeout(2300);
+  { const p=await page(b,{save:{seenVer:'0.1.1'}}); await p.evaluate(()=>startGame('classic',{})); await p.waitForTimeout(2300);
     const st=()=>p.evaluate(()=>({x:G.st.cur&&G.st.cur.x,r:G.st.cur&&G.st.cur.r,t:G.st.cur&&G.st.cur.t,state:G.state,pieces:G.st.stats.pieces,hold:G.st.hold}));
     const a=await st(); const box=await p.locator('#scr').boundingBox(); await p.touchscreen.tap(box.x+box.width/2,box.y+box.height/2); await p.waitForTimeout(150);
     const a2=await st(); ok(a2.state==='play'&&a2.r===a.r&&a2.pieces===a.pieces,'touches on the screen are ignored during play');
@@ -69,24 +69,24 @@ async function screens(p,tag){ const vis=async(name,fn)=>{ await fn(); await p.w
     ok(!p.errs.length,'controls: no page errors '+p.errs.join(' | ')); await p.close(); }
 
   // left-handed swaps sides
-  { const p=await page(b,{save:{lefty:true,seenVer:'0.1.0'}}); await p.evaluate(()=>startGame('classic',{})); await p.waitForTimeout(200);
+  { const p=await page(b,{save:{lefty:true,seenVer:'0.1.1'}}); await p.evaluate(()=>startGame('classic',{})); await p.waitForTimeout(200);
     const [d,a]=await p.evaluate(()=>[document.querySelector('.dpad').getBoundingClientRect().x,document.querySelector('.ab').getBoundingClientRect().x]); ok(d>a,'left-handed: D-pad on the right, A/B on the left'); await p.close(); }
 
   // 60 fps on Large at 2×
-  { const p=await page(b,{save:{setup:{board:'large',speed:'2',set:'chaos',hold:true,next:5,ghost:true,garbage:true,fading:false},seenVer:'0.1.0'}}); await p.evaluate(()=>startGame('classic',{})); await p.waitForTimeout(2200);
+  { const p=await page(b,{save:{setup:{board:'large',speed:'2',set:'chaos',hold:true,next:5,ghost:true,garbage:true,fading:false},seenVer:'0.1.1'}}); await p.evaluate(()=>startGame('classic',{})); await p.waitForTimeout(2200);
     const fps=await p.evaluate(()=>new Promise(res=>{ let n=0; const t0=performance.now(); const f=()=>{ n++; if(performance.now()-t0<2000) requestAnimationFrame(f); else res(n/((performance.now()-t0)/1000)); }; requestAnimationFrame(f); }));
     const frameMs=await p.evaluate(()=>{ const t=performance.now(); for(let i=0;i<60;i++) draw(performance.now()); return (performance.now()-t)/60; });
     ok(fps>=55,`Large 2×: ${fps.toFixed(1)} fps`); ok(frameMs<8,`draw takes ${frameMs.toFixed(2)} ms per frame`); await p.close(); }
 
   // standalone: CSP, no outside requests
-  { const p=await page(b,{save:{seenVer:'0.1.0'}}); ok(await p.evaluate(()=>!!document.querySelector('meta[http-equiv="Content-Security-Policy"]')),'standalone has a CSP');
+  { const p=await page(b,{save:{seenVer:'0.1.1'}}); ok(await p.evaluate(()=>!!document.querySelector('meta[http-equiv="Content-Security-Policy"]')),'standalone has a CSP');
     await p.evaluate(()=>startGame('classic',{})); await p.waitForTimeout(800); ok(p.reqs.every(u=>u.startsWith('file:')||u.startsWith('data:')||u.startsWith('blob:')),'no outside requests: '+p.reqs.filter(u=>!u.startsWith('file:')&&!u.startsWith('data:')).join(','));
     ok(!(await p.evaluate(()=>!document.getElementById('arcadeBtn').hidden)),'"‹ Arcade" hidden when standalone'); await p.close(); }
 
   // Arcade build: contract
   fs.writeFileSync(path.join(DIST,'index.html'),'<!doctype html><title>Arcade</title>');
   { const arcade={set:{sfx:false,music:false,haptics:false,lefty:true,lang:'en',appearance:'dark',motion:true,cb:false,fullscreen:false},name:'Alasdair'};
-    const p=await page(b,{file:'linefall/index.html',arcade,save:{sfx:true,lefty:false,seenVer:'0.1.0'}});
+    const p=await page(b,{file:'linefall/index.html',arcade,save:{sfx:true,lefty:false,seenVer:'0.1.1'}});
     ok(await p.evaluate(()=>window.__ARCADE__===1&&ARCADE),'Arcade build sets window.__ARCADE__=1'); ok(await p.evaluate(()=>!!document.querySelector('link[href="../fonts.css"]')),'links ../fonts.css');
     ok(await p.evaluate(()=>!document.getElementById('arcadeBtn').hidden),'"‹ Arcade" shown on home'); ok(await p.evaluate(()=>P.lefty===true&&P.sfx===false&&document.documentElement.classList.contains('dark')),'shared settings applied from arcade.v1');
     await p.evaluate(()=>{ S.xp=60; persist(); }); await p.waitForTimeout(450);

@@ -337,4 +337,5 @@ I18N_ROWS.push(
 ["Retry", "Reintentar", "Réessayer", "Nochmal", "Tentar de novo"],
 ["Next level", "Siguiente nivel", "Niveau suivant", "Nächstes Level", "Próximo nível"],
 ["Play again", "Jugar otra vez", "Rejouer", "Nochmal spielen", "Jogar de novo"],
-["Again", "Otra vez", "Encore", "Nochmal", "De novo"]);
+["Again", "Otra vez", "Encore", "Nochmal", "De novo"],
+["Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.","Los tiempos objetivo ahora están pensados para jugadores normales, así que la mayoría te da bastante más tiempo. Conservas las estrellas y los récords que ya tienes.","Les temps à battre sont désormais pensés pour les joueurs de tous les jours : la plupart vous laissent nettement plus de temps. Vous gardez vos étoiles et vos records.","Die Zielzeiten sind jetzt auf Alltagsspieler ausgelegt, die meisten lassen dir deutlich mehr Zeit. Deine Sterne und Rekorde bleiben erhalten.","Os tempos-alvo agora são pensados para jogadores comuns, então a maioria dá bem mais tempo. Você mantém as estrelas e os recordes que já tem."]);

@@ -693,7 +693,8 @@ function botPlay(cfg,kind,maxTicks,onTick,botSeed){ const st=newGame(Object.assi
 // rock speed, rock types, wrap, drones, power-ups, any twist) with a fixed seed, so its rock order is the same on
 // every attempt. The mix follows the kickoff: 1-3 basics, 4 introduces wrap, 5 and 9 a new rock type, 7 and 14
 // twists, 8 drone-heavy (Easy 8 introduces the Shield), 12 a storm of fast Smalls, 15 a boss.
-// Par times (the third star) come from the casual bot: median clear time × ~1.15 (tests/sim.js), rounded to 5 s.
+// Par times (the third star) are for people, not the bot: the casual bot's median clear time × 1.55 (tests/sim.js), rounded to 5 s.
+// A person dodges later, aims worse and waits longer between shots: bots slowed to that pace take 1.25–1.55× the casual bot.
 const fmtTime=s=>{ s=Math.max(0,Math.floor(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 const fmtNum=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const CAMPAIGNS=[{id:'easy',name:'Easy',boss:'titan'},{id:'normal',name:'Normal',boss:'bastion'},{id:'hard',name:'Hard',boss:'leviathan'}];
@@ -704,9 +705,9 @@ const LEVEL_NAMES={
 const TWIST_NAMES={nobrake:'No brake',onelife:'One life',fog:'Fog',space:'True space',well:'Gravity well',storm:'Storm',drones:'Drone swarm',boss:'Boss',shield:'New: Shield'};
 const TYPE_NAMES={stone:'Stone',armour:'Armoured',volatile:'Volatile',ice:'Ice',magnet:'Magnetic',gold:'Gold'};
 const PUP_NAMES={spread:'Spread',rapid:'Rapid',pierce:'Pierce',shield:'Shield',shock:'Shockwave'};
-// Measured par times in seconds (casual-bot median × 1.15, 8 runs per level, 2026-11-24); see tests/sim.js.
-const PAR={e1:40,e2:65,e3:45,e4:45,e5:70,e6:65,e7:120,e8:85,e9:100,e10:90,e11:100,e12:45,e13:115,e14:115,e15:90,n1:140,n2:140,n3:140,n4:170,n5:165,n6:205,n7:270,n8:335,n9:265,n10:225,n11:235,n12:120,n13:275,n14:595,n15:240,h1:365,h2:375,h3:435,h4:480,h5:515,h6:400,h7:390,h8:655,h9:615,h10:565,h11:500,h12:270,h13:535,h14:675,h15:305};
-const NORMAL_PAR={easy:125,normal:330,hard:605}; // Normal mode at Normal density; scaled by density
+// Measured par times in seconds (casual-bot median × 1.55, 8 runs per level; medians from 2026-11-24, factor from 2026-12-22); see tests/sim.js.
+const PAR={e1:55,e2:90,e3:60,e4:60,e5:95,e6:90,e7:160,e8:115,e9:135,e10:120,e11:135,e12:60,e13:155,e14:155,e15:120,n1:190,n2:190,n3:190,n4:230,n5:220,n6:275,n7:365,n8:450,n9:355,n10:305,n11:315,n12:160,n13:370,n14:800,n15:325,h1:490,h2:505,h3:585,h4:645,h5:695,h6:540,h7:525,h8:885,h9:830,h10:760,h11:675,h12:365,h13:720,h14:910,h15:410};
+const NORMAL_PAR={easy:170,normal:445,hard:815}; // Normal mode at Normal density; scaled by density
 
 function recipe(ci,n){ const C=CAMPAIGNS[ci], D=DIFFS[C.id], id=C.id[0]+n;
   const range=[[8,20],[20,40],[40,60]][ci], count=n>=15?[6,10,8][ci]:Math.round(range[0]+(range[1]-range[0])*Math.min(1,(n-1)/13));
@@ -776,7 +777,7 @@ const MILESTONE_EVERY=5;
 // Save, XP and levels, campaign stars and unlocks, records, Endless milestones and expeditions, achievements,
 // cosmetics, backup and the Arcade contract. No DOM: storage is passed in as {get(key), set(key,value)} so Node
 // tests can run it.
-const VERSION='0.1.0', GAME_ID='drift', KEY='drift.v1', SUMKEY='arcade.summary.drift', ARCADE_KEY='arcade.v1';
+const VERSION='0.1.1', GAME_ID='drift', KEY='drift.v1', SUMKEY='arcade.summary.drift', ARCADE_KEY='arcade.v1';
 const MAXL=10, LV=[0,50,150,300,525,825,1225,1725,2375,3175]; // Sweep's first 10 steps: 50,100,150,225,300,400,500,650,800
 const levelOf=xp=>{ let l=1; while(l<MAXL&&xp>=LV[l]) l++; return l; };
 const SHARED=['appearance','motion','sfx','music','haptics','fullscreen','cb','lefty','lang'];
@@ -1215,8 +1216,8 @@ I18N_ROWS.push(
 ["Extra life!","¡Vida extra!","Vie en plus !","Extraleben!","Vida extra!"],["Close call!","¡Por los pelos!","De justesse !","Knapp!","Por um triz!"],["Field clear!","¡Campo despejado!","Terrain nettoyé !","Feld geräumt!","Campo limpo!"],
 ["Wave {0} clear","Oleada {0} superada","Vague {0} réussie","Welle {0} geschafft","Onda {0} concluída"],["Milestone: wave {0}","Hito: oleada {0}","Étape : vague {0}","Meilenstein: Welle {0}","Marco: onda {0}"],["Wave {0}","Oleada {0}","Vague {0}","Welle {0}","Onda {0}"],
 ["{0} → {1}","{0} → {1}","{0} → {1}","{0} → {1}","{0} → {1}"],
-["Spread","Abanico","Éventail","Streuung","Leque"],["Rapid","Rápido","Rafale","Schnellfeuer","Rajada"],["Pierce","Perforante","Perforant","Durchschlag","Perfurante"],["Shield","Escudo","Bouclier","Schild","Escudo"],["Shockwave","Onda","Onde de choc","Schockwelle","Onda de choque"]
-);
+["Spread","Abanico","Éventail","Streuung","Leque"],["Rapid","Rápido","Rafale","Schnellfeuer","Rajada"],["Pierce","Perforante","Perforant","Durchschlag","Perfurante"],["Shield","Escudo","Bouclier","Schild","Escudo"],["Shockwave","Onda","Onde de choc","Schockwelle","Onda de choque"],
+["Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.","Los tiempos objetivo ahora están pensados para jugadores normales, así que la mayoría te da bastante más tiempo. Conservas las estrellas y los récords que ya tienes.","Les temps à battre sont désormais pensés pour les joueurs de tous les jours : la plupart vous laissent nettement plus de temps. Vous gardez vos étoiles et vos records.","Die Zielzeiten sind jetzt auf Alltagsspieler ausgelegt, die meisten lassen dir deutlich mehr Zeit. Deine Sterne und Rekorde bleiben erhalten.","Os tempos-alvo agora são pensados para jogadores comuns, então a maioria dá bem mais tempo. Você mantém as estrelas e os recordes que já tem."]);
 
 </script>
 <script>
@@ -1233,7 +1234,8 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-11-24',n:['First playable demo: Normal mode with 11 modifiers, three 15-level campaigns with bosses, and Endless waves.','A handheld console with three control layouts (D-pad + A/B, D-pad only, Thumbstick), Direct or Classic steering, plus keyboard.','XP levels, 22 achievements, Endless expeditions and 35 cosmetics.','Original soundtracks: Orbit and Afterburn, plus Sweep\'s Daylight and Linefall\'s Signal.']}];
+const CHANGES=[{v:'0.1.1',d:'2026-12-22',n:['Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.']},
+ {v:'0.1.0',d:'2026-11-24',n:['First playable demo: Normal mode with 11 modifiers, three 15-level campaigns with bosses, and Endless waves.','A handheld console with three control layouts (D-pad + A/B, D-pad only, Thumbstick), Direct or Classic steering, plus keyboard.','XP levels, 22 achievements, Endless expeditions and 35 cosmetics.','Original soundtracks: Orbit and Afterburn, plus Sweep\'s Daylight and Linefall\'s Signal.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };

@@ -560,9 +560,10 @@ const DENS={calm:{name:'Calm',p:.14,per:20},standard:{name:'Standard',p:.17,per:
 const LV=[0,50,150,300,525,825,1225,1725,2375,3175,4075,5075,6175,7375,8675,10075,11575,13175,14875,16675], MAXL=20;
 
 // ---------- save data (this browser only) ----------
-const KEY='sweep.v1', VERSION='1.2.2';
+const KEY='sweep.v1', VERSION='1.3';
 // What's new: shown once after an update (newest first). Keep entries short and player-facing.
 const CHANGES=[
+ {v:'1.3',items:['Par times rebalanced for real players: most targets are now about twice as long, with Expert around 6:00 instead of 3:15. Pars come from the work each board needs (taps, flags and tricky spots), so the same board always has the same par.','Classic and Daily pars are worked out from the board you were dealt. The win screen always shows the par when you miss the time star.','League: the clean-clear star is now no hints and under 3:00. Weekly Speed Run: under 2:30.']},
  {v:'1.2.2',items:['In the Arcade, League tables and friend challenges show each player\'s Arcade avatar next to their name. Codes from older versions still work.']},
  {v:'1.2.1',items:['Sweep now opens instantly even when your Wi-Fi is connected but the internet is down. Updates download in the background and are used the next time you open Sweep.']},
  {v:'1.2',items:['Progress is split into tabs: Levels, Achievements, Expeditions and Stats.','Long reward text in Progress now wraps instead of running off the screen.']},
@@ -1427,7 +1428,7 @@ function ovWin(t,nb,got,xp,x2,ups,hg,used,sk){ const st=statOf(cfg.d);
   <div class="stats"><div><b>${fmt(t)}</b><span>Time</span></div><div><b>${st.best?fmt(st.best):'—'}</b><span>Best</span></div>
   <div><b>${S.streak}</b><span>Win streak</span></div><div><b>${Math.round(st.won/Math.max(1,st.played,st.won)*100)}%</b><span>Win rate</span></div></div>
   <div class="xpline">+${xp+(cfg.wk?cfg.wk.xp:0)} XP${x2?'<small>Daily 2×</small>':''}${cfg.wk?'<small>incl. weekly</small>':''}</div>
-  <div class="starline">${starStr(winStars())}<small>${winStars()&2?'':'Stars: clear · no hints or guesses · under '+clock(parFor(G,cfg.d))}</small></div>
+  <div class="starline">${starStr(winStars())}<small>${winStars()===7?'':'Stars: clear · no hints or guesses · under '+clock(parFor(G))}</small></div>
   <div class="row-b"><button class="ghost" data-a="ana">${ICON.chart}Analysis</button><button class="ghost" data-a="share">${ICON.share}Share</button></div>
   ${streakLine(sk)}${weekLine(cfg.wk)}${ups.map(lvlLine).join('')}${hg.map(hintLine).join('')}${got.map(unl).join('')}${used?'<div class="sub" style="margin:0 0 8px;font-size:12.5px">Hinted wins still give XP but don\'t set best times or speed achievements.</div>':''}${btns()}`); }
 function ovLose(){
@@ -1450,7 +1451,7 @@ $('#sheet').addEventListener('click',e=>{ const a=e.target.closest('[data-a]')?.
 const WEEKLY=[
  {id:'hex',name:'Hex Week',desc:'Win an Intermediate board with Hex rules.',go:()=>startClassic('intermediate','standard','hex'),ok:w=>w.d==='intermediate'&&w.rule==='hex'},
  {id:'hands',name:'Hands Off',desc:'Win Intermediate without placing a flag.',go:()=>startClassic('intermediate','standard'),ok:w=>w.d==='intermediate'&&!w.flags},
- {id:'speed',name:'Speed Run',desc:'Win a standard Intermediate board in under 2 minutes.',go:()=>startClassic('intermediate','standard'),ok:w=>w.d==='intermediate'&&w.plain&&w.t<120},
+ {id:'speed',name:'Speed Run',desc:'Win a standard Intermediate board in under 2:30.',go:()=>startClassic('intermediate','standard'),ok:w=>w.d==='intermediate'&&w.plain&&w.t<150},
  {id:'wrap',name:'Around the World',desc:'Win an Intermediate board with Wraparound rules.',go:()=>startClassic('intermediate','standard','wrap'),ok:w=>w.d==='intermediate'&&w.rule==='wrap'},
  {id:'knight',name:'Knight Shift',desc:'Win an Intermediate board with Knight\'s move rules.',go:()=>startClassic('intermediate','standard','knight'),ok:w=>w.d==='intermediate'&&w.rule==='knight'},
  {id:'double',name:'Double Trouble',desc:'Win an Intermediate board with Double mines.',go:()=>startClassic('intermediate','standard','double'),ok:w=>w.d==='intermediate'&&w.rule==='double'},
@@ -1480,13 +1481,13 @@ function logGame(won){
 
 // ---------- post-game analysis ----------
 const DIDX=['beginner','intermediate','expert'];
-const parFor=(g,d)=>{ const k=(CAMPS.find(C=>C.id===d)||CAMPS[1]).k, P=g.NP, M=g.mineCells, base=P-M-(g.rev0?g.rev0.reduce((a,b)=>a+b,0):0);
-  return Math.round((base*k*(1+Math.max(0,M/P-.12)*2.5)+10)/5)*5; };
+// Par for any dealt board: from its real work (3BV, flags, pair and count steps), see parTime() in engine.js. Same board, same par.
+const parFor=g=>{ if(g.__par==null) g.__par=boardPar(g,g.rev0||null); return g.__par; };
 function getAna(){ if(G.ana) return G.ana; const log=G.log||[]; try{ G.ana=analyze(G,log,G.rev0||null); }catch(e){ G.ana={bbbv:0,clicks:log.length,hes:[],guesses:[]}; }
   G.ana.t=G.elapsed(); G.ana.eff=G.ana.clicks?G.ana.bbbv/G.ana.clicks:0; return G.ana; }
 // Three stars for any win: cleared · no hints and no guesses · under par. Campaign levels use their own stars.
 function winStars(){ if(cfg.camp&&cfg.lastBits!=null) return cfg.lastBits; const a=getAna(); let b=1;
-  if(!(G.hintsUsed||0)&&!a.guesses.length) b|=2; if(G.elapsed()<=parFor(G,cfg.d)) b|=4; return b; }
+  if(!(G.hintsUsed||0)&&!a.guesses.length) b|=2; if(G.elapsed()<=parFor(G)) b|=4; return b; }
 const KIND_TXT={single:'a single number settled it',pair:'a pattern across two numbers',count:'the mine count settled it',guess:'nothing proved it yet (a guess)'};
 const boardName=()=>cfg.camp?`${CAMPS[cfg.camp.ci].name} ${cfg.camp.li+1}`:cfg.challenge?cfg.challenge.label:(DIFF[cfg.d]?DIFF[cfg.d].name:'')+(cfg.rule?' '+RULES[cfg.rule].short:'')+(cfg.shape?' '+SHAPE_NAMES[cfg.shape]:'');
 function drawAnaBoard(cv,a){
@@ -1577,11 +1578,11 @@ function chalAfter(){
 // the same board for everyone, one attempt, graded with campaign stars. The season table adds up stars.
 const APP_URL=(location.protocol==='https:'&&!/claude|anthropic|usercontent/.test(location.hostname))?location.origin+location.pathname:'https://allasdair.github.io/sweep/';
 // Stars per round: one for progress, two for skill.
-// ★ reach 75% (counts even if you then hit a mine) · ★ clear the board · ★ clean clear: no hints and under 2:30
-const LG_TARGET=150, LG_PROG=75, LG_XP={1:150,2:100,3:75};
+// ★ reach 75% (counts even if you then hit a mine) · ★ clear the board · ★ clean clear: no hints and under 3:00 (2:30 before v1.3)
+const LG_TARGET=180, LG_PROG=75, LG_XP={1:150,2:100,3:75};
 const pctOf=x=>x?(x.won?100:x.p||0):0;
 const rStars=x=>x?(pctOf(x)>=LG_PROG?1:0)+(x.won?1:0)+(x.won&&!x.h&&x.t<=LG_TARGET?1:0):0;
-const STARBITS=[0,1,3,7], LG_RULE=`★ reach ${LG_PROG}% (even if you hit a mine) · ★ clear it · ★ no hints and under 2:30`;
+const STARBITS=[0,1,3,7], LG_RULE=`★ reach ${LG_PROG}% (even if you hit a mine) · ★ clear it · ★ no hints and under 3:00`;
 const addDays=(d,n)=>{ const [y,m,dd]=d.split('-').map(Number), t=new Date(y,m-1,dd+n); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; };
 const prevDay=d=>addDays(d,-1);
 const ord=n=>LANG==='es'?n+'.º':LANG==='pt'?n+'º':LANG==='de'?n+'.':LANG==='fr'?(n===1?'1er':n+'e'):n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
@@ -1913,7 +1914,7 @@ function startLevel(ci,li,sp){
   if(pz){ const g=new Classic(sp.W,sp.H,sp.M,sp.mask); g.setMines(pz.mines);
     for(let i=0;i<g.N;i++){ if(pz.rev[i]){ g.rev[i]=1; g.revCount++; } if(pz.mk[i]){ g.flag[i]=1; g.flagCount++; } }
     g.state='play'; g.t0=Date.now(); g.pending=true; g.rev0=g.rev.slice(); G=g;
-    cfg.camp.par=Math.round(((g.NP-g.total-g.revCount)*C.k*(1+Math.max(0,sp.M/sp.P-.12)*2.5)+10)/5)*5;
+    { const full=bbbv(g), rem=bbbv(g,g.rev0); cfg.camp.par=boardPar(g,g.rev0,{pair:Math.max(1,Math.round(pz.stats.pair*rem/Math.max(1,full))),count:pz.stats.count},g.total-g.flagCount); }
   } else G=new Classic(sp.W,sp.H,sp.M,sp.mask,{accept:sp.accept});
   recorded=false; pausedAt=0; paused=false; $('#pauseOv').classList.add('hidden'); fitCam(); hideOv(); hud(); render();
 }

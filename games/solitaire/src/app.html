@@ -764,7 +764,8 @@ function startGame(run){ G=Object.assign({over:false,clockOn:false,t0:0},run); G
   saveGame(); show('game'); buildTable(); layoutTable(); clearMarks(); hideBanner();
   if(G.fresh&&P.motion) dealAnim(); else render(false);
   updateBar(); if(G.st.moves>0) startClock(); afterMove(true); }
-function resumeRun(run){ if(!run) return; startGame(JSON.parse(JSON.stringify(run))); }
+// a game saved before a par time change picks up the current par time
+function resumeRun(run){ if(!run) return; const g=JSON.parse(JSON.stringify(run)), d=g.deal, L=g.lid?levelById(g.lid):null; d.parTime=L?L.parTime:parTimeOf(d.draw,d.grade,d.par); startGame(g); }
 // where the game is kept: Classic and campaign in S.run, the Daily's scored attempt in S.daily.run, practice in S.daily.practice
 function saveGame(){ if(!G) return; commitClock(); const o={mode:G.mode,lid:G.lid,date:G.date,deal:G.deal,st:G.st,assisted:G.assisted,hints:G.hints,lost:G.lost};
   if(G.over){ if(G.mode==='daily'){ S.daily.run=null; } else if(G.mode==='practice') S.daily.practice=null; else if(S.run&&S.run.st.seed===G.st.seed&&S.run.mode===G.mode) S.run=null; }

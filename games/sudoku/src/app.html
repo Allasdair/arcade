@@ -282,7 +282,8 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-11-25',n:['First playable demo: Classic in four variants (Mini 6×6, Classic, Diagonal and Jigsaw), Easy to Expert.','Every puzzle has exactly one solution and can be solved by logic alone, graded by the techniques it needs.','Hints show the next logical step and explain it, from hidden singles to X-Wings and colouring.','Three campaigns of 15 levels, a Daily with difficulty by weekday, XP levels, achievements and cosmetics.','Original music: Inkwell and Lanterns, plus Sweep\'s Daylight.']}];
+const CHANGES=[{v:'0.1.1',d:'2026-12-22',n:['Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.']},
+ {v:'0.1.0',d:'2026-11-25',n:['First playable demo: Classic in four variants (Mini 6×6, Classic, Diagonal and Jigsaw), Easy to Expert.','Every puzzle has exactly one solution and can be solved by logic alone, graded by the techniques it needs.','Hints show the next logical step and explain it, from hidden singles to X-Wings and colouring.','Three campaigns of 15 levels, a Daily with difficulty by weekday, XP levels, achievements and cosmetics.','Original music: Inkwell and Lanterns, plus Sweep\'s Daylight.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -819,7 +820,8 @@ function startGame(run){ G=Object.assign({over:false,clockOn:false,t0:0,hint:nul
   const L=G.lid?levelById(G.lid):null; G.lockCheck=L&&L.twist==='nocheck'?false:null; if(G.lockCheck!=null) G.st.cfg.check=false;
   sel=-1; lockD=0; notesMode=false; saveGame(); show('game'); buildBoard(); layoutBoard(); hideBanner(); render(); updateBar();
   if(G.st.moves>0) startClock(); }
-function resumeRun(run){ if(!run) return; startGame(JSON.parse(JSON.stringify(run))); }
+// a game saved before a par change picks up the current par
+function resumeRun(run){ if(!run) return; const g=JSON.parse(JSON.stringify(run)), L=g.lid?levelById(g.lid):null; g.p.par=L?L.par:puzzleInfo(g.p).par; startGame(g); }
 // where the game is kept: Classic and campaign in S.run, the Daily's scored attempt in S.daily.run, practice in S.daily.practice
 function saveGame(){ if(!G) return; commitClock(); const o={mode:G.mode,lid:G.lid,date:G.date,p:G.p,st:G.st,lost:G.lost};
   if(G.over){ if(G.mode==='daily') S.daily.run=null; else if(G.mode==='practice') S.daily.practice=null; else if(S.run&&S.run.st.seed===G.st.seed&&S.run.mode===G.mode&&S.run.st.givens===G.st.givens) S.run=null; }

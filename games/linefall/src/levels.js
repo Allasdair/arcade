@@ -2,6 +2,8 @@
 // 30 levels in 3 chapters. Each level has a goal, its settings, a fixed seed (the same piece order on every
 // attempt, so par targets are fair and learnable) and 5 star targets. Star targets come from the bot sims
 // (tests/sim.js): ★1-3 reachable for the casual bot, ★4-5 for the strong one. Retune after playtesting.
+// Time stars use the 'human' bot instead: the casual bot's choices at a person's pace on a phone (about 1.4 s a piece, the casual
+// bot takes 0.9). First time star = its median × 1.1, the next × 0.8 of that, a third × 0.6.
 // Star specs: ['goal'] complete · ['time',s] finish within s seconds · ['nohold'] · ['quads',n] · ['score',n]
 // · ['stack',n] end with the stack at most n rows high · ['half'] never above half height · ['pieces',n]
 // · ['dig',n] never more than n rows above the starting height · ['sweep'] a Clean Sweep · ['moves',n]
@@ -17,38 +19,38 @@ function digRows(id,W,n,gaps,cluster){ const R=rngFrom('LFDIG1|'+id), out=[]; le
 const CHAPTERS=[{n:1,name:'Basics'},{n:2,name:'Pressure'},{n:3,name:'Mastery'}];
 const LV_RAW=[
  // ---- Chapter 1: Basics ----
- [1,'First Drop','sprint',{lines:10},{},[['goal'],['time',40],['time',32],['nohold'],['quads',2]],'Clear 10 lines. Fill a row from wall to wall and it disappears.'],
+ [1,'First Drop','sprint',{lines:10},{},[['goal'],['time',55],['time',45],['nohold'],['quads',2]],'Clear 10 lines. Fill a row from wall to wall and it disappears.'],
  [2,'Keep Afloat','survive',{s:60},{},[['goal'],['stack',8],['score',7000],['nohold'],['half']],'Last one minute. Keep the stack low and the middle open.'],
  [3,'Points on the Board','score',{s:90},{},[['goal'],['score',8000],['score',14000],['score',28000],['sweep']],'Score as much as you can in 90 seconds. Clearing several lines at once pays far more.'],
- [4,'Twenty','sprint',{lines:20},{},[['goal'],['time',65],['time',52],['nohold'],['quads',3]],'Twenty lines. Leave a gap down one side for the long piece.'],
- [5,'Dig In','dig',{rows:5,gaps:1,cl:0.3},{},[['goal'],['pieces',14],['time',30],['nohold'],['dig',2]],'Clear every grey block. Find the gaps and open them up.'],
- [6,'Tight Squeeze','sprint',{lines:15},{board:'small'},[['goal'],['time',35],['time',28],['nohold'],['quads',2]],'A narrow board. Fewer blocks fill a row, but there\'s less room to think.'],
- [7,'Fitting In','puzzle',{p:'p1'},{board:'small'},[['goal'],['moves',17],['moves',12],['norev'],['time',25]],'Use every piece and leave the board empty.'],
- [8,'No Pockets','sprint',{lines:20},{hold:false},[['goal'],['time',70],['time',55],['time',40],['quads',3]],'No hold on this one. Plan with the previews.'],
+ [4,'Twenty','sprint',{lines:20},{},[['goal'],['time',110],['time',90],['nohold'],['quads',3]],'Twenty lines. Leave a gap down one side for the long piece.'],
+ [5,'Dig In','dig',{rows:5,gaps:1,cl:0.3},{},[['goal'],['pieces',14],['time',45],['nohold'],['dig',2]],'Clear every grey block. Find the gaps and open them up.'],
+ [6,'Tight Squeeze','sprint',{lines:15},{board:'small'},[['goal'],['time',60],['time',50],['nohold'],['quads',2]],'A narrow board. Fewer blocks fill a row, but there\'s less room to think.'],
+ [7,'Fitting In','puzzle',{p:'p1'},{board:'small'},[['goal'],['moves',17],['moves',12],['norev'],['time',40]],'Use every piece and leave the board empty.'],
+ [8,'No Pockets','sprint',{lines:20},{hold:false},[['goal'],['time',110],['time',90],['time',65],['quads',3]],'No hold on this one. Plan with the previews.'],
  [9,'Holding Steady','survive',{s:120},{startLevel:3},[['goal'],['stack',10],['score',29500],['nohold'],['half']],'Two minutes, starting a little faster.'],
  [10,'Rush Hour','score',{s:120},{speed:'1.5'},[['goal'],['score',18000],['score',27500],['score',55000],['sweep']],'Chapter finale. Everything falls 1.5× faster.'],
  // ---- Chapter 2: Pressure ----
- [11,'Up Tempo','sprint',{lines:20},{speed:'1.5'},[['goal'],['time',65],['time',52],['nohold'],['quads',3]],'Twenty lines at 1.5×.'],
+ [11,'Up Tempo','sprint',{lines:20},{speed:'1.5'},[['goal'],['time',110],['time',90],['nohold'],['quads',3]],'Twenty lines at 1.5×.'],
  [12,'Rising Tide','survive',{s:90},{garbage:true},[['goal'],['stack',12],['score',16000],['nohold'],['half']],'A grey row rises from the bottom every 10 seconds. Clear the gaps to push it back.'],
  [13,'Five Alive','score',{s:120},{set:'pentomix'},[['goal'],['score',15500],['score',26000],['score',52000],['sweep']],'Five-block pieces join the mix. Give them room.'],
- [14,'Deep Dig','dig',{rows:8,gaps:1,cl:0},{},[['goal'],['pieces',70],['time',90],['nohold'],['dig',2]],'Eight rows of grey. Dig down one gap at a time.'],
- [15,'Wide Open','sprint',{lines:30},{board:'large'},[['goal'],['time',115],['time',90],['nohold'],['quads',5]],'A wide board takes more blocks per line.'],
- [16,'Small Parts','puzzle',{p:'p2'},{board:'small',set:'junior'},[['goal'],['moves',28],['moves',21],['norev'],['time',35]],'Small pieces too. Use every piece and leave the board empty.'],
+ [14,'Deep Dig','dig',{rows:8,gaps:1,cl:0},{},[['goal'],['pieces',70],['time',130],['nohold'],['dig',2]],'Eight rows of grey. Dig down one gap at a time.'],
+ [15,'Wide Open','sprint',{lines:30},{board:'large'},[['goal'],['time',190],['time',150],['nohold'],['quads',5]],'A wide board takes more blocks per line.'],
+ [16,'Small Parts','puzzle',{p:'p2'},{board:'small',set:'junior'},[['goal'],['moves',28],['moves',21],['norev'],['time',50]],'Small pieces too. Use every piece and leave the board empty.'],
  [17,'Double Time','survive',{s:90},{speed:'2'},[['goal'],['stack',7],['score',18000],['nohold'],['half']],'Ninety seconds at double speed.'],
- [18,'Tied Hands','sprint',{lines:20},{set:'pentomix',hold:false},[['goal'],['time',65],['time',52],['time',35],['quads',3]],'Pentomix with no hold.'],
+ [18,'Tied Hands','sprint',{lines:20},{set:'pentomix',hold:false},[['goal'],['time',100],['time',80],['time',60],['quads',3]],'Pentomix with no hold.'],
  [19,'Cash In','score',{s:150},{speed:'1.5',set:'junior'},[['goal'],['score',18000],['score',28500],['score',57000],['sweep']],'Small pieces make Clean Sweeps easier. Go for one.'],
  [20,'Pressure Cooker','survive',{s:120},{speed:'1.5',garbage:true},[['goal'],['stack',10],['score',39000],['nohold'],['half']],'Chapter finale. Faster, with rising rows.'],
  // ---- Chapter 3: Mastery ----
- [21,'Redline','sprint',{lines:30},{speed:'2'},[['goal'],['time',95],['time',75],['nohold'],['quads',5]],'Thirty lines at 2×.'],
+ [21,'Redline','sprint',{lines:30},{speed:'2'},[['goal'],['time',145],['time',115],['nohold'],['quads',5]],'Thirty lines at 2×.'],
  [22,'Fade Out','survive',{s:120},{fading:true},[['goal'],['stack',9],['score',24000],['nohold'],['half']],'Locked blocks fade after 5 seconds and flash back when you clear a line.'],
  [23,'Chaos Theory','score',{s:120},{set:'chaos',board:'large'},[['goal'],['score',14500],['score',22000],['score',44000],['sweep']],'Every piece set at once.'],
- [24,'Bedrock','dig',{rows:8,gaps:2,cl:0.2},{board:'large'},[['goal'],['pieces',80],['time',120],['nohold'],['dig',3]],'Eight rows of grey, two gaps each, on a wide board.'],
- [25,'Pocket Rocket','sprint',{lines:20},{board:'small',speed:'1.5'},[['goal'],['time',45],['time',36],['nohold'],['quads',2]],'Small board, 1.5× speed.'],
- [26,'Endgame','puzzle',{p:'p3'},{board:'small',set:'pentomix'},[['goal'],['moves',24],['moves',17],['norev'],['time',35]],'Five-block pieces. Use every piece and leave the board empty.'],
- [27,'Blindfold','sprint',{lines:30},{hold:false,ghost:false},[['goal'],['time',95],['time',75],['time',55],['quads',4]],'No hold and no ghost piece.'],
+ [24,'Bedrock','dig',{rows:8,gaps:2,cl:0.2},{board:'large'},[['goal'],['pieces',80],['time',170],['nohold'],['dig',3]],'Eight rows of grey, two gaps each, on a wide board.'],
+ [25,'Pocket Rocket','sprint',{lines:20},{board:'small',speed:'1.5'},[['goal'],['time',80],['time',65],['nohold'],['quads',2]],'Small board, 1.5× speed.'],
+ [26,'Endgame','puzzle',{p:'p3'},{board:'small',set:'pentomix'},[['goal'],['moves',24],['moves',17],['norev'],['time',50]],'Five-block pieces. Use every piece and leave the board empty.'],
+ [27,'Blindfold','sprint',{lines:30},{hold:false,ghost:false},[['goal'],['time',140],['time',115],['time',85],['quads',4]],'No hold and no ghost piece.'],
  [28,'Long Haul','survive',{s:180},{startLevel:4},[['goal'],['stack',12],['score',67500],['nohold'],['score',170000]],'Three minutes, starting at level 4.'],
  [29,'High Roller','score',{s:180},{speed:'2'},[['goal'],['score',44500],['score',66000],['score',132000],['sweep']],'Three minutes at 2×. Big clears, big points.'],
- [30,'Last Line','sprint',{lines:40},{board:'large',speed:'2',garbage:true},[['goal'],['time',130],['time',105],['nohold'],['quads',5]],'The final level. Forty lines on a wide board, at 2×, with rising rows.']];
+ [30,'Last Line','sprint',{lines:40},{board:'large',speed:'2',garbage:true},[['goal'],['time',195],['time',155],['nohold'],['quads',5]],'The final level. Forty lines on a wide board, at 2×, with rising rows.']];
 const LEVELS=LV_RAW.map(([id,name,type,g,set,stars,tip])=>{ const ch=Math.ceil(id/10); const cfg=Object.assign({board:'medium',speed:'1',set:'classic'},set);
   const goal={type}; if(type==='sprint') goal.lines=g.lines; if(type==='survive'||type==='score') goal.ticks=g.s*LF_HZ;
   if(type==='dig') cfg.prefill=digRows(id,BOARDS[cfg.board].w,g.rows,g.gaps,g.cl);

@@ -169,6 +169,17 @@ section('core');
   const sm=X.summary(X.defSave()); ok(['v','game','ver','level','maxLevel','xp','xpLevel','xpNext','ach','hi','last'].every(k=>k in sm)&&sm.game==='mahjong'&&sm.maxLevel===10&&sm.ach.length===37&&sm.hi.length===3,'the summary has every field');
   eq(sm.hi.map(h=>h[0]),['Boards cleared','Campaign stars','Daily streak'],'summary highlights'); }
 
+section('par times');
+{ // set for people: stored pars match the player model and stay in a human band (seconds a pair)
+  const {levelPar,dailyPar}=require('../tools/par.js'); const keys=Object.keys(X.DAILY_LISTS);
+  const Ls=QUICK?X.LEVELS.filter((L,i)=>i%6===0):X.LEVELS; ok(Ls.every(L=>levelPar(L)===L.par),'every level par matches the player model');
+  ok(keys.every(k=>X.DAILY_LISTS[k].filter((e,i)=>i%(QUICK?30:10)===0).every(e=>dailyPar(k,e)===e[3])),'stored Daily pars match the player model');
+  const perPair=X.LEVELS.map(L=>{ const n=X.layoutById(L.lid).n, st=X.levelCfg(L), left=st.gone?st.gone.filter(g=>!g).length:n; return L.par/(left/2); });
+  ok(perPair.every(s=>s>=2.7&&s<=9),`campaign pars allow 2.7 to 9 s a pair (${Math.min(...perPair).toFixed(1)} to ${Math.max(...perPair).toFixed(1)})`);
+  const L=X.layoutById('turtle'), g=X.generate(L,'hard','par-test',0), none=new Array(L.n).fill(0), par=o=>X.estimatePar(L,g.faces,none,'par-test',o);
+  eq(par({}),par({}),'the same board always gets the same par'); ok(par({fog:true})>par({}),'Fog gets more time'); ok(par({shuffles:false})>=par({}),'no shuffles gets at least as much time');
+  const b=X.dailyBoard('2026-12-22'); ok(b.par>=110,'the Daily uses its stored par'); }
+
 section('sources');
 { const app=fs.readFileSync(path.join(__dirname,'../src/app.html'),'utf8'), core=fs.readFileSync(path.join(__dirname,'../src/core.js'),'utf8');
   ok(/ARCADE_HOME='\.\.\/index\.html', ARCADE_PREFS='\.\.\/index\.html#prefs'/.test(app),'ARCADE_HOME and ARCADE_PREFS');

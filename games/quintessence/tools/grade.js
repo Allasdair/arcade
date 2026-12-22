@@ -5,7 +5,8 @@
 //    comes from the bot's choices, as it would from different players.
 //  · par (moves to spare for ★2): the strong bot's median moves left × 0.7, rounded down, at least 1
 //  · score goals: the casual bot's median goal score after the recipe's scoreMoves
-//  · timed levels: limit × SEC_PER_MOVE seconds; par in seconds left
+//  · timed levels: limit × SEC_PER_MOVE seconds; par in seconds left after a typical winning casual run (the median), not the strong
+//    bot's: nobody plays the strong bot's moves at a casual pace
 //  · the Daily: each weekday graded over sample dates the same way
 //  · Classic: bronze = the casual bot's median score, silver = its 80th percentile, per mode × board × elements
 // All thresholds are the constants just below.
@@ -32,7 +33,7 @@ function worker(){ const L=require('../tests/lib.js'); const X=L.load(['engine.j
     const str=playMany(cfg,'strong',K.STRONG,'s'), smed=median(str.map(m=>isFinite(m)?m:K.CAP));
     let par=Math.max(1,Math.floor((limit-smed)*K.PAR));
     Object.assign(out,{W,H,seed,map:cfg.map,goals:cfg.goals,limit}); if(R.relics) out.relics=R.relics;
-    if(R.twist==='timed'){ out.time=Math.ceil(limit*K.SEC_PER_MOVE/5)*5; par=Math.max(5,Math.floor((out.time-smed*K.SEC_PER_MOVE)*K.PAR/5)*5); }
+    if(R.twist==='timed'){ out.time=Math.ceil(limit*K.SEC_PER_MOVE/5)*5; par=Math.max(5,Math.floor((out.time-median(cas.filter(m=>m<=limit))*K.SEC_PER_MOVE)/5)*5); }
     out.par=par;
     return {L:out,rep:{id,name:R.name,limit,rate:+rate.toFixed(3),target:p,par,strongMedian:smed,casualMedian:median(cas),time:out.time||0,goals:cfg.goals}}; }
   function gradeDaily(wd){ const days=[]; for(let d=new Date(Date.UTC(2026,10,23));days.length<K.DAILY_DATES;d=new Date(d.getTime()+864e5)) if(d.getUTCDay()===wd) days.push(d.toISOString().slice(0,10));

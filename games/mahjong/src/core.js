@@ -1,7 +1,7 @@
 // ===================== Mahjong core =====================
 // Save, XP and levels, stars, records, hints, the campaign, the Daily, achievements, cosmetics, backup and the
 // Arcade contract. No DOM: storage is passed in, so Node tests can run it.
-const VERSION='0.1.0', GAME_ID='mahjong', KEY='mahjong.v1', SUMKEY='arcade.summary.mahjong', ARCADE_KEY='arcade.v1';
+const VERSION='0.1.1', GAME_ID='mahjong', KEY='mahjong.v1', SUMKEY='arcade.summary.mahjong', ARCADE_KEY='arcade.v1';
 const MAXL=10, LVXP=[0,50,150,300,525,825,1225,1725,2375,3175]; // Sweep's first 10 steps: 50,100,150,225,300,400,500,650,800
 const levelOf=xp=>{ let l=1; while(l<MAXL&&xp>=LVXP[l]) l++; return l; };
 const SHARED=['appearance','motion','sfx','music','haptics','fullscreen','cb','lefty','lang'];
@@ -158,7 +158,7 @@ const dayNum=date=>{ const [y,m,d]=date.split('-').map(Number); return Math.roun
 const weekdayOf=date=>(new Date(dayNum(date)*864e5).getUTCDay()+6)%7; // Monday 0 … Sunday 6
 function dailyBoard(date){ const [diff,grade]=DAILY_DAYS[weekdayOf(date)], list=DAILY_LISTS[diff+'|'+grade];
   const r=seedRng('MJD1|'+date), e=list[Math.floor(r()*list.length)], L=LAYOUTS[e[0]];
-  return {lid:L.id,diff,grade,seed:`MJD|${diff}|${grade}|${e[1]}`,trap:e[2]/100,par:parTime(L,grade),shuffles:'inf',undo:true,ta:false,fog:false}; }
+  return {lid:L.id,diff,grade,seed:`MJD|${diff}|${grade}|${e[1]}`,trap:e[2]/100,par:e[3],shuffles:'inf',undo:true,ta:false,fog:false}; }
 function dailyFor(S,date){ if(S.daily.date!==date) S.daily={date,scored:false,stars:0,time:0,assisted:false,run:null}; return S.daily; }
 function dailyResult(S,date,st,today){ const d=dailyFor(S,date); if(d.scored) return null; const cfg=dailyBoard(date), stars=winStars(st,cfg.par), n=starCount(stars);
   d.scored=true; d.run=null; d.stars=n; d.time=st.t; d.assisted=assisted(st); d.won=st.won;

@@ -65,7 +65,7 @@ drift/
 
 ## Tuning from the bot sims
 Two bots play through `step()` with real inputs (aim with lead, keep a safe distance, sidestep threats, dash when a hit is about to land; casual reacts slower, aims worse and rarely dashes).
-- **Par times** (third star): casual-bot median clear time × 1.15, 8 runs per level, stored in `PAR` in `levels.js`. Normal mode par: Easy 2:05, Normal 5:30, Hard 10:05 at Normal density (scaled by density).
+- **Par times** (third star): casual-bot median clear time × 1.55 (since v0.1.1; it was 1.15, a bot's pace), 8 runs per level, stored in `PAR` in `levels.js`. Bots slowed to a person's reactions take 1.25–1.55× the casual bot. Normal mode par: Easy 2:50, Normal 7:25, Hard 13:35 at Normal density (scaled by density).
 - **Every level is cleared by the strong bot** (`tests/run.js` checks all 45). The casual bot clears all Easy and Normal levels; it struggles on **Hard 7 (gravity well), 13 (all-sides wrap), 14 (one life + fog) and 15 (Leviathan)** at about 50% (flagged in `tests/sim.js`). That may be right for the hardest campaign, but they're the first levels to check by hand.
 - **Endless:** casual bot ~wave 10–13, strong ~wave 19–20 (kickoff target: 8–10 and 20+). The bots see the whole field (no fog, no camera), so a real casual player should land lower.
 - Changes made from the sims: Hard campaign rock speed eased slightly (0.82× → 1.02× of Hard's across the campaign), the gravity-well level has 20% fewer rocks, Leviathan's level has 8 incoming rocks instead of 12, and spawning now waits while more than 2 × "calm" + 2 rocks are in play (with all-sides wrap, rocks never leave, so the old timer let the field overfill and the casual bot failed every time).

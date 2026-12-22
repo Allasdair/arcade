@@ -15,7 +15,9 @@ const TECH=[
  {id:'sf',name:'Swordfish',lv:3,w:150},{id:'xyz',name:'XYZ-Wing',lv:3,w:150},{id:'nq',name:'Naked quad',lv:3,w:150},{id:'hq',name:'Hidden quad',lv:3,w:170},{id:'sc',name:'Simple colouring',lv:3,w:180}];
 const TECH_BY={}; TECH.forEach((t,i)=>{ TECH_BY[t.id]=t; t.k=i; });
 // Par time: Σ steps × w × a generous slack (casual pace), Mini singles a little quicker. One place to loosen it.
-const PAR={slack:1.4,mini:.6,round:30};
+// level: a person also takes notes and hunts for the next step, and that grows with the grade (the hardest technique needed). Set so
+// medians match how long people really take: Easy about 10 min, Normal 15, Hard 25, Expert 35. max: no par above this (seconds).
+const PAR={slack:1.4,mini:.6,round:30,level:[1.25,1.4,1.6,1.8],max:5400};
 const HNAME={row:'row',col:'column',box:'box',diag:'diagonal'};
 const hname=(g,h)=>h.type==='box'&&g.jig?'region':HNAME[h.type];
 
@@ -124,8 +126,8 @@ function logicSolve(g,vals0,maxLv,o){ o=o||{}; const vals=vals0.slice(), cand=o.
     applyStep(g,vals,cand,s); steps++; counts[s.t]=(counts[s.t]||0)+1; const t=TECH_BY[s.t]; if(t.lv>grade||!hardest){ grade=Math.max(grade,t.lv); } if(!hardest||t.k>TECH_BY[hardest].k) hardest=s.t; }
   return {solved:ok&&vals.every(v=>v),grade,hardest,counts,steps,vals,trace}; }
 // par time in seconds, rounded up to 30 s
-function parSeconds(variant,counts){ let s=0; for(const id in counts){ const t=TECH_BY[id]; s+=counts[id]*t.w*(variant==='mini'&&t.lv===0?PAR.mini:1); }
-  return Math.max(60,Math.ceil(s*PAR.slack/PAR.round)*PAR.round); }
+function parSeconds(variant,counts){ let s=0, lv=0; for(const id in counts){ const t=TECH_BY[id]; if(counts[id]) lv=Math.max(lv,t.lv); s+=counts[id]*t.w*(variant==='mini'&&t.lv===0?PAR.mini:1); }
+  return Math.min(PAR.max,Math.max(60,Math.ceil(s*PAR.slack*PAR.level[lv]/PAR.round)*PAR.round)); }
 
 // ---------- the exact solver (bit masks, backtracking, fewest candidates first) ----------
 // limit: stop after this many solutions (2 = the uniqueness check). rng: try digits in a shuffled order (to fill a grid).

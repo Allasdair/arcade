@@ -602,4 +602,17 @@ function decodeChallenge(text){
   const end=p+Math.ceil(((hasMask?N:0)+N*(dbl?2:1))/8), av=b[end]===0xA1?b[end+1]|0:0;
   return {mode,dbl,hasMask,mask,mines,W,H,diff,start,time,hints,src,lv,name,av};
 }
-if(typeof module!=='undefined') module.exports={deduce,genClassic,classicSolve,makeNb,Classic,Endless,K,KX,KY,nbK,classicHint,endlessHint,countNums,shapeMask,SHAPES,SHAPE_FILL,makePuzzle,makeNb,dblSolve,bbbv,analyze,classify,encodeChallenge,decodeChallenge,fdBoard,fdDay,fdDate,encodeResult,decodeResult,seedRng,boardPrint,allCodes,cleanName,lgNo,lgMonth,lgDate,lgLen,encodeSeason,decodeSeason};
+// ---------- Par times (v1.3) ----------
+// A board's work: the taps it needs (3BV), its flags, and the deductions that make you stop and think
+// (two-number pairs, the mine count). Seconds per unit of work ease a little on bigger boards: bigger
+// openings, more chording and more practised players. Calibrated for touch play so a typical board comes
+// out near 1:00 Beginner, 3:00 Intermediate, 6:00 Expert (casual-to-competent players, not speedrunners).
+const PAR_VAR={sq:1,hex:1.25,wrap:1.15,knight:1.6}, PAR_DBL=1.25; // variants take longer to read
+function parWork(b,mines,pair,count){ return 1.5*b+mines+5*(pair||0)+10*(count||0); }
+function parTime(work,mult){ const r=Math.min(1.4,Math.max(.8,1.5-.0016*work)); return Math.max(15,Math.round((10+work*r*(mult||1))/5)*5); }
+// Par for a dealt board (Classic, Daily, challenges, puzzles): its real 3BV and solver steps.
+function boardPar(g,rev0,stats,minesLeft){
+  const b=bbbv(g,rev0||null), st=stats||g.genStats, mult=(PAR_VAR[g.mode]||1)*(g.dbl?PAR_DBL:1);
+  const pair=st?st.pair:Math.round(b*.05), count=st?st.count:0;
+  return parTime(parWork(b,minesLeft==null?g.total:minesLeft,pair,count),mult); }
+if(typeof module!=='undefined') module.exports={parWork,parTime,boardPar,PAR_VAR,PAR_DBL,deduce,genClassic,classicSolve,makeNb,Classic,Endless,K,KX,KY,nbK,classicHint,endlessHint,countNums,shapeMask,SHAPES,SHAPE_FILL,makePuzzle,makeNb,dblSolve,bbbv,analyze,classify,encodeChallenge,decodeChallenge,fdBoard,fdDay,fdDate,encodeResult,decodeResult,seedRng,boardPrint,allCodes,cleanName,lgNo,lgMonth,lgDate,lgLen,encodeSeason,decodeSeason};

@@ -32,11 +32,11 @@ else { const N=+process.argv[2]||3400, cores=require('os').cpus().length, res={1
       if(kept.length<TARGET) console.log(`WARNING: draw ${d} has only ${kept.length} winnable deals; raise N`);
       out[d]=kept; for(const k of kept) sols[d+'|'+k.n]=k.sol; }
     const G=['easy','medium','hard','expert'];
-    // par time: seconds per par move, by draw mode and grade, from the bot (1.2 s per bot move, scaled by how many moves
-    // the bot's wins take compared with par). Grades the bot never wins borrow the next easier grade's figure.
-    const spm={};
-    for(const d of [1,3]){ spm[d]={}; let prev=1.4; for(const g of G){ const xs=out[d].filter(k=>k.grade===g&&k.avg>0).map(k=>k.avg/k.par);
-      const v=xs.length>=5?1.2*xs.reduce((a,b)=>a+b,0)/xs.length:prev; spm[d][g]=+v.toFixed(3); prev=v; }
+    // par time: seconds per par move, by draw mode and grade. Set for a casual, unhurried player, not the bot: about 1 s to turn
+    // a stock card and 2.5–3 s to spot and make a move, more on harder deals and in Draw 3 (more to read, more dead ends),
+    // plus about 10%. Easy Draw 1 comes out near 4:20; real players average 3:40 to 8 minutes a game.
+    const spm={1:{easy:2.0,medium:2.2,hard:2.4,expert:2.7},3:{easy:2.2,medium:2.4,hard:2.6,expert:2.9}};
+    for(const d of [1,3]){
       stats[d]={total:out[d].length,grades:G.map(g=>out[d].filter(k=>k.grade===g).length),pass1:out[d].filter(k=>k.passes===1).length,pass3:out[d].filter(k=>k.passes===3).length,
         par:{min:Math.min(...out[d].map(k=>k.par)),max:Math.max(...out[d].map(k=>k.par)),avg:+(out[d].reduce((a,k)=>a+k.par,0)/out[d].length).toFixed(1)},
         open:G.map(g=>out[d].slice(0,OPEN_PER).filter(k=>X0.gradeOf(k.open)===g).length)}; }
