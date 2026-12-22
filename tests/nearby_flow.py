@@ -6,7 +6,7 @@ a mismatched code, a full game to mate, clocks and a flag fall decided by the ho
 finish, a dropped link → Continue by code → finish by CHF1 code, records and achievements, no Nearby option outside
 the Arcade, and no request leaving this machine. Needs tests/server.py serving docs/ at /arcade/.
 """
-import asyncio, re, sys
+import asyncio, os, re, sys
 from playwright.async_api import async_playwright
 U = 'http://localhost:8771/arcade/'
 fails = []
@@ -41,7 +41,7 @@ async def setup(ctx, name, av):
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.goto(U + 'fonts.css')
     await pg.evaluate("""([n,a])=>{ localStorage.clear(); localStorage.setItem('arcade.v1',JSON.stringify({v:1,name:n,askedName:true,avatar:a,seenVer:'0.17',netIntro:true,set:{lang:'en',motion:false}}));
-      localStorage.setItem('chess.v1',JSON.stringify({v:1,seenVer:'0.2.0',howto:true,name:n})); }""", [name, av])
+      localStorage.setItem('chess.v1',JSON.stringify({v:1,seenVer:'0.3.0',howto:true,name:n})); }""", [name, av])
     await pg.goto(U); await pg.wait_for_timeout(500)
     await pg.evaluate("ArcadeNet.ready()")
     return pg, errs
@@ -254,7 +254,7 @@ async def main():
             if await pg.locator('.anet-ov.on [data-b="2"]').count(): await pg.click('.anet-ov.on [data-b="2"]')
 
         # ---- outside the Arcade: no Nearby option
-        sa = await ctxA.new_page(); await sa.goto('file:///home/claude/arcade-repo/games/chess/dist/standalone.html'); await sa.wait_for_timeout(600)
+        sa = await ctxA.new_page(); await sa.goto('file://' + os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'games/chess/dist/standalone.html')); await sa.wait_for_timeout(600)
         await sa.evaluate("openTp()"); await sa.wait_for_timeout(200)
         check(await sa.locator('#tNear').count() == 0 and await sa.evaluate("typeof ArcadeNet") == 'undefined', 'the standalone Chess build has no Nearby option')
         check(not outside, 'no request leaves this machine', ', '.join(outside[:3]))

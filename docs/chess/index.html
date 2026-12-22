@@ -219,6 +219,15 @@ button.card:active{transform:scale(.98)}
 .banner button{background:rgba(255,255,255,.92);color:#1c1c1e;border-radius:10px;padding:7px 11px;font-weight:700;font-size:13px}
 .banner button.ok2{background:rgba(255,255,255,.16);color:#fff}
 #review{display:flex;flex-direction:column;gap:6px;flex:none}
+.goalbar{background:var(--chip);color:var(--gInk);border-radius:11px;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.3;text-align:center;flex:none}
+#side.walk #mlist,#side.walk #tools,#side.walk .goalbar{display:none}
+#side.walk .banner{flex:0 1 auto;min-height:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch}
+.walkT{flex:1;min-height:0;overflow-y:auto;font-size:14px;line-height:1.4}
+.walkT b{display:block;font-size:15px;font-weight:800}
+.walkB{display:flex;gap:8px;flex:none}.walkB button{flex:1;min-height:40px}
+.why{padding:4px 14px}.why .st{padding:8px 0;font-size:14px;line-height:1.45}.why .st+.st{border-top:1px solid var(--line)}
+.why b{display:block;font-weight:800;margin-bottom:1px}
+.objective{font-size:20px;font-weight:800;line-height:1.25;margin:2px 0 6px}
 .accrow{display:flex;gap:8px}
 .accrow div{flex:1;background:var(--chip);border-radius:12px;padding:6px 8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.95;min-width:0;overflow-wrap:anywhere}
 .accrow b{display:block;font-size:18px;text-transform:none;letter-spacing:0}
@@ -271,7 +280,7 @@ button.card:active{transform:scale(.98)}
   <div class="gtop"><button class="gbtn" id="bPause" aria-label="Pause"><svg class="i" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button><div class="gtag" id="gtag"></div>
     <button class="gbtn" id="bFlip" aria-label="Flip board"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></button></div>
   <div id="main"><div id="bcol"><div class="pbar" id="pbTop"></div><div id="boardWrap"><div id="board"></div><div id="pcs"></div><svg id="arrows"></svg></div><div class="pbar" id="pbBot"></div></div>
-    <div id="side"><div class="banner" id="banner" hidden></div><div id="review" hidden></div><div id="mlist"></div>
+    <div id="side"><div class="goalbar" id="goalbar" data-raw hidden></div><div class="banner" id="banner" hidden></div><div id="review" hidden></div><div id="mlist"></div>
       <div id="tools">
         <button id="bBack" aria-label="Takeback"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg><span>Takeback</span></button>
         <button id="bHint" aria-label="Hint"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z"/></svg><span>Hint</span><i class="cnt" id="hintCnt"></i></button>
@@ -1044,10 +1053,216 @@ function pieceSymbols(set){ let h=set==='glass'?GLASS_DEFS:''; for(const c of 'w
 function pieceSvg(set,t,black,size){ return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">${set==='glass'?GLASS_DEFS:''}${pieceBody(set,t,black)}</svg>`; }
 const pcLetter=pc=>'PNBRQK'[(pc&7)-1];
 
+// ===================== Why a puzzle move is best, and what a puzzle asks for =====================
+// Pure (no DOM). Every sentence is a fact checked on the actual position with the rules engine: who attacks what, which
+// captures are legal, what the solution does next. Nothing is taken from the puzzle's theme tags, and a pattern that
+// the line doesn't use isn't mentioned. A fact is {k: kind, a: [parts], ar: [[from, to] arrows]}; the page turns kinds
+// into text (EXPLAIN_TEXT), so each language gets whole sentences.
+// Parts: {o:[piece, square]} "the rook on d8" (object), {s:[piece, square]} "The rook on d8" (subject), or a string
+// (a move in SAN, a square, a number).
+
+const EV=[0,1,3,3,5,9,100];
+const pcObj=(p,s)=>({o:[p.b[s]&7,sqName(s)]}), pcSub=(p,s)=>({s:[p.b[s]&7,sqName(s)]});
+// squares the piece on s attacks (its own side's pieces included, so this also answers "does it guard t?")
+function attacksOf(p,s){ const b=p.b, pc=b[s], t=pc&7, out=[]; if(!pc) return out;
+  if(t===PAWN){ for(const d of pc>>3?[-15,-17]:[15,17]) if(!((s+d)&0x88)) out.push(s+d); return out; }
+  if(t===KNIGHT||t===KING){ for(const d of t===KNIGHT?ND:KD) if(!((s+d)&0x88)) out.push(s+d); return out; }
+  for(const d of t===BISHOP?BD:t===ROOK?RD:KD){ let x=s+d; while(!(x&0x88)){ out.push(x); if(b[x]) break; x+=d; } }
+  return out; }
+const guards=(p,s,t)=>attacksOf(p,s).includes(t);
+const attackersOf=(p,t,c)=>{ const o=[]; for(let s=0;s<120;s++){ if(s&0x88){ s+=7; continue; } if(p.b[s]&&(p.b[s]>>3)===c&&s!==t&&guards(p,s,t)) o.push(s); } return o; };
+const capSq=(p,m)=>mFlags(m)&F_EP?mTo(m)+(p.side?16:-16):mTo(m);
+const isCap=m=>!!(mFlags(m)&F_CAP);
+// where a move's piece lands (castling: the king's square)
+const landSq=m=>mFlags(m)&F_CASTLE?(mFrom(m)&0x70)+(castleSide(m)?2:6):mTo(m);
+function withMove(p,m,fn){ makeMove(p,m); const r=fn(p); unmakeMove(p); return r; }
+// legal captures onto a square for the side to move
+const capsOn=(p,sq)=>legalMoves(p,true).filter(m=>isCap(m)&&capSq(p,m)===sq);
+const isMate=p=>inCheck(p)&&!legalMoves(p).length;
+const matesIn1=p=>legalMoves(p).filter(m=>withMove(p,m,isMate));
+// the same position with the other side to move (only asked when it isn't leaving a king to be taken)
+function passed(p,fn){ makeNull(p); const r=fn(p); unmakeNull(p); return r; }
+// Material for the side to move once every worthwhile capture is played out (in points: 1, 3, 3, 5, 9).
+function settled(p,a,b,d){ a=a==null?-999:a; b=b==null?999:b; d=d||0; const c=p.side, chk=inCheck(p);
+  const stand=material(p,c)-material(p,c^1); if(d>=10) return stand;
+  if(!chk||d>=4){ if(stand>=b) return stand; if(stand>a) a=stand; }
+  const all=chk&&d<4, ms=legalMoves(p,!all); if(all&&!ms.length) return -500;
+  ms.sort((x,y)=>(EV[p.b[mTo(y)]&7]*10-EV[p.b[mFrom(y)]&7]+mPromo(y)*50)-(EV[p.b[mTo(x)]&7]*10-EV[p.b[mFrom(x)]&7]+mPromo(x)*50));
+  let best=all?-500:a;
+  for(const m of ms){ makeMove(p,m); const s=-settled(p,-b,-a,d+1); unmakeMove(p); if(s>best) best=s; if(s>a) a=s; if(a>=b) break; }
+  return best; }
+// can the piece on s take something worth taking on t? (worth more than itself, or nothing takes back)
+function worthTaking(p,s,t){ const v=p.b[t]; if(!v||(v>>3)===p.side) return false; if((v&7)===KING) return true;
+  const m=legalMoves(p,true).find(x=>mFrom(x)===s&&isCap(x)&&mTo(x)===t); if(!m) return false;
+  return EV[v&7]>EV[p.b[s]&7]||withMove(p,m,q=>!capsOn(q,t).length); }
+const lineStep=(a,b)=>{ const df=(b&7)-(a&7), dr=(b>>4)-(a>>4); if(!df&&!dr||df&&dr&&Math.abs(df)!==Math.abs(dr)) return 0; return Math.sign(dr)*16+Math.sign(df); };
+const between=(a,b,x)=>{ const d=lineStep(a,b); if(!d) return false; for(let s=a+d;s!==b;s+=d) if(s===x) return true; return false; };
+
+// no enemy pawn in front of it, on its own file or the ones beside it
+function passedPawn(p,s){ const c=p.b[s]>>3, up=c?-16:16; for(let x=s+up;!(x&0x88);x+=up) for(let d=-1;d<=1;d++) if(!((x+d)&0x88)&&p.b[x+d]===(PAWN|(c^1)<<3)) return false; return true; }
+// what a later move does, for "After Kxh7, Ng5+ …": k is '…' + mate / win / promo / check / on
+function consequence(p,m,k){ const san=toSan(p,m);
+  if(withMove(p,m,isMate)) return {k:k+'Mate',san};
+  if(isCap(m)){ const c=capSq(p,m), v=EV[p.b[c]&7], own=EV[p.b[mFrom(m)]&7]; if(v>own||withMove(p,m,q=>!capsOn(q,mTo(m)).length)) return {k:k+'Win',san,o:pcObj(p,c)}; }
+  if(mPromo(m)&&withMove(p,m,q=>!capsOn(q,mTo(m)).length)) return {k:k+'Promo',san};
+  return {k:k+'On',san}; }
+
+// One solver move: p is the position before it, m the move, r the opponent's reply in the line and n the solver's next move.
+// facts that are true but don't explain much by themselves
+const WEAK=['takes','check','only','afterOn','evade','calm'];
+function explainMove(p,m,rUci,nUci){ const F=[], add=(k,a,ar)=>F.push({k,a:a||[],ar:ar||[]});
+  const c=p.side, them=c^1, from=mFrom(m), to=landSq(m), castle=!!(mFlags(m)&F_CASTLE), pc=p.b[from], ty=mPromo(m)||pc&7;
+  const cap=isCap(m), cs=cap?capSq(p,m):-1, capV=cap?EV[p.b[cs]&7]:0, capO=cap?pcObj(p,cs):null, capGuards=cap?attacksOf(p,cs):[];
+  const wasChk=inCheck(p), before=clonePos(p), stood=material(p,c)-material(p,them);
+  const oppMates=wasChk?[]:passed(p,q=>matesIn1(q).map(x=>toSan(q,x)));
+  makeMove(p,m);
+  const replies=legalMoves(p), ek=p.k[them], checkers=attackersOf(p,ek,c), chk=checkers.length>0;
+  const r=rUci?fromUci(p,rUci,replies):0; let n=0, afterR=null;
+  if(r){ afterR=clonePos(p); makeMove(afterR,r); n=nUci?fromUci(afterR,nUci):0; }
+  const takers=castle?[]:capsOn(p,to), taken=r&&isCap(r)&&capSq(p,r)===to;
+
+  if(chk&&!replies.length){ // ---------- checkmate ----------
+    const ch=checkers[0], own=KD.map(d=>ek+d).filter(x=>!(x&0x88)), blocked=own.filter(x=>p.b[x]&&(p.b[x]>>3)===them);
+    const home=them?7:0, fwd=[-1,0,1].map(d=>ek+(them?-16:16)+d).filter(x=>!(x&0x88));
+    const ar=checkers.map(s=>[s,ek]);
+    if(blocked.length===own.length) add('mateSmother',[],ar);
+    else if((ek>>4)===home&&fwd.every(x=>blocked.includes(x))&&checkers.some(s=>(s>>4)===home)) add('mateBack',[],ar);
+    else add('mate',[],ar);
+    if(checkers.length>1) add('double',[],ar);
+    else if(kdist(ch,ek)===1){ const g=attackersOf(p,ch,c); if(g.length) add('guarded',[pcSub(p,g[0]),sqName(ch)],[[g[0],ch]]); }
+    pinnedTaker(); if(mPromo(m)) add('promo'+mPromo(m)); unmakeMove(p); return F; }
+
+  // ---------- what it takes ----------
+  if(mPromo(m)) add('promo'+mPromo(m));
+  if(cap){ if(!takers.length) add('free',[capO]); else if(capV>EV[ty]) add('worth',[capO]); else if(capV===EV[ty]) add('trade',[capO]); else add('takes',[capO]);
+    if(n&&isCap(n)&&capGuards.includes(capSq(afterR,n))&&capSq(afterR,n)!==cs&&!(taken&&capSq(afterR,n)===to)) add('unguard',[sqName(capSq(afterR,n))]); }
+  if(wasChk&&!chk) add(before&&legalMoves(before).length===1?'forced':'evade');
+  if(ty===PAWN&&!cap&&passedPawn(p,to)) add('passed');
+  // ---------- offering a piece: what the capture allows ----------
+  const offers=takers.length>0&&EV[ty]>capV&&takers.some(x=>EV[ty]-capV>0&&(EV[p.b[mFrom(x)]&7]<EV[ty]||!withMove(p,x,q=>capsOn(q,to).length)));
+  let gave=false;
+  if(taken&&n&&EV[ty]>capV){ gave=true; const back=isCap(n)?EV[afterR.b[capSq(afterR,n)]&7]:0; // taking back enough makes it an exchange, not a sacrifice
+    if(capV+back<EV[ty]) add('sac'); }
+  // ---------- double attacks ----------
+  const mine=passedAttack();
+  function passedAttack(){ if(castle) return []; return passed(p,q=>attacksOf(q,to).filter(t=>worthTaking(q,to,t))); }
+  const safe=!offers&&!(takers.length&&takers.some(x=>EV[p.b[mFrom(x)]&7]<EV[ty]));
+  const nextTakes=n&&isCap(n)?capSq(afterR,n):-1, nextFrom=n?mFrom(n):-1, last=!rUci||!nUci;
+  // the reply may move the attacked piece away, so a target "falls" if the next move takes the piece still standing there
+  const falls=t=>nextTakes===t&&!(r&&(mTo(r)===t));
+  let lead=false;
+  const big=mine.filter(t=>EV[p.b[t]&7]>1); // the king and pieces: hitting a loose pawn as well isn't a fork worth the name
+  if(big.length>1&&safe&&(last||nextFrom===to&&big.some(falls))){ const t=big.sort((x,y)=>(falls(y)-falls(x))||EV[p.b[y]&7]-EV[p.b[x]&7]).slice(0,2).sort((x,y)=>EV[p.b[y]&7]-EV[p.b[x]&7]);
+    add('fork',[pcObj(p,t[0]),pcObj(p,t[1])],t.map(x=>[to,x])); lead=true; }
+  // skewer: the front piece has to move and the one behind it falls
+  if(!lead&&safe&&(ty===BISHOP||ty===ROOK||ty===QUEEN)) for(const t of mine){ const d=lineStep(to,t); let x=t+d; while(!(x&0x88)&&!p.b[x]) x+=d;
+    if(x&0x88||(p.b[x]>>3)!==them||nextFrom!==to||nextTakes!==x||r&&mTo(r)===x||r&&mFrom(r)!==t) continue; add('skewer',[pcObj(p,t),pcObj(p,x)],[[to,x]]); lead=true; break; }
+  // discovered attack: the move opens a line for another piece
+  for(let s=0;s<120;s++){ if(s&0x88){ s+=7; continue; } const q=p.b[s]; if(!q||(q>>3)!==c||s===to||(q&7)<BISHOP||(q&7)>QUEEN) continue; let hit=false;
+    for(const t of attacksOf(p,s)){ if(!p.b[t]||(p.b[t]>>3)!==them||!between(s,t,from)||guards(before,s,t)) continue;
+      const king=t===ek; if(!king&&!((last||nextFrom===s&&falls(t))&&passed(p,z=>worthTaking(z,s,t)))) continue;
+      add(king?'discCheck':'disc',king?[pcSub(p,s)]:[pcSub(p,s),pcObj(p,t)],[[s,t]]); lead=hit=true; break; }
+    if(hit) break; }
+  if(checkers.length>1) add('double',[],checkers.map(s=>[s,ek]));
+  // pin against the king
+  if(!castle&&(ty===BISHOP||ty===ROOK||ty===QUEEN)) for(const t of attacksOf(p,to)){ if(!p.b[t]||(p.b[t]>>3)!==them||t===ek) continue; const d=lineStep(to,t); let x=t+d; while(!(x&0x88)&&!p.b[x]) x+=d;
+    if(x!==ek||!(last||falls(t))) continue; if(guards(before,from,t)&&lineStep(from,t)===d) continue; add('pin',[pcObj(p,t)],[[to,ek]]); lead=true; break; }
+  pinnedTaker();
+  function pinnedTaker(){ if(castle) return; for(const s of attackersOf(p,to,them)){ if((p.b[s]&7)===KING||replies.some(x=>mFrom(x)===s&&mTo(x)===to)) continue;
+      const q=genMoves(p,[]).find(x=>mFrom(x)===s&&mTo(x)===to&&isCap(x)); if(!q) continue; const k0=attackersOf(p,ek,c).filter(x=>x!==to); if(k0.length) continue;
+      const pin=withMove(p,q,z=>attackersOf(z,z.k[them],c)); if(pin.length){ add('cantTake',[pcSub(p,s)],[[pin[0],ek]]); return; } } }
+  // ---------- where the reply leaves the defence ----------
+  if(r&&n){ const rs=mFrom(r), z=landSq(n), rk=(p.b[rs]&7)===KING, nChk=withMove(afterR,n,q=>inCheck(q)), wasGuard=!(mFlags(r)&F_CASTLE)&&guards(p,rs,z)&&!guards(afterR,mTo(r),z)&&z!==mTo(r);
+    if(wasGuard&&z!==to&&(chk||taken)) { add('lure',[pcObj(p,rs),sqName(z)],[[rs,z]]); lead=true; }
+    else if(taken&&rk&&nChk){ add('drag',[sqName(to)]); lead=true; }
+    const q=consequence(afterR,n,'after'); if(gave||!lead&&!cap||q.k==='afterMate') add(q.k,[toSan(p,r,replies),q.san].concat(q.o?[q.o]:[]),[]); }
+  // ---------- why it can't simply be taken ----------
+  if(!taken&&offers){ const pun=takers.map(x=>{ const san=toSan(p,x,replies); return withMove(p,x,q=>{ const mt=matesIn1(q)[0]; if(mt) return {san,c:consequence(q,mt,'if')};
+        let bs=-999,bm=0; for(const y of legalMoves(q,true)){ const s=withMove(q,y,z=>-settled(z)); if(s>bs){ bs=s; bm=y; } } if(!bm||bs<stood+1) return null; const cq=consequence(q,bm,'if'); return cq.k==='ifOn'?null:{san,c:cq}; }); });
+    if(pun.every(Boolean)) for(const x of pun.slice(0,1)) add(x.c.k,[x.san,x.c.san].concat(x.c.o?[x.c.o]:[])); }
+  // ---------- threats and forced replies ----------
+  if(oppMates.length&&!(replies.some(x=>withMove(p,x,isMate)))&&!chk) add('stops',[oppMates[0]]);
+  if(replies.length===1) add('only',[toSan(p,replies[0],replies)]);
+  if(!chk){ const mt=passed(p,q=>{ const x=matesIn1(q)[0]; return x?toSan(q,x):''; }); if(mt){ add('threatMate',[mt]); lead=true; }
+    else { const pr=passed(p,q=>{ const x=legalMoves(q,true).find(y=>mPromo(y)===QUEEN&&mFrom(y)===to&&!withMove(q,y,z=>capsOn(z,mTo(y)).length)); return x?toSan(q,x):''; }); if(pr) add('threatPromo',[pr]); }
+    if(!lead&&mine.length&&safe) add('attacks',[pcObj(p,mine[0])],[[to,mine[0]]]); }
+  else if(!lead&&replies.length>1) add('check');
+  // a quiet last move: whatever the reply, the captures that follow win material
+  if(last&&!F.some(f=>!WEAK.includes(f.k))&&replies.length){ let lo=99; for(const x of replies){ lo=Math.min(lo,withMove(p,x,q=>settled(q))-stood); if(lo<1) break; } if(lo>=1&&lo<99) add('every',[String(lo)]); }
+  unmakeMove(p); return F; }
+
+// At most three sentences a move: the strongest facts, kept in reading order.
+const FACT_RANK=['mate','mateBack','mateSmother','fork','skewer','sac','afterMate','ifMate','afterWin','ifWin','afterPromo','ifPromo','promo5','promo4','promo3','promo2','planMate','planWin','planPromo','free','worth','threatMate','stops','discCheck','disc','double','pin','cantTake','guarded','lure','drag','forced','every','only','threatPromo','passed','trade','unguard','attacks','takes','evade','check','calm','afterOn'];
+const pickFacts=F=>{ const top=F.slice().sort((x,y)=>FACT_RANK.indexOf(x.k)-FACT_RANK.indexOf(y.k)).slice(0,3); return F.filter(f=>top.includes(f)&&(f.k!=='afterOn'||top.length<2)); };
+
+// The whole line, from the solver's side. Returns {steps:[{ply, san, uci, from, to, facts}], mate, promo, gain}: gain is the material
+// won over the line in points (captures still hanging at the end are played out).
+function explainLine(start,moves){ const p=fromFEN(start), me=p.side, bal=q=>material(q,me)-material(q,me^1), b0=bal(p), steps=[];
+  let promo=false, quiet=true;
+  for(let i=0;i<moves.length;i++){ const m=fromUci(p,moves[i]); if(!m) break;
+    if(p.side===me){ if(mPromo(m)) promo=true; const san=toSan(p,m); steps.push({ply:i,san,uci:toUci(p,m),from:mFrom(m),to:landSq(m),facts:explainMove(p,m,moves[i+1],moves[i+2])}); }
+    makeMove(p,m); }
+  // a move with no point of its own yet: name the later move it is played for
+  steps.forEach((st,i)=>{ if(st.facts.some(f=>!WEAK.includes(f.k))) return; st.facts=st.facts.filter(f=>f.k!=='afterOn');
+    for(const t of steps.slice(i+1)){ const c=consequence(posAt({start,moves},t.ply),fromUci(posAt({start,moves},t.ply),t.uci),'plan'); if(c.k!=='planOn'){ st.facts.push({k:c.k,a:[c.san].concat(c.o?[c.o]:[]),ar:[]}); break; } } });
+  steps.forEach(st=>{ st.facts=pickFacts(st.facts); if(!st.facts.length) st.facts.push({k:'calm',a:[],ar:[]}); });
+  const mate=isMate(p), s=p.side===me?settled(p):-settled(p);
+  return {steps,mate,promo,gain:mate?0:Math.min(s,bal(p))-b0}; }
+
+// What a puzzle asks for: {kind:'mate'|'material'|'winning', n: the solver's moves}. It never names the pattern.
+function puzzleGoal(pz){ const e=explainLine(pz.fen,pz.sol), n=Math.ceil(pz.sol.length/2);
+  return {kind:e.mate?'mate':e.gain>0&&!e.promo?'material':'winning',n,side:fromFEN(pz.fen).side}; }
+
+// For a move whose point no single fact shows (often a quiet king or pawn move): what the engine makes of the best other
+// move. Resolves to a fact only when the engine clearly agrees with the puzzle; otherwise null, and nothing is claimed.
+const needsCompare=st=>st.facts.every(f=>WEAK.includes(f.k));
+function* compareGen(p,uci){ const m=fromUci(p,uci); if(legalMoves(p).length<2) return null;
+  const r=yield* thinkGen(p,{depth:9,time:1500,hard:2500,all:true}), root=r.root.filter(x=>x.d===r.depth).sort((x,y)=>y.s-x.s);
+  if(r.depth<5||root.length<2||root[0].m!==m||root[0].s<100||root[0].s-root[1].s<100) return null;
+  // the search stops scoring a move once it is 300 worse, so past that only "at least that much worse" is known
+  if(root[0].s-root[1].s>=300||root[0].s>=MATE_IN) return root[0].s-root[1].s>=300?{k:'cmpAll',a:[],ar:[]}:null;
+  const pts=v=>(v>0?'+':v<0?'−':'')+(Math.abs(v)/100).toFixed(1);
+  return {k:'cmp',a:[pts(root[0].s),toSan(p,root[1].m),pts(root[1].s)],ar:[]}; }
+// The sentences (English; the translations are in i18n_2_why.js). {0}, {1}, {2} are the fact's parts.
+const PIECE_OBJ=['','the pawn on {0}','the knight on {0}','the bishop on {0}','the rook on {0}','the queen on {0}','the king on {0}'];
+const PIECE_SUB=['','The pawn on {0}','The knight on {0}','The bishop on {0}','The rook on {0}','The queen on {0}','The king on {0}'];
+const EXPLAIN_TEXT={
+  mate:'Checkmate: the king is attacked, has no safe square, and nothing can stop the attack.',
+  mateBack:'Back-rank mate: the king is attacked along its own back rank, and its own pieces block the way out.',
+  mateSmother:'Smothered mate: the king\'s own pieces fill every square around it.',
+  double:'Double check: two pieces attack the king at once, so blocking or capturing one of them isn\'t enough.',
+  guarded:'{0} protects {1}, so the king can\'t capture there.',
+  promo5:'The pawn becomes a queen.', promo4:'The pawn becomes a rook.', promo3:'The pawn becomes a bishop.', promo2:'The pawn becomes a knight.',
+  free:'It takes {0}, and nothing can take back.', worth:'It takes {0}, worth more than the piece that captures it.',
+  trade:'It takes {0}: an even trade if your opponent takes back.', takes:'It takes {0}.', unguard:'The captured piece was guarding {0}.',
+  evade:'It gets your king out of check.', forced:'It gets your king out of check, and it\'s the only legal move.', passed:'The pawn is passed: no enemy pawn can stop it.',
+  sac:'It\'s a sacrifice: you give up more than you take, for what comes next.',
+  fork:'Fork: it attacks {0} and {1} at the same time.', skewer:'Skewer: it attacks {0}. Once that moves, you take {1}.',
+  discCheck:'Discovered check: the move opens a line. {0} now attacks the king.', disc:'Discovered attack: the move opens a line. {0} now attacks {1}.',
+  pin:'Pin: it holds {0} in place, because the king stands behind on the same line.', cantTake:'{0} is pinned to the king, so it can\'t capture here.',
+  lure:'It draws {0} away from guarding {1}.', drag:'It draws the king to {0}, where the next check hits.',
+  afterMate:'After {0}, {1} is checkmate.', afterWin:'After {0}, {1} wins {2}.', afterPromo:'After {0}, {1} promotes, and nothing can take the new piece.', afterOn:'After {0}, {1} follows.',
+  ifMate:'If {0}, then {1} is checkmate.', ifWin:'If {0}, then {1} wins {2}.', ifPromo:'If {0}, then {1} promotes, and nothing can take the new piece.',
+  planMate:'The point comes later: {0} is checkmate.', planWin:'The point comes later: {0} wins {1}.', planPromo:'The point comes later: {0} promotes the pawn.',
+  stops:'It also stops {0}, which would be checkmate against you.', only:'It leaves only one legal reply: {0}.',
+  threatMate:'It threatens {0}, checkmate.', threatPromo:'It threatens {0}, a new queen.', attacks:'It attacks {0}.', check:'It\'s check, so your opponent has to answer that first.',
+  every:'Whatever the reply, you win at least {0} points of material.', every1:'Whatever the reply, you win at least a pawn\'s worth of material.',
+  calm:'A quiet move: no capture and no check, but it keeps your advantage.',
+  cmp:'The engine rates it {0} for you. The next best move, {1}, gets only {2}.', cmpAll:'The engine checked every other move: each one is worse by three pawns or more.'};
+// tr: the page's TF; san: how the page shows notation
+function factText(f,tr,san){ const w=f.a.map(x=>x.o?tr(PIECE_OBJ[x.o[0]],x.o[1]):x.s?tr(PIECE_SUB[x.s[0]],x.s[1]):san(String(x)));
+  return tr(EXPLAIN_TEXT[f.k==='every'&&f.a[0]==='1'?'every1':f.k],...w); }
+const stepText=(st,tr,san)=>st.facts.map(f=>factText(f,tr,san)).join(' ');
+function lineSummary(e,tr){ if(e.mate) return tr('The line ends in checkmate.'); if(e.gain===1) return tr('In all, you win a pawn\'s worth of material.');
+  if(e.gain>1) return tr('In all, you win {0} points of material (pawn 1, knight or bishop 3, rook 5, queen 9).',e.gain); return tr('The line ends with a clearly better position for you.'); }
+const GOAL_TEXT={mate:['Checkmate in 1 move','Checkmate in {0} moves'],material:['Win material in 1 move','Win material in {0} moves'],winning:['Get a winning position in 1 move','Get a winning position in {0} moves']};
+const GOAL_HOW={mate:'Attack the king so that it can\'t escape. Any checkmate counts.',material:'Come out ahead: win a piece or pawns that your opponent can\'t save.',winning:'Find the moves that leave you clearly ahead.'};
+const goalText=(g,tr)=>tr(GOAL_TEXT[g.kind][g.n===1?0:1],g.n);
+
 // ===================== Chess core =====================
 // Save, XP and levels, hints, records, stars, puzzles, the Daily, the campaign, 2-Player games, achievements,
 // cosmetics, backup and the Arcade contract. No DOM: storage is passed in, so Node tests can run it.
-const VERSION='0.2.0', GAME_ID='chess', KEY='chess.v1', SUMKEY='arcade.summary.chess', ARCADE_KEY='arcade.v1';
+const VERSION='0.3.0', GAME_ID='chess', KEY='chess.v1', SUMKEY='arcade.summary.chess', ARCADE_KEY='arcade.v1';
 const MAXL=10, LVXP=[0,50,150,300,525,825,1225,1725,2375,3175]; // Sweep's first 10 steps: 50,100,150,225,300,400,500,650,800
 const levelOf=xp=>{ let l=1; while(l<MAXL&&xp>=LVXP[l]) l++; return l; };
 const SHARED=['appearance','motion','sfx','music','haptics','fullscreen','cb','lefty','lang'];
@@ -1746,6 +1961,73 @@ I18N_ROWS.push(
 ["Nearby: play a friend live on the same Wi-Fi, phone to phone. Two quick scans to connect, with clocks, resign and draw offers. If the link drops, reconnect or carry on by share code.", "Cerca: juega con un amigo en directo en la misma Wi-Fi, de teléfono a teléfono. Dos escaneos rápidos para conectar, con relojes, abandono y ofertas de tablas. Si se corta, reconecta o sigue por código.", "À proximité : jouez en direct avec un ami sur le même Wi-Fi, de téléphone à téléphone. Deux scans rapides pour se connecter, avec pendules, abandon et propositions de nulle. Si le lien tombe, reconnectez-vous ou continuez par code.", "In der Nähe: live gegen Freunde im gleichen WLAN, von Handy zu Handy. Zwei schnelle Scans zum Verbinden, mit Uhren, Aufgabe und Remisangeboten. Bricht die Verbindung ab, neu verbinden oder per Code weiterspielen.", "Por perto: jogue ao vivo com um amigo no mesmo Wi-Fi, de celular para celular. Dois escaneamentos rápidos para conectar, com relógios, desistência e ofertas de empate. Se a conexão cair, reconecte ou continue por código."],["Nearby wins count toward Rivals, and two new achievements: Neighbours and Circle of Friends.", "Las victorias cercanas cuentan para Rivals, y hay dos logros nuevos: Neighbours y Circle of Friends.", "Les victoires à proximité comptent pour Rivals, et deux nouveaux succès : Neighbours et Circle of Friends.", "Siege in der Nähe zählen für Rivals, dazu zwei neue Erfolge: Neighbours und Circle of Friends.", "Vitórias por perto contam para Rivals, e há duas conquistas novas: Neighbours e Circle of Friends."],["Friend", "Amigo", "Ami", "Freund", "Amigo"],["Nearby game", "Partida cercana", "Partie à proximité", "Partie in der Nähe", "Partida por perto"],["Not connected", "Sin conexión", "Non connecté", "Nicht verbunden", "Sem conexão"],["Nearby wins count toward the Rivals achievements.", "Las victorias cercanas cuentan para los logros Rivals.", "Les victoires à proximité comptent pour les succès Rivals.", "Siege in der Nähe zählen für die Rivals-Erfolge.", "Vitórias por perto contam para as conquistas Rivals."],["Add {0} as a friend", "Añadir a {0} como amigo", "Ajouter {0} en ami", "{0} als Freund hinzufügen", "Adicionar {0} como amigo"],["Added to your friends", "Añadido a tus amigos", "Ajouté à vos amis", "Zu deinen Freunden hinzugefügt", "Adicionado aos seus amigos"],["Nearby (same Wi-Fi)", "Cerca (misma Wi-Fi)", "À proximité (même Wi-Fi)", "In der Nähe (gleiches WLAN)", "Por perto (mesmo Wi-Fi)"],["Play live, phone to phone", "Juega en directo, de teléfono a teléfono", "Jouez en direct, de téléphone à téléphone", "Live spielen, von Handy zu Handy", "Jogue ao vivo, de celular para celular"],["Play live, phone to phone. Both phones need the same Wi-Fi or one phone's hotspot.", "Juega en directo, de teléfono a teléfono. Los dos necesitan la misma Wi-Fi o el punto de acceso de uno.", "Jouez en direct, de téléphone à téléphone. Les deux téléphones doivent être sur le même Wi-Fi ou le partage de connexion de l'un.", "Live spielen, von Handy zu Handy. Beide brauchen das gleiche WLAN oder den Hotspot eines Handys.", "Jogue ao vivo, de celular para celular. Os dois precisam do mesmo Wi-Fi ou do hotspot de um."],["Reconnect", "Reconectar", "Se reconnecter", "Neu verbinden", "Reconectar"],["Continue by code", "Seguir por código", "Continuer par code", "Per Code weiterspielen", "Continuar por código"],["Nearby games count like share-code games.", "Las partidas cercanas cuentan como las de código.", "Les parties à proximité comptent comme les parties par code.", "Partien in der Nähe zählen wie Code-Partien.", "Partidas por perto contam como as por código."],["Invite", "Invitar", "Inviter", "Einladen", "Convidar"],["Join", "Unirse", "Rejoindre", "Beitreten", "Entrar"],["You set up the game; they scan your code.", "Tú configuras la partida; ellos escanean tu código.", "Vous réglez la partie ; ils scannent votre code.", "Du stellst die Partie ein; sie scannen deinen Code.", "Você configura a partida; eles escaneiam seu código."],["Scan their invite.", "Escanea su invitación.", "Scannez son invitation.", "Scanne ihre Einladung.", "Escaneie o convite deles."],["Invite to a nearby game", "Invitar a una partida cercana", "Inviter à une partie à proximité", "Zu einer Partie in der Nähe einladen", "Convidar para uma partida por perto"],["Your friend sees these settings before they accept.", "Tu amigo ve estos ajustes antes de aceptar.", "Votre ami voit ces réglages avant d'accepter.", "Dein Gegenüber sieht diese Einstellungen vor dem Annehmen.", "Seu amigo vê estas opções antes de aceitar."],["{0} added you as a friend", "{0} te ha añadido como amigo", "{0} vous a ajouté en ami", "{0} hat dich als Freund hinzugefügt", "{0} adicionou você como amigo"],["This game is with someone else.", "Esta partida es con otra persona.", "Cette partie se joue avec quelqu'un d'autre.", "Diese Partie ist mit jemand anderem.", "Esta partida é com outra pessoa."],["Waiting for {0} to accept…", "Esperando a que {0} acepte…", "En attente de l'accord de {0}…", "Warte, bis {0} annimmt…", "Esperando {0} aceitar…"],["That invite didn't work", "Esa invitación no funcionó", "Cette invitation n'a pas marché", "Die Einladung hat nicht geklappt", "Esse convite não funcionou"],["Decline", "Rechazar", "Refuser", "Ablehnen", "Recusar"],["Play", "Jugar", "Jouer", "Spielen", "Jogar"],["{0} declined", "{0} ha rechazado", "{0} a refusé", "{0} hat abgelehnt", "{0} recusou"],["Waiting for {0}…", "Esperando a {0}…", "En attente de {0}…", "Warte auf {0}…", "Esperando {0}…"],["Achievement: {0}", "Logro: {0}", "Succès : {0}", "Erfolg: {0}", "Conquista: {0}"],["Player 1", "Jugador 1", "Joueur 1", "Spieler 1", "Jogador 1"],["Player 2", "Jugador 2", "Joueur 2", "Spieler 2", "Jogador 2"],["your friend", "tu amigo", "votre ami", "dein Gegenüber", "seu amigo"],["Wins", "Victorias", "Victoires", "Siege", "Vitórias"],["Win a Nearby game", "Gana una partida cercana", "Gagnez une partie à proximité", "Gewinne eine Partie in der Nähe", "Vença uma partida por perto"],["Play Nearby with 3 different friends", "Juega cerca con 3 amigos distintos", "Jouez à proximité avec 3 amis différents", "Spiele in der Nähe mit 3 verschiedenen Freunden", "Jogue por perto com 3 amigos diferentes"],["Win 5 share-code or Nearby games", "Gana 5 partidas por código o cercanas", "Gagnez 5 parties par code ou à proximité", "Gewinne 5 Code- oder Nah-Partien", "Vença 5 partidas por código ou por perto"],["Win 10 share-code or Nearby games", "Gana 10 partidas por código o cercanas", "Gagnez 10 parties par code ou à proximité", "Gewinne 10 Code- oder Nah-Partien", "Vença 10 partidas por código ou por perto"],["Win 20 share-code or Nearby games", "Gana 20 partidas por código o cercanas", "Gagnez 20 parties par code ou à proximité", "Gewinne 20 Code- oder Nah-Partien", "Vença 20 partidas por código ou por perto"],["Win 50 share-code or Nearby games", "Gana 50 partidas por código o cercanas", "Gagnez 50 parties par code ou à proximité", "Gewinne 50 Code- oder Nah-Partien", "Vença 50 partidas por código ou por perto"],["Win 100 share-code or Nearby games", "Gana 100 partidas por código o cercanas", "Gagnez 100 parties par code ou à proximité", "Gewinne 100 Code- oder Nah-Partien", "Vença 100 partidas por código ou por perto"],
 ["These two games don't match any more. Your game is unchanged.", "Estas dos partidas ya no coinciden. Tu partida no ha cambiado.", "Ces deux parties ne correspondent plus. Votre partie n'a pas changé.", "Die beiden Partien stimmen nicht mehr überein. Deine Partie ist unverändert.", "Estas duas partidas não batem mais. Sua partida não mudou."]);
 
+// The Daily's objective and "Why it works" (0.3.0). Format: see i18n_0_ui.js. Machine-assisted.
+// "the rook on {0}" is always an object in its sentence and "The rook on {0}" always a subject, so languages with cases
+// (German) can tell them apart. {0}/{1} may also be a move (Nf3) or a square (e4).
+I18N_ROWS.push(
+["the pawn on {0}","el peón de {0}","le pion en {0}","den Bauern auf {0}","o peão em {0}"],["the knight on {0}","el caballo de {0}","le cavalier en {0}","den Springer auf {0}","o cavalo em {0}"],["the bishop on {0}","el alfil de {0}","le fou en {0}","den Läufer auf {0}","o bispo em {0}"],
+["the rook on {0}","la torre de {0}","la tour en {0}","den Turm auf {0}","a torre em {0}"],["the queen on {0}","la dama de {0}","la dame en {0}","die Dame auf {0}","a dama em {0}"],["the king on {0}","el rey de {0}","le roi en {0}","den König auf {0}","o rei em {0}"],
+["The pawn on {0}","El peón de {0}","Le pion en {0}","Der Bauer auf {0}","O peão em {0}"],["The knight on {0}","El caballo de {0}","Le cavalier en {0}","Der Springer auf {0}","O cavalo em {0}"],["The bishop on {0}","El alfil de {0}","Le fou en {0}","Der Läufer auf {0}","O bispo em {0}"],
+["The rook on {0}","La torre de {0}","La tour en {0}","Der Turm auf {0}","A torre em {0}"],["The queen on {0}","La dama de {0}","La dame en {0}","Die Dame auf {0}","A dama em {0}"],["The king on {0}","El rey de {0}","Le roi en {0}","Der König auf {0}","O rei em {0}"],
+// ---- facts ----
+["Checkmate: the king is attacked, has no safe square, and nothing can stop the attack.","Jaque mate: el rey está atacado, no tiene casilla segura y nada puede detener el ataque.","Échec et mat : le roi est attaqué, n'a aucune case sûre et rien ne peut arrêter l'attaque.","Schachmatt: Der König ist angegriffen, hat kein sicheres Feld, und nichts kann den Angriff abwehren.","Xeque-mate: o rei está atacado, não tem casa segura e nada pode deter o ataque."],
+["Back-rank mate: the king is attacked along its own back rank, and its own pieces block the way out.","Mate del pasillo: el rey está atacado en su primera fila y sus propias piezas le cierran la salida.","Mat du couloir : le roi est attaqué sur sa première rangée et ses propres pièces lui barrent la sortie.","Grundreihenmatt: Der König ist auf seiner Grundreihe angegriffen, und die eigenen Figuren versperren den Ausweg.","Mate do corredor: o rei é atacado na própria primeira fileira e as suas peças fecham a saída."],
+["Smothered mate: the king's own pieces fill every square around it.","Mate de la coz: las propias piezas del rey ocupan todas las casillas a su alrededor.","Mat à l'étouffée : les propres pièces du roi occupent toutes les cases autour de lui.","Ersticktes Matt: Die eigenen Figuren besetzen alle Felder um den König.","Mate sufocado: as próprias peças do rei ocupam todas as casas à sua volta."],
+["Double check: two pieces attack the king at once, so blocking or capturing one of them isn't enough.","Jaque doble: dos piezas atacan al rey a la vez, así que no basta con tapar o capturar una.","Double échec : deux pièces attaquent le roi à la fois ; bloquer ou prendre l'une d'elles ne suffit pas.","Doppelschach: Zwei Figuren greifen den König zugleich an. Eine zu blocken oder zu schlagen reicht nicht.","Xeque duplo: duas peças atacam o rei ao mesmo tempo, então bloquear ou capturar uma não basta."],
+["{0} protects {1}, so the king can't capture there.","{0} protege {1}, así que el rey no puede capturar ahí.","{0} protège {1}, donc le roi ne peut pas y prendre.","{0} deckt {1}, daher kann der König dort nicht schlagen.","{0} protege {1}, então o rei não pode capturar ali."],
+["The pawn becomes a queen.","El peón se convierte en dama.","Le pion devient une dame.","Der Bauer wird zur Dame.","O peão vira dama."],["The pawn becomes a rook.","El peón se convierte en torre.","Le pion devient une tour.","Der Bauer wird zum Turm.","O peão vira torre."],
+["The pawn becomes a bishop.","El peón se convierte en alfil.","Le pion devient un fou.","Der Bauer wird zum Läufer.","O peão vira bispo."],["The pawn becomes a knight.","El peón se convierte en caballo.","Le pion devient un cavalier.","Der Bauer wird zum Springer.","O peão vira cavalo."],
+["It takes {0}, and nothing can take back.","Captura {0} y nada puede recapturar.","Il prend {0}, et rien ne peut reprendre.","Der Zug schlägt {0}, und nichts kann zurückschlagen.","Captura {0}, e nada pode recapturar."],
+["It takes {0}, worth more than the piece that captures it.","Captura {0}, que vale más que la pieza que captura.","Il prend {0}, qui vaut plus que la pièce qui capture.","Der Zug schlägt {0} mit einer Figur, die weniger wert ist.","Captura {0}, que vale mais do que a peça que captura."],
+["It takes {0}: an even trade if your opponent takes back.","Captura {0}: un cambio igualado si tu rival recaptura.","Il prend {0} : un échange égal si l'adversaire reprend.","Der Zug schlägt {0}: ein gleichwertiger Tausch, falls zurückgeschlagen wird.","Captura {0}: uma troca igual se o adversário recapturar."],
+["It takes {0}.","Captura {0}.","Il prend {0}.","Der Zug schlägt {0}.","Captura {0}."],["The captured piece was guarding {0}.","La pieza capturada defendía {0}.","La pièce prise défendait {0}.","Die geschlagene Figur deckte {0}.","A peça capturada defendia {0}."],
+["It gets your king out of check.","Saca a tu rey del jaque.","Il sort votre roi de l'échec.","Der Zug bringt deinen König aus dem Schach.","Tira o seu rei do xeque."],
+["It gets your king out of check, and it's the only legal move.","Saca a tu rey del jaque y es la única jugada legal.","Il sort votre roi de l'échec, et c'est le seul coup légal.","Der Zug bringt deinen König aus dem Schach und ist der einzige legale Zug.","Tira o seu rei do xeque e é o único lance legal."],
+["The pawn is passed: no enemy pawn can stop it.","Es un peón pasado: ningún peón rival puede detenerlo.","C'est un pion passé : aucun pion adverse ne peut l'arrêter.","Es ist ein Freibauer: Kein gegnerischer Bauer kann ihn aufhalten.","É um peão passado: nenhum peão adversário pode detê-lo."],
+["It's a sacrifice: you give up more than you take, for what comes next.","Es un sacrificio: entregas más de lo que capturas, por lo que viene después.","C'est un sacrifice : vous donnez plus que vous ne prenez, pour ce qui suit.","Ein Opfer: Du gibst mehr, als du nimmst, für das, was danach kommt.","É um sacrifício: você entrega mais do que captura, pelo que vem depois."],
+["Fork: it attacks {0} and {1} at the same time.","Ataque doble: ataca {0} y {1} a la vez.","Fourchette : il attaque {0} et {1} en même temps.","Gabel: Der Zug greift {0} und {1} gleichzeitig an.","Garfo: ataca {0} e {1} ao mesmo tempo."],
+["Skewer: it attacks {0}. Once that moves, you take {1}.","Enfilada: ataca {0}. Cuando se aparta, capturas {1}.","Enfilade : il attaque {0}. Dès que cette pièce bouge, vous prenez {1}.","Spieß: Der Zug greift {0} an. Weicht die Figur aus, schlägst du {1}.","Espeto: ataca {0}. Quando essa peça sai, você captura {1}."],
+["Discovered check: the move opens a line. {0} now attacks the king.","Jaque a la descubierta: la jugada abre una línea. {0} ahora ataca al rey.","Échec à la découverte : le coup ouvre une ligne. {0} attaque maintenant le roi.","Abzugsschach: Der Zug öffnet eine Linie. {0} greift jetzt den König an.","Xeque descoberto: o lance abre uma linha. {0} agora ataca o rei."],
+["Discovered attack: the move opens a line. {0} now attacks {1}.","Ataque a la descubierta: la jugada abre una línea. {0} ahora ataca {1}.","Attaque à la découverte : le coup ouvre une ligne. {0} attaque maintenant {1}.","Abzugsangriff: Der Zug öffnet eine Linie. {0} greift jetzt {1} an.","Ataque descoberto: o lance abre uma linha. {0} agora ataca {1}."],
+["Pin: it holds {0} in place, because the king stands behind on the same line.","Clavada: inmoviliza {0}, porque el rey está detrás en la misma línea.","Clouage : il immobilise {0}, car le roi se trouve derrière sur la même ligne.","Fesselung: Der Zug hält {0} fest, weil der König auf derselben Linie dahintersteht.","Cravada: imobiliza {0}, porque o rei está atrás na mesma linha."],
+["{0} is pinned to the king, so it can't capture here.","{0} no puede capturar aquí: hay una clavada contra el rey.","{0} ne peut pas prendre ici, à cause d'un clouage sur le roi.","{0} ist an den König gefesselt und kann hier nicht schlagen.","{0} não pode capturar aqui: há uma cravada contra o rei."],
+["It draws {0} away from guarding {1}.","Aparta {0} de la defensa de {1}.","Il détourne {0} de la défense de {1}.","Der Zug lenkt {0} von der Deckung von {1} ab.","Desvia {0} da defesa de {1}."],
+["It draws the king to {0}, where the next check hits.","Atrae al rey a {0}, donde llega el siguiente jaque.","Il attire le roi en {0}, où tombe l'échec suivant.","Der Zug lockt den König nach {0}, wo das nächste Schach folgt.","Atrai o rei para {0}, onde vem o próximo xeque."],
+["After {0}, {1} is checkmate.","Tras {0}, {1} es jaque mate.","Après {0}, {1} fait échec et mat.","Nach {0} ist {1} schachmatt.","Depois de {0}, {1} é xeque-mate."],["After {0}, {1} wins {2}.","Tras {0}, {1} gana {2}.","Après {0}, {1} gagne {2}.","Nach {0} gewinnt {1} {2}.","Depois de {0}, {1} ganha {2}."],
+["After {0}, {1} promotes, and nothing can take the new piece.","Tras {0}, {1} corona y nada puede capturar la nueva pieza.","Après {0}, {1} promeut le pion, et rien ne peut prendre la nouvelle pièce.","Nach {0} wandelt {1} um, und nichts kann die neue Figur schlagen.","Depois de {0}, {1} promove, e nada pode capturar a nova peça."],["After {0}, {1} follows.","Tras {0}, sigue {1}.","Après {0}, {1} suit.","Nach {0} folgt {1}.","Depois de {0}, vem {1}."],
+["If {0}, then {1} is checkmate.","Si {0}, entonces {1} es jaque mate.","Si {0}, alors {1} fait échec et mat.","Auf {0} ist {1} schachmatt.","Se {0}, então {1} é xeque-mate."],["If {0}, then {1} wins {2}.","Si {0}, entonces {1} gana {2}.","Si {0}, alors {1} gagne {2}.","Auf {0} gewinnt {1} {2}.","Se {0}, então {1} ganha {2}."],
+["If {0}, then {1} promotes, and nothing can take the new piece.","Si {0}, entonces {1} corona y nada puede capturar la nueva pieza.","Si {0}, alors {1} promeut le pion, et rien ne peut prendre la nouvelle pièce.","Auf {0} wandelt {1} um, und nichts kann die neue Figur schlagen.","Se {0}, então {1} promove, e nada pode capturar a nova peça."],
+["The point comes later: {0} is checkmate.","La idea llega después: {0} es jaque mate.","L'idée vient plus tard : {0} fait échec et mat.","Der Sinn zeigt sich später: {0} ist schachmatt.","A ideia vem depois: {0} é xeque-mate."],["The point comes later: {0} wins {1}.","La idea llega después: {0} gana {1}.","L'idée vient plus tard : {0} gagne {1}.","Der Sinn zeigt sich später: {0} gewinnt {1}.","A ideia vem depois: {0} ganha {1}."],["The point comes later: {0} promotes the pawn.","La idea llega después: {0} corona el peón.","L'idée vient plus tard : {0} promeut le pion.","Der Sinn zeigt sich später: {0} wandelt den Bauern um.","A ideia vem depois: {0} promove o peão."],
+["It also stops {0}, which would be checkmate against you.","Además evita {0}, que sería jaque mate contra ti.","Il empêche aussi {0}, qui vous ferait échec et mat.","Der Zug verhindert auch {0}, womit du schachmatt wärst.","Também evita {0}, que seria xeque-mate contra você."],["It leaves only one legal reply: {0}.","Solo deja una respuesta legal: {0}.","Il ne laisse qu'une réponse légale : {0}.","Es bleibt nur eine legale Antwort: {0}.","Só deixa uma resposta legal: {0}."],
+["It threatens {0}, checkmate.","Amenaza {0}, jaque mate.","Il menace {0}, échec et mat.","Der Zug droht {0}, schachmatt.","Ameaça {0}, xeque-mate."],["It threatens {0}, a new queen.","Amenaza {0}, una nueva dama.","Il menace {0}, une nouvelle dame.","Der Zug droht {0}, eine neue Dame.","Ameaça {0}, uma nova dama."],["It attacks {0}.","Ataca {0}.","Il attaque {0}.","Der Zug greift {0} an.","Ataca {0}."],
+["It's check, so your opponent has to answer that first.","Es jaque, así que tu rival tiene que responder a eso primero.","C'est échec : l'adversaire doit d'abord y répondre.","Es ist Schach, darauf muss dein Gegner zuerst antworten.","É xeque, então o adversário precisa responder a isso primeiro."],
+["Whatever the reply, you win at least {0} points of material.","Sea cual sea la respuesta, ganas al menos {0} puntos de material.","Quelle que soit la réponse, vous gagnez au moins {0} points de matériel.","Egal, was folgt: Du gewinnst mindestens {0} Punkte Material.","Seja qual for a resposta, você ganha pelo menos {0} pontos de material."],["Whatever the reply, you win at least a pawn's worth of material.","Sea cual sea la respuesta, ganas al menos el valor de un peón.","Quelle que soit la réponse, vous gagnez au moins la valeur d'un pion.","Egal, was folgt: Du gewinnst mindestens den Wert eines Bauern.","Seja qual for a resposta, você ganha pelo menos o valor de um peão."],
+["A quiet move: no capture and no check, but it keeps your advantage.","Una jugada tranquila: sin captura ni jaque, pero mantiene tu ventaja.","Un coup tranquille : ni prise ni échec, mais il garde votre avantage.","Ein stiller Zug: kein Schlagen, kein Schach, aber er hält deinen Vorteil.","Um lance calmo: sem captura nem xeque, mas mantém a sua vantagem."],
+["The engine rates it {0} for you. The next best move, {1}, gets only {2}.","El motor lo valora en {0} para ti. La siguiente mejor jugada, {1}, solo llega a {2}.","Le moteur l'évalue à {0} pour vous. Le meilleur coup suivant, {1}, n'obtient que {2}.","Die Engine bewertet den Zug mit {0} für dich. Der nächstbeste Zug, {1}, kommt nur auf {2}.","O motor avalia em {0} para você. O segundo melhor lance, {1}, só chega a {2}."],
+["The engine checked every other move: each one is worse by three pawns or more.","El motor revisó todas las demás jugadas: cada una es peor por tres peones o más.","Le moteur a vérifié tous les autres coups : chacun est moins bon d'au moins trois pions.","Die Engine hat alle anderen Züge geprüft: Jeder ist um mindestens drei Bauern schlechter.","O motor verificou todos os outros lances: cada um é pior por três peões ou mais."],
+// ---- the summary, the walk through the line ----
+["The line ends in checkmate.","La línea acaba en jaque mate.","La suite se termine par un échec et mat.","Die Variante endet mit Schachmatt.","A linha termina em xeque-mate."],["In all, you win a pawn's worth of material.","En total, ganas el valor de un peón.","Au total, vous gagnez la valeur d'un pion.","Insgesamt gewinnst du den Wert eines Bauern.","No total, você ganha o valor de um peão."],
+["In all, you win {0} points of material (pawn 1, knight or bishop 3, rook 5, queen 9).","En total, ganas {0} puntos de material (peón 1, caballo o alfil 3, torre 5, dama 9).","Au total, vous gagnez {0} points de matériel (pion 1, cavalier ou fou 3, tour 5, dame 9).","Insgesamt gewinnst du {0} Punkte Material (Bauer 1, Springer oder Läufer 3, Turm 5, Dame 9).","No total, você ganha {0} pontos de material (peão 1, cavalo ou bispo 3, torre 5, dama 9)."],
+["The line ends with a clearly better position for you.","La línea acaba en una posición claramente mejor para ti.","La suite se termine par une position nettement meilleure pour vous.","Die Variante endet mit einer klar besseren Stellung für dich.","A linha termina com uma posição claramente melhor para você."],
+["Why it works","Por qué funciona","Pourquoi ça marche","Warum das klappt","Por que funciona"],["See it on the board","Verlo en el tablero","Voir sur l'échiquier","Auf dem Brett ansehen","Ver no tabuleiro"],["Next","Siguiente","Suivant","Weiter","Próximo"],
+// ---- the Daily's objective ----
+["Today's objective","Objetivo de hoy","Objectif du jour","Das heutige Ziel","Objetivo de hoje"],["Objective: {0}","Objetivo: {0}","Objectif : {0}","Ziel: {0}","Objetivo: {0}"],
+["Checkmate in 1 move","Jaque mate en 1 jugada","Échec et mat en 1 coup","Schachmatt in 1 Zug","Xeque-mate em 1 lance"],["Checkmate in {0} moves","Jaque mate en {0} jugadas","Échec et mat en {0} coups","Schachmatt in {0} Zügen","Xeque-mate em {0} lances"],
+["Win material in 1 move","Gana material en 1 jugada","Gagnez du matériel en 1 coup","Material gewinnen in 1 Zug","Ganhe material em 1 lance"],["Win material in {0} moves","Gana material en {0} jugadas","Gagnez du matériel en {0} coups","Material gewinnen in {0} Zügen","Ganhe material em {0} lances"],
+["Get a winning position in 1 move","Consigue una posición ganadora en 1 jugada","Obtenez une position gagnante en 1 coup","Gewinnstellung erreichen in 1 Zug","Consiga uma posição vencedora em 1 lance"],["Get a winning position in {0} moves","Consigue una posición ganadora en {0} jugadas","Obtenez une position gagnante en {0} coups","Gewinnstellung erreichen in {0} Zügen","Consiga uma posição vencedora em {0} lances"],
+["Attack the king so that it can't escape. Any checkmate counts.","Ataca al rey de forma que no pueda escapar. Cualquier jaque mate vale.","Attaquez le roi sans qu'il puisse s'échapper. Tout échec et mat compte.","Greif den König so an, dass er nicht entkommt. Jedes Matt zählt.","Ataque o rei de modo que ele não escape. Qualquer xeque-mate vale."],
+["Come out ahead: win a piece or pawns that your opponent can't save.","Sal ganando: consigue una pieza o peones que tu rival no pueda salvar.","Prenez l'avantage : gagnez une pièce ou des pions que l'adversaire ne peut pas sauver.","Hol dir einen Vorteil: Gewinne eine Figur oder Bauern, die dein Gegner nicht retten kann.","Saia na frente: ganhe uma peça ou peões que o adversário não consiga salvar."],
+["Find the moves that leave you clearly ahead.","Encuentra las jugadas que te dejan con clara ventaja.","Trouvez les coups qui vous donnent un net avantage.","Finde die Züge, mit denen du klar im Vorteil bist.","Encontre os lances que deixam você claramente na frente."],
+["You play White and move first.","Juegas con blancas y mueves primero.","Vous jouez les Blancs et commencez.","Du spielst Weiß und bist zuerst am Zug.","Você joga de brancas e começa."],["You play Black and move first.","Juegas con negras y mueves primero.","Vous jouez les Noirs et commencez.","Du spielst Schwarz und bist zuerst am Zug.","Você joga de pretas e começa."],
+["The computer plays the replies. A wrong move is taken back and you can try again.","El ordenador responde. Una jugada errónea se deshace y puedes volver a intentarlo.","L'ordinateur joue les réponses. Un mauvais coup est annulé et vous pouvez réessayer.","Der Computer spielt die Antworten. Ein falscher Zug wird zurückgenommen, und du kannst es noch mal versuchen.","O computador joga as respostas. Um lance errado é desfeito e você pode tentar de novo."],
+["Solve it","Resuélvelo","Résolvez-le","Löse die Aufgabe","Resolva"],["On the first try, with no wrong moves","Al primer intento, sin jugadas erróneas","Du premier coup, sans erreur","Im ersten Versuch, ohne falsche Züge","De primeira, sem lances errados"],["With no hints","Sin pistas","Sans indice","Ohne Tipps","Sem dicas"],
+// ---- how to play, what's new ----
+["After a puzzle, \"Why it works\" explains each of your moves, and you can step through them on the board.","Después de un problema, «Por qué funciona» explica cada una de tus jugadas, y puedes repasarlas en el tablero.","Après un problème, « Pourquoi ça marche » explique chacun de vos coups, et vous pouvez les revoir sur l'échiquier.","Nach einer Aufgabe erklärt „Warum das klappt“ jeden deiner Züge, und du kannst sie auf dem Brett durchgehen.","Depois de um problema, \"Por que funciona\" explica cada um dos seus lances, e você pode revê-los no tabuleiro."],
+["Play shows today's objective first, and it stays above the move list while you solve.","Al pulsar Jugar ves primero el objetivo de hoy, y sigue visible sobre la lista de jugadas mientras resuelves.","Jouer affiche d'abord l'objectif du jour, qui reste visible au-dessus de la liste des coups.","Spielen zeigt zuerst das heutige Ziel. Es bleibt beim Lösen über der Zugliste sichtbar.","Jogar mostra primeiro o objetivo de hoje, que fica acima da lista de lances enquanto você resolve."],
+["The Daily tells you its objective when you press Play, such as checkmate in 2 moves, and keeps it on screen while you solve.","El diario te dice su objetivo al pulsar Jugar, como jaque mate en 2 jugadas, y lo mantiene en pantalla mientras resuelves.","Le quotidien annonce son objectif quand vous appuyez sur Jouer, par exemple échec et mat en 2 coups, et le garde à l'écran.","Das Tagesspiel nennt dir beim Tippen auf Spielen das Ziel, etwa Schachmatt in 2 Zügen, und zeigt es beim Lösen weiter an.","O Diário diz o objetivo quando você toca em Jogar, como xeque-mate em 2 lances, e o mantém na tela."],
+["Puzzles explain why each move is best: what it attacks, what it wins, and what happens after the reply. Step through it on the board.","Los problemas explican por qué cada jugada es la mejor: qué ataca, qué gana y qué pasa tras la respuesta. Repásalo en el tablero.","Les problèmes expliquent pourquoi chaque coup est le meilleur : ce qu'il attaque, ce qu'il gagne et ce qui suit la réponse. Revoyez-le sur l'échiquier.","Aufgaben erklären, warum jeder Zug der beste ist: was er angreift, was er gewinnt und was nach der Antwort passiert. Geh es auf dem Brett durch.","Os problemas explicam por que cada lance é o melhor: o que ataca, o que ganha e o que acontece após a resposta. Reveja no tabuleiro."],
+["Campaign puzzle sets pause after each puzzle for the explanation, and the second hint says why the move works.","Las series de problemas de la campaña hacen una pausa tras cada problema para la explicación, y la segunda pista dice por qué funciona la jugada.","Les séries de la campagne marquent une pause après chaque problème pour l'explication, et le deuxième indice dit pourquoi le coup marche.","Aufgabenserien der Kampagne halten nach jeder Aufgabe für die Erklärung an, und der zweite Tipp sagt, warum der Zug klappt.","As séries da campanha fazem uma pausa após cada problema para a explicação, e a segunda dica diz por que o lance funciona."]);
+
 </script>
 <script>
 // ===================== SHELL =====================
@@ -1760,7 +2042,7 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.2.0',d:'2026-11-28',n:['Nearby: play a friend live on the same Wi-Fi, phone to phone. Two quick scans to connect, with clocks, resign and draw offers. If the link drops, reconnect or carry on by share code.','Nearby wins count toward Rivals, and two new achievements: Neighbours and Circle of Friends.']},{v:'0.1.0',d:'2026-11-26',n:['First playable demo: play the computer at 8 strengths, with a colour choice, an optional clock and Chess960.','Puzzles from the Lichess puzzle database, by difficulty or theme, plus a Puzzle Streak that gets harder as you go.','Three campaigns of 15 levels: puzzle sets, endgame drills, position games and games against rising strengths.','A Daily puzzle, the same for everyone, easier on Monday and harder on Sunday.','2-Player: pass-and-play, or share codes that carry the whole game (and your Arcade avatar).','Post-game analysis: every move classified, an evaluation graph and your accuracy.','Our own engine, our own pieces and boards, and original music: Study and Gambit, plus Sweep\'s Daylight.']}];
+const CHANGES=[{v:'0.3.0',d:'2026-12-22',n:['The Daily tells you its objective when you press Play, such as checkmate in 2 moves, and keeps it on screen while you solve.','Puzzles explain why each move is best: what it attacks, what it wins, and what happens after the reply. Step through it on the board.','Campaign puzzle sets pause after each puzzle for the explanation, and the second hint says why the move works.']},{v:'0.2.0',d:'2026-11-28',n:['Nearby: play a friend live on the same Wi-Fi, phone to phone. Two quick scans to connect, with clocks, resign and draw offers. If the link drops, reconnect or carry on by share code.','Nearby wins count toward Rivals, and two new achievements: Neighbours and Circle of Friends.']},{v:'0.1.0',d:'2026-11-26',n:['First playable demo: play the computer at 8 strengths, with a colour choice, an optional clock and Chess960.','Puzzles from the Lichess puzzle database, by difficulty or theme, plus a Puzzle Streak that gets harder as you go.','Three campaigns of 15 levels: puzzle sets, endgame drills, position games and games against rising strengths.','A Daily puzzle, the same for everyone, easier on Monday and harder on Sunday.','2-Player: pass-and-play, or share codes that carry the whole game (and your Arcade avatar).','Post-game analysis: every move classified, an evaluation graph and your accuracy.','Our own engine, our own pieces and boards, and original music: Study and Gambit, plus Sweep\'s Daylight.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -1980,6 +2262,7 @@ function back(){
   if(cur==='game'&&G&&!G.over&&!G.review&&!sheetOn&&!coverOn()){ openPause(); return; }
   if(sheetOn){ closeSheet(); return; }
   if(coverOn()){ resume(); return; }
+  if(cur==='game'&&G&&G.walk){ endWalk(); return; }
   if(cur==='game'&&G){ leaveGame(); return; }
   if(cur==='set'&&setReturn){ backFromSettings(); return; }
   if(cur!=='home'){ goHome(); return; }
@@ -2124,9 +2407,17 @@ function openDaily(){ const date=todayStr(), d=dailyFor(S,date), dp=dailyPuzzle(
    <div class="label">Full Week<span>3 stars on each weekday</span></div><div class="week">${order.map(i=>`<div class="${S.dweek[i]?'on':''}">${esc(T(WD[i]))}</div>`).join('')}</div>
    ${last.length?`<div class="label">Last 7 Dailies</div><div class="box" style="padding:6px 12px"><table class="tbl">${last.map(k=>{ const r=S.dhist[k]; return `<tr><td>${k}</td><td>${r.won?fmtTime(r.time):'—'}</td><td>${starsHtml(r.stars)}</td></tr>`; }).join('')}</table></div>`:''}
    <div class="btns">${d.scored?`<button class="ghost" id="dShare">Share</button><button class="primary" id="dPrac">${d.practice?'Resume practice':'Practise'}</button>`:`<button class="ghost" data-close>Close</button><button class="primary" id="dGo">${d.run?'Resume':'Play'}</button>`}</div>`);
-  if($('#dGo')) $('#dGo').onclick=()=>{ closeSheet(); if(d.run) resumeRun(d.run); else startGame(puzzleRun('daily',dp,{date})); };
+  if($('#dGo')) $('#dGo').onclick=()=>{ closeSheet(); if(d.run) resumeRun(d.run); else dailyObjective(dp,date); };
   if($('#dPrac')) $('#dPrac').onclick=()=>{ closeSheet(); if(d.practice) resumeRun(d.practice); else startGame(puzzleRun('practice',dp,{date})); };
   if($('#dShare')) $('#dShare').onclick=()=>share(shareLine(date,d.cleared,d.stars,d.first,d.time)); }
+
+// Play on the Daily: first what today's puzzle asks for, then the board (the clock starts on your first move)
+function dailyObjective(pz,date){ const g=puzzleGoal(pz);
+  openSheet(`<h2>Today's objective</h2><div class="box" style="padding:14px"><div class="objective" data-raw>${esc(goalText(g,TF))}</div><div class="sub" style="margin:0" data-raw>${esc(T(GOAL_HOW[g.kind]))}</div></div>
+   <div class="sub"><span data-raw>${esc(T(g.side===WHITE?'You play White and move first.':'You play Black and move first.'))}</span> The computer plays the replies. A wrong move is taken back and you can try again.</div>
+   ${['Solve it','On the first try, with no wrong moves','With no hints'].map(t=>`<div class="goal"><span class="st">★</span><span>${esc(T(t))}</span></div>`).join('')}
+   <div class="btns"><button class="ghost" id="goBack">Back</button><button class="primary" id="goStart">Start</button></div>`);
+  $('#goBack').onclick=openDaily; $('#goStart').onclick=()=>{ closeSheet(); startGame(puzzleRun('daily',pz,{date})); }; }
 
 // ===================== 2-PLAYER =====================
 function openTp(){ renderTp(); show('tp'); }
@@ -2485,9 +2776,9 @@ function openHowto(){ openSheet(`<div class="howto"><h2>How to play</h2>
   <h3>Play the computer</h3><p>Eight strengths, from Pebble (about 400) to Titan (as strong as our engine gets). Ratings are rough labels from our own self-play tests, not official ratings. ★ win · ★ no assists (hints and takebacks are assists) · ★ accuracy 75% or more.</p>
   <h3>Accuracy</h3><p>After a game the engine reviews every move. Each move gets a class (best, good, inaccuracy, mistake, blunder) from how much it lowered your winning chances, and your accuracy is the average.</p>
   <h3>Chess960</h3><p>The back rank is shuffled into one of 960 positions (the same for both sides, bishops on opposite colours, the king between the rooks). Castling puts the king and rook on the usual squares (g and f, or c and d) wherever they started. To castle, move the king onto its own rook.</p>
-  <h3>Puzzles</h3><p>Find the best move; the computer plays the replies. Any move that also mates counts. ★ solved · ★ first try · ★ no hints. A first hint shows the piece to move, a second shows the move.</p>
+  <h3>Puzzles</h3><p>Find the best move; the computer plays the replies. Any move that also mates counts. ★ solved · ★ first try · ★ no hints. A first hint shows the piece to move, a second shows the move.</p><p>After a puzzle, "Why it works" explains each of your moves, and you can step through them on the board.</p>
   <h3>Campaign techniques</h3><h3 style="font-size:13px">Back-rank mate</h3>${techDiagram('backrank')}<h3 style="font-size:13px">The fork</h3>${techDiagram('fork')}<h3 style="font-size:13px">Deflection</h3>${techDiagram('deflection')}
-  <h3>Daily</h3><p>The same puzzle for everyone, rated about 800–1100 on Monday up to 2100–2400 on Sunday. One scored attempt, then unlimited practice.</p>
+  <h3>Daily</h3><p>The same puzzle for everyone, rated about 800–1100 on Monday up to 2100–2400 on Sunday. One scored attempt, then unlimited practice.</p><p>Play shows today's objective first, and it stays above the move list while you solve.</p>
   <h3>2-Player</h3><p>Pass-and-play on one device, or share codes: each move makes a code to send; paste the reply to continue. Codes aren't secret, so it's friendly play.</p>
   <h3>Puzzles credit</h3><p>Puzzles come from the Lichess puzzle database (database.lichess.org), released into the public domain (CC0). Thank you, Lichess.</p></div>
   <div class="btns"><button class="primary" data-close>Got it</button></div>`); S.howto=true; persist(); }
@@ -2539,8 +2830,9 @@ const isPuzzle=()=>G&&!!G.pz;
 const assistedNow=()=>!!(G.assisted||G.hints||G.takebacks);
 function startGame(run){ cancelFg(); closeSheet(); $('#cover').classList.remove('on');
   G=Object.assign({},run,{clockOn:false,t0:0}); G.pos=posAt(G.g); G.sans=gameSans(G.g); G.time=G.time||0;
-  viewPly=null; selSq=-1; drag=null; keyBuf=''; hideBanner();
+  viewPly=null; selSq=-1; drag=null; keyBuf=''; hideBanner(); $('#side').classList.remove('walk');
   flip=G.mode==='pp'?(S.prefs.autoFlip&&G.pos.side===BLACK):G.me===BLACK;
+  const daily=G.mode==='daily'||G.mode==='practice'; $('#goalbar').hidden=!daily; if(daily) $('#goalbar').textContent=TF('Objective: {0}',goalText(puzzleGoal(G.pz),TF));
   saveGame(); show('game'); buildBoard(); layoutBoard(); render();
   if(G.mode==='pp'&&G.g.moves.length&&!G.over) passCover();
   if(G.mode==='tp') tpBanner();
@@ -2548,12 +2840,12 @@ function startGame(run){ cancelFg(); closeSheet(); $('#cover').classList.remove(
   nextTurn(); }
 function resumeRun(run){ if(!run) return; startGame(JSON.parse(JSON.stringify(run))); }
 // where the game is kept: S.run (Classic, campaign, puzzles), S.daily.run / .practice, and 2-Player games in S.tp
-function runOf(){ const o={}; for(const k in G) if(!['pos','sans','clockOn','t0','thinking','busy','hint','review','ann','st0'].includes(k)) o[k]=G[k]; o.g={start:G.g.start,moves:G.g.moves.slice(),c960:G.g.c960}; return o; }
+function runOf(){ const o={}; for(const k in G) if(!['pos','sans','clockOn','t0','thinking','busy','hint','review','ann','st0','why','walk','resAgain','nextRun'].includes(k)) o[k]=G[k]; o.g={start:G.g.start,moves:G.g.moves.slice(),c960:G.g.c960}; return o; }
 function saveGame(){ if(!G||G.review) return; commitClock(); const o=runOf();
   if(G.mode==='tp'||G.mode==='pp'){ const g=tpFind(S,G.gid); if(g){ g.moves=G.g.moves.slice(); g.left=G.left; g.last=Date.now(); const st=tpStatus(g); g.over=st.over||!!g.end; g.turn=g.over?-1:seatOf(g,st.p.side); } }
   else if(G.mode==='daily'){ dailyFor(S,G.date).run=G.over?null:o; }
   else if(G.mode==='practice'){ dailyFor(S,G.date).practice=G.over?null:o; }
-  else S.run=G.over?null:o;
+  else S.run=G.over?(G.nextRun||null):o; // between two puzzles of a set, the next one is what's in progress
   persist(); }
 function leaveGame(){ if(G&&!G.review) saveGame(); if(NEAR&&G&&NEAR.gid===G.gid) nearClose(); cancelFg(); G=null; hideBanner(); goHome(); }
 
@@ -2611,6 +2903,7 @@ function drawPieces(p,anim){ const box=$('#pcs'); let h='';
 function arrowSvg(f,t,col,w){ const c=LY.cs, [x0,y0]=sqXY(f), [x1,y1]=sqXY(t), ax=x0+c/2, ay=y0+c/2, bx=x1+c/2, by=y1+c/2, L=Math.hypot(bx-ax,by-ay)||1, ux=(bx-ax)/L, uy=(by-ay)/L, hl=c*.38, ex=bx-ux*hl*.9, ey=by-uy*hl*.9;
   return `<line x1="${ax+ux*c*.18}" y1="${ay+uy*c*.18}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${c*(w||.16)}" stroke-linecap="round" opacity=".85"/><path d="M${bx} ${by}L${bx-ux*hl-uy*hl*.55} ${by-uy*hl+ux*hl*.55}L${bx-ux*hl+uy*hl*.55} ${by-uy*hl-ux*hl*.55}Z" fill="${col}" opacity=".9"/>`; }
 function drawArrows(){ const sv=$('#arrows'); sv.setAttribute('viewBox',`0 0 ${LY.bw} ${LY.bw}`); sv.setAttribute('width',LY.bw); sv.setAttribute('height',LY.bw); let h='';
+  if(G.walk) for(const [f,t] of G.why.steps[G.walk.i].facts.flatMap(x=>x.ar)) h+=arrowSvg(f,t,'#e8a913',.12);
   if(G.hint&&G.hint.arrow&&viewPly==null) h+=arrowSvg(G.hint.arrow[0],G.hint.arrow[1],'#e8a913');
   if(G.review&&G.ann&&viewPly!=null&&viewPly>0){ const a=G.ann.moves[viewPly-1]; if(a&&a.best&&a.best!==G.g.moves[viewPly-1]&&a.cls!=='best'&&a.cls!=='good'){ const q=posAt(G.g,viewPly-1); const m=fromUci(q,a.best); if(m){ const f=mFrom(m), t=mFlags(m)&F_CASTLE?(f&0x70)+(castleSide(m)?2:6):mTo(m); h+=arrowSvg(f,t,'#2f9e6a'); } } }
   sv.innerHTML=h;
@@ -2647,7 +2940,7 @@ function drawMoves(){ const ml=$('#mlist'), first=fromFEN(G.g.start).side, n0=fr
   if(ml.dataset.h!==h){ ml.innerHTML=h; ml.dataset.h=h; }
   const on=ml.querySelector('button.on'); if(on){ if(ml.scrollWidth>ml.clientWidth) ml.scrollLeft=on.offsetLeft-ml.clientWidth/2; } else if(cur===G.g.moves.length) ml.scrollLeft=ml.scrollWidth; }
 $('#mlist').addEventListener('click',e=>{ const b=e.target.closest('button[data-ply]'); if(!b||!G) return; goPly(+b.dataset.ply); });
-function goPly(n){ if(!G) return; n=Math.max(0,Math.min(G.g.moves.length,n)); viewPly=n===G.g.moves.length&&!G.review?null:n; selSq=-1; sfx('tap');
+function goPly(n){ if(!G||G.walk) return; n=Math.max(0,Math.min(G.g.moves.length,n)); viewPly=n===G.g.moves.length&&!G.review?null:n; selSq=-1; sfx('tap');
   if(viewPly!=null&&!G.review) showBanner(`<b>${esc(TF('Viewing move {0}',Math.ceil(n/2)||0))}</b><button id="bkGame">${esc(T('Back to game'))}</button>`), $('#bkGame').onclick=()=>{ viewPly=null; hideBanner(); render(); };
   else if(!G.review) hideBanner();
   render(); if(G.review) drawReview(); }
@@ -2666,15 +2959,15 @@ function modeTag(){ if(G.mode==='classic') return [TF('Strength {0}',G.level),G.
   if(G.mode==='daily') return TF('Daily · {0}',G.date); if(G.mode==='practice') return TF('Daily practice · {0}',G.date);
   if(G.mode==='pp') return T('Pass-and-play')+(G.g.c960>=0?' · Chess960':''); if(G.mode==='tp') return T(isNear(tpFind(S,G.gid))?'Nearby game':'Share-code game')+(G.g.c960>=0?' · Chess960':''); return ''; }
 const myMovesMade=()=>{ const first=fromFEN(G.g.start).side; for(let i=0;i<G.g.moves.length;i++) if(((first+i)&1)===G.me) return true; return false; };
-function showBanner(h){ const b=$('#banner'); b.innerHTML=h; b.hidden=false; }
-function hideBanner(){ $('#banner').hidden=true; }
+function showBanner(h){ if(!G||!G.walk) $('#side').classList.remove('walk'); const b=$('#banner'); b.innerHTML=h; b.hidden=false; }
+function hideBanner(){ $('#banner').hidden=true; if(!G||!G.walk) $('#side').classList.remove('walk'); }
 
 // ---------- input: tap-tap or drag ----------
 function canMoveNow(){ if(!G||G.over||G.review||viewPly!=null||G.thinking||G.busy) return false;
   if(G.mode==='pp') return true; if(G.mode==='tp'){ const g=tpFind(S,G.gid); return !!g&&!g.end&&G.pos.side===G.me&&(!isNear(g)||nearLive(g.id)); } return G.pos.side===G.me; }
 function sqFromPoint(x,y){ const r=$('#boardWrap').getBoundingClientRect(), col=Math.floor((x-r.left)/LY.cs), row=Math.floor((y-r.top)/LY.cs); if(col<0||col>7||row<0||row>7) return -1; return sqAt(row,col); }
 const ownPiece=s=>{ const q=G.pos.b[s]; return q&&(q>>3)===G.pos.side; };
-$('#boardWrap').addEventListener('pointerdown',e=>{ if(!G) return; e.preventDefault(); const s=sqFromPoint(e.clientX,e.clientY); if(s<0) return;
+$('#boardWrap').addEventListener('pointerdown',e=>{ if(!G) return; e.preventDefault(); if(G.walk) return; const s=sqFromPoint(e.clientX,e.clientY); if(s<0) return;
   if(viewPly!=null&&!G.review){ viewPly=null; hideBanner(); render(); return; }
   if(!canMoveNow()){ if(G&&!G.over&&!G.review&&(G.thinking||G.busy)) return; if(G.mode==='tp'&&!G.over){ const g=tpFind(S,G.gid); toast(isNear(g)&&!nearLive(g.id)?'Not connected':'Waiting for your friend\'s move'); } return; }
   if(selSq>=0&&s!==selSq&&targetMove(selSq,s)){ tryMove(selSq,s); return; }
@@ -2803,7 +3096,9 @@ function puzzleMove(m,dragged){ const pz=G.pz, step=G.g.moves.length, exp=pz.sol
     if(G.streak!=null){ puzzleDone(false); return; } toast('Not the best move: try again'); },650); }
 function puzzleHint(){ if(G.busy||G.pos.side!==G.me) return; const exp=G.pz.sol[G.g.moves.length]; if(!exp) return; const m=fromUci(G.pos,exp); if(!m) return;
   if(G.hintStage===0){ if(S.hints<=0){ toast('No hints left today. You get +1 for every level-up.'); return; } useHint(S); G.hints++; if(G.set) G.set.hints++; persist(); G.hintStage=1; G.hint={sq:mFrom(m)}; sfx('hint'); render(); toast('This piece moves'); return; }
-  G.hintStage=2; const f=mFrom(m), t=mFlags(m)&F_CASTLE?(f&0x70)+(castleSide(m)?2:6):mTo(m); G.hint={sq:-1,arrow:[f,t]}; sfx('hint'); render(); }
+  G.hintStage=2; const f=mFrom(m), t=mFlags(m)&F_CASTLE?(f&0x70)+(castleSide(m)?2:6):mTo(m); G.hint={sq:-1,arrow:[f,t]}; sfx('hint'); render();
+  const st=explainLine(G.pz.fen,G.pz.sol).steps.find(x=>x.ply===G.g.moves.length); if(!st) return; // the move, and why
+  showBanner(`<div class="walkT" data-raw><b>${esc(sanShow(st.san))}</b>${esc(stepText(st,TF,sanShow))}</div><div class="walkB"><button id="hOk">OK</button></div>`); $('#side').classList.add('walk'); $('#hOk').onclick=hideBanner; }
 function puzzleDone(solved){ stopClock(); G.over=true; const pz=G.pz, today=todayStr(); let res={kind:'puzzle',solved,stars:null,xp:null,ach:[],fresh:[]};
   if(G.mode==='puzzle'){ const r=recordPuzzle(S,pz,solved,G.wrong,G.hints,today); res.stars=puzzleStars(solved,G.wrong,G.hints); if(r.xp) res.xp=addXP(S,r.xp); res.recs=r.fresh;
     res.ach=checkAch(S,{mode:'puzzle',puzzle:{rating:pz.rating,first:solved&&!G.wrong}}); }
@@ -2812,27 +3107,47 @@ function puzzleDone(solved){ stopClock(); G.over=true; const pz=G.pz, today=toda
     res.ach=checkAch(S,{mode:'daily',puzzle:{rating:pz.rating,first:solved&&!G.wrong}}); }
   else if(G.mode==='practice') res.stars=puzzleStars(solved,G.wrong,G.hints);
   else if(G.mode==='campaign'){ const L=levelById(G.lid); recordPuzzle(S,pz,solved,G.wrong,G.hints,today);
-    if(G.set.i<L.puzzles.length-1){ G.set.i++; const next=puzById(L.puzzles[G.set.i]); sfx('right'); setTimeout(()=>{ if(!G||G.lid!==L.id) return; const set=G.set; startGame(puzzleRun('campaign',next,{lid:L.id,set})); toast(TF('Puzzle {0} of {1}',set.i+1,L.puzzles.length)); },900); saveGame(); render(); return; }
+    if(G.set.i<L.puzzles.length-1){ G.set.i++; G.nextRun=puzzleRun('campaign',puzById(L.puzzles[G.set.i]),{lid:L.id,set:G.set}); sfx('right'); saveGame(); render(); const game=G; setTimeout(()=>{ if(G===game) showSetStep(); },700); return; }
     const cr=campaignResult(S,L,{cleared:true,s2:!G.set.wrong,s3:!G.set.hints}); res.stars=cr.earned; res.fresh=cr.fresh; res.camp=cr; if(cr.xp) res.xp=addXP(S,cr.xp);
     res.ach=checkAch(S,{mode:'campaign',puzzle:{rating:pz.rating,first:!G.wrong}}); }
   G.result=null; saveGame(); persist(); writeSummary(); render();
   if(solved){ sfx('win'); buzz([20,40,20]); setTimeout(()=>showPuzzleResults(res),700); } else { sfx('lose'); showSolution(()=>showPuzzleResults(res)); } }
 // after a failed streak puzzle, play out the rest of the solution
 function showSolution(then){ const game=G; let k=0; const stepFn=()=>{ if(G!==game) return; const u=G.pz.sol[G.g.moves.length]; if(!u||k++>12){ setTimeout(then,500); return; } const m=fromUci(G.pos,u); if(!m){ then(); return; } playMove(m,{}); setTimeout(stepFn,650); }; setTimeout(stepFn,500); }
-function showPuzzleResults(res){ if(!G) return; const pz=G.pz, m=G.mode, L=G.lid?levelById(G.lid):null, labels=m==='campaign'?levelStarText(L):['Solved','First try','No hints'];
+// ---------- why the moves work: a list on the results, and a walk through the line on the board ----------
+function whyOf(){ if(G.why) return G.why; const game=G, e=G.why=explainLine(G.g.start,G.g.moves);
+  e.steps.forEach((st,i)=>{ if(!needsCompare(st)) return; // no single fact shows the point: ask the engine about the other moves
+    runJob(compareGen(posAt(G.g,st.ply),st.uci),{fg:true,done:f=>{ if(G!==game||!f) return; st.facts=st.facts.filter(x=>x.k!=='calm').concat(f);
+      const el=$(`#sheet [data-why="${i}"]`); if(el) el.textContent=stepText(st,TF,sanShow); if(G.walk&&G.walk.i===i) drawWalk(); }}); });
+  return e; }
+function whyHtml(){ const e=whyOf(); if(!e.steps.length) return '';
+  return `<div class="label">Why it works</div><div class="box why" data-raw>${e.steps.map((st,i)=>`<div class="st"><b>${i+1}. ${esc(sanShow(st.san))}</b><span data-why="${i}">${esc(stepText(st,TF,sanShow))}</span></div>`).join('')}<div class="st">${esc(lineSummary(e,TF))}</div></div>
+   <div class="btns" style="margin-top:0"><button class="ghost" id="whyGo">See it on the board</button></div>`; }
+function bindWhy(again){ G.resAgain=again; if($('#whyGo')) $('#whyGo').onclick=()=>{ closeSheet(); G.walk={i:0}; $('#side').classList.add('walk'); drawWalk(); }; }
+function drawWalk(){ const e=G.why, i=G.walk.i, st=e.steps[i], last=i===e.steps.length-1; viewPly=st.ply+1; render();
+  showBanner(`<div class="walkT" data-raw><b>${i+1}/${e.steps.length} · ${esc(sanShow(st.san))}</b>${esc(stepText(st,TF,sanShow))}${last?' '+esc(lineSummary(e,TF)):''}</div><div class="walkB"><button class="ok2" id="wkBack">${esc(T('Back'))}</button><button id="wkNext">${esc(T(last?'Done':'Next'))}</button></div>`);
+  $('#wkBack').onclick=()=>stepWalk(-1); $('#wkNext').onclick=()=>stepWalk(1); }
+function stepWalk(d){ const i=G.walk.i+d; sfx('tap'); if(i<0||i>=G.why.steps.length){ endWalk(); return; } G.walk.i=i; drawWalk(); }
+function endWalk(){ G.walk=null; viewPly=null; $('#side').classList.remove('walk'); hideBanner(); render(); G.resAgain(); }
+// between the puzzles of a campaign set
+function showSetStep(){ if(!G||!G.nextRun) return; const L=levelById(G.lid), next=G.nextRun;
+  openSheet(`<h2>Solved!</h2><div class="sub"><span data-raw>${esc(campName(L))}</span> · ${esc(TF('Puzzle {0} of {1}',G.set.i,L.puzzles.length))}</div>${whyHtml()}<div class="btns"><button class="primary" id="stNext">Next puzzle</button></div>`,()=>{});
+  bindWhy(showSetStep); $('#stNext').onclick=()=>startGame(next); }
+function showPuzzleResults(res,again){ if(!G) return; const pz=G.pz, m=G.mode, L=G.lid?levelById(G.lid):null, labels=m==='campaign'?levelStarText(L):['Solved','First try','No hints'];
   let h=`<h2>${esc(T(res.solved?(m==='practice'?'Practice solved':'Solved!'):G.streak!=null?'Streak over':'Not solved'))}</h2><div class="sub">${m==='campaign'?`<span data-raw>${esc(campName(L))}</span>`:esc(TF('Puzzle {0} · rated {1}',pz.id,pz.rating))}</div>
    <div class="kv"><div><b>${fmtTime(G.time)}</b><span>Time</span></div><div><b>${m==='campaign'?G.set.wrong:G.wrong}</b><span>Wrong moves</span></div><div><b>${m==='campaign'?G.set.hints:G.hints}</b><span>Hints</span></div></div>`;
   if(res.stars) h+=labels.map((lb,i)=>`<div class="goal${res.stars[i]?' got':''}${res.fresh.includes(i)?' new':''}"><span class="st">★</span><span>${esc(T(lb))}</span></div>`).join('');
   if(G.streak!=null) h+=`<div class="sub" style="margin-top:8px"><b>${esc(TF('Streak: {0}',G.streak+(res.solved&&!G.wrong?1:0)))}</b> · ${esc(TF('Best: {0}',S.rec.puzBest))}</div>`;
   if(m==='practice') h+=`<div class="sub">Practice doesn't score.</div>`;
+  h+=whyHtml();
   h+=xpHtml(res); if(res.camp&&res.camp.finished) h+=`<div class="sub"><b>${esc(TF('{0} complete!',T(CAMPS[L.camp].name)))}</b></div>`;
   h+=achHtml(res.ach)+`<div class="sub" style="font-size:12px;margin-top:8px">${esc(TF('Lichess puzzle {0}',pz.id))}</div>`;
   const next=m==='campaign'?LEVELS[LEVELS.indexOf(L)+1]:null, cont=G.streak!=null&&res.solved&&!G.wrong;
   h+=`<div class="btns"><button class="ghost" id="rHome">Home</button>${m==='puzzle'?`<button class="primary" id="rNext">${esc(T(cont?'Next puzzle':G.streak!=null?'New streak':'Next puzzle'))}</button>`:''}
    ${m==='campaign'?`<button class="ghost" id="rRetry">Retry for stars</button>${next&&unlocked(S,next)?'<button class="primary" id="rLv">Next level</button>':'<button class="primary" id="rMap">Campaign</button>'}`:''}
    ${m==='daily'?'<button class="ghost" id="rShare">Share</button><button class="primary" id="rPrac">Practise</button>':''}${m==='practice'?'<button class="primary" id="rPrac">Practise again</button>':''}</div>`;
-  starSounds(res); openSheet(h,()=>{});
-  const end=()=>{ const g=G; G=null; return g; };
+  if(!again) starSounds(res); openSheet(h,()=>{}); bindWhy(()=>showPuzzleResults(res,true));
+  const end=()=>{ cancelFg(); const g=G; G=null; return g; };
   $('#rHome').onclick=()=>{ end(); goHome(); };
   if($('#rNext')) $('#rNext').onclick=()=>{ closeSheet(); const g=end(); startPuzzle(g.streak!=null?(cont?g.streak+1:0):undefined); };
   if($('#rRetry')) $('#rRetry').onclick=()=>{ closeSheet(); end(); startLevel(L); };
@@ -2935,7 +3250,7 @@ $('#bMenu').onclick=()=>{ if(G&&G.review){ leaveGame(); return; } openPause(); }
 $('#bFlip').onclick=()=>{ if(!G) return; flip=!flip; sfx('tap'); buildBoard(); render(); };
 $('#bPrev').onclick=()=>{ if(!G) return; goPly((viewPly==null?G.g.moves.length:viewPly)-1); };
 $('#bNext').onclick=()=>{ if(!G||viewPly==null) return; goPly(viewPly+1); };
-function openPause(){ if(!G||G.review) return; if(G.over){ showResultsAgain(); return; } stopClock(); saveGame(); const m=G.mode, vc=vsComputer();
+function openPause(){ if(!G||G.review) return; if(G.over){ if(G.walk) endWalk(); else if(G.resAgain) G.resAgain(); else if(!isPuzzle()) showResultsAgain(); return; } stopClock(); saveGame(); const m=G.mode, vc=vsComputer();
   const cv=$('#cover'); cv.innerHTML=`<h2>Paused</h2><button id="pRes">Resume</button>
    ${vc?'<button id="pDraw">Offer a draw</button>':''}${m==='tp'&&G.pos.side===G.me?'<button id="pDraw2">Offer a draw with your next move</button>':''}
    ${vc||m==='tp'||m==='pp'?'<button id="pResign">Resign</button>':''}
@@ -2959,6 +3274,7 @@ function restartPuzzle(){ if(!G||!G.pz) return; const r=puzzleRun(G.mode,G.pz,{l
 // ---------- keyboard: type moves (e4, Nf3, O-O) and press Enter ----------
 document.addEventListener('keydown',e=>{ if(cur!=='game'||!G||sheetOn) return; if(coverOn()){ if(e.key==='Escape'||e.key==='p'||e.key==='P') resume(); return; }
   const k=e.key;
+  if(G.walk){ if(k==='Escape') endWalk(); else if(k==='ArrowLeft') stepWalk(-1); else if(k==='ArrowRight'||k==='Enter') stepWalk(1); else return; e.preventDefault(); return; }
   if(k==='Escape'){ if(keyBuf){ keyBuf=''; hideBanner(); return; } if(G.review) leaveGame(); else openPause(); e.preventDefault(); return; }
   if(k==='ArrowLeft'){ $('#bPrev').click(); e.preventDefault(); return; } if(k==='ArrowRight'){ if(viewPly!=null) $('#bNext').click(); e.preventDefault(); return; }
   if(k==='Enter'){ if(keyBuf&&canMoveNow()){ const m=fromSan(G.pos,keyBuf); if(m){ keyBuf=''; hideBanner(); const ms=targetMoves(mFrom(m),mTo(m)); if(mPromo(m)) preMove(m); else preMove(m); } else { toast(TF('Not a legal move: {0}',keyBuf)); keyBuf=''; hideBanner(); } } return; }

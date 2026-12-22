@@ -1,4 +1,14 @@
-# Chess v0.1.0 — handoff
+# Chess — handoff
+
+## 0.3.0 (2026-12-22): the Daily's objective, and why a move is best
+- **Objective:** Play on the Daily opens "Today's objective" (checkmate in N, win material in N, or get a winning position in N), with how it works and the three stars; Start opens the board. A bar above the move list keeps the objective on screen. The kind comes from the solution itself (`puzzleGoal`), never from the theme tags, and it doesn't name the pattern.
+- **Why it works:** `src/explain.js` turns each solver move into up to three facts checked on the position (legal captures, checks, pins, what the solution plays next). Shown on puzzle results, between the puzzles of a campaign set, and with the second hint; "See it on the board" steps through the line with arrows.
+- **Quiet moves** (about 4% of solver moves) that no fact explains get an engine comparison with the next best move, added when the search ends, and only if the engine clearly agrees with the puzzle.
+- **Campaign sets** no longer jump to the next puzzle: the player taps Next puzzle. The next puzzle is already saved as the run (`G.nextRun`), so leaving there loses nothing.
+- **Text:** English in `explain.js`, translations in `i18n_2_why.js` ("the rook on {0}" is always an object, "The rook on {0}" always a subject, for German cases).
+- **Tests:** `tests/run.js` rechecks the statements for all 6,016 bank puzzles; `tests/layout.js` covers the screens, also at 360×640.
+
+# v0.1.0 (the original handoff)
 
 Demo only. Nothing has been pushed to GitHub. Built 2026-11-25/26 from the kickoff (`claude/chess-kickoff.md`, updated for Arcade 0.11–0.12), the Arcade contract (`claude/arcade-integration.md`), `claude/arcade-updates-for-game-chats.md`, Sudoku v0.1.0 (shell: screens, sheets, i18n watcher, Web Audio synth, Linefall's Style screen, settings, backup, hint counter, weekday Daily, campaign stars, `core.js`, `build.py`, `tests/lib.js`, Arcade contract code), Tilecraft 0.1.1 (`games/tilecraft`, read-only: sliced computer search, share codes with avatars, games list, pass-and-play with the Player 2 avatar picker) and Sweep (`games/sweep`, read-only: cyrb128 → sfc32, the 15-level campaign pattern). The puzzles come from `Allasdair/lichess-puzzles` (`puzzles_filtered.csv`, already filtered to popularity ≥ 85, 500+ plays, rating deviation ≤ 90).
 
@@ -38,6 +48,7 @@ chess/
   src/levels.js       generated: the 45 campaign levels
   src/codes.js        2-Player share codes (CHF1.), including avatars
   src/pieces.js       SVG for every piece set (Letter set included)
+  src/explain.js      why a puzzle move is best, and what a puzzle asks for (0.3.0)
   src/core.js         save, XP/levels, stars, records, hints, puzzles, Daily, campaign, games list, achievements,
                       cosmetics, analysis queue, backup, Arcade contract (no DOM)
   src/i18n_*.js       translation tables
