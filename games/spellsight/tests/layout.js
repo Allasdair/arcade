@@ -18,7 +18,7 @@ const SHOTS=path.join(__dirname,'shots'); fs.mkdirSync(SHOTS,{recursive:true});
   const grabMiss=async p=>{ const m=await p.evaluate(()=>window.__i18nMiss?[...window.__i18nMiss]:[]); m.forEach(x=>miss.add(x)); };
   const typeWord=async(p,w)=>{ for(const c of w) await p.keyboard.press(c); await p.keyboard.press('Enter'); await p.waitForTimeout(150); await p.waitForFunction(()=>G&&!G.busy,null,{timeout:8000}).catch(()=>{}); await p.waitForTimeout(80); };
   // ---------- every screen and sheet, in English and German, at 360 and 390 px ----------
-  for(const lang of ['en','de']) for(const w of [360,390]){ const save=JSON.stringify({v:1,xp:900,lang,seenVer:'0.1.0'});
+  for(const lang of ['en','de']) for(const w of [360,390]){ const save=JSON.stringify({v:1,xp:900,lang,seenVer:'0.1.1'});
     const p=await page({w,save,miss:lang==='de'}); const tag=s=>`${lang} ${w} ${s}`;
     await noScroll(p,tag('home'));
     const sheets=[['classic',()=>openSetup()],['daily',()=>openDaily()],['howto',()=>openHowto()],['news',()=>openNews()],['about',()=>openAbout()],['lang',()=>openLang()],['backup',()=>openBackup()],['level',()=>openLevel(levelById('m15'))]];
@@ -50,7 +50,7 @@ const SHOTS=path.join(__dirname,'shots'); fs.mkdirSync(SHOTS,{recursive:true});
     const r=await p.evaluate(()=>{ const t=[...document.querySelectorAll('.tablet')].map(x=>x.getBoundingClientRect()); return {n:t.length,right:Math.max(...t.map(x=>x.right)),left:Math.min(...t.map(x=>x.left)),ts:document.querySelector('.rs').getBoundingClientRect().width}; });
     ok(r.n===2&&r.left>=0&&r.right<=361&&r.ts>=18,`Twin spell at 7 letters fits 360: ${JSON.stringify(r)}`); await p.screenshot({path:path.join(SHOTS,'twin7-360.png')}); await p.close(); }
   // ---------- left-handed, large tiles, high contrast ----------
-  { const p=await page({save:JSON.stringify({v:1,lefty:true,seenVer:'0.1.0'})}); await p.evaluate(()=>startClassic()); await p.waitForTimeout(200);
+  { const p=await page({save:JSON.stringify({v:1,lefty:true,seenVer:'0.1.1'})}); await p.evaluate(()=>startClassic()); await p.waitForTimeout(200);
     const order=await p.evaluate(()=>[...document.querySelectorAll('#kb .kr:last-child .k')].map(k=>k.dataset.k)); ok(order[0]==='enter'&&order[order.length-1]==='back','left-handed: Cast on the left');
     await p.evaluate(()=>{ S.lefty=false; refreshShared(); buildKeys(); }); const o2=await p.evaluate(()=>[...document.querySelectorAll('#kb .kr:last-child .k')].map(k=>k.dataset.k)); ok(o2[0]==='back'&&o2[o2.length-1]==='enter','right-handed: Cast on the right');
     await p.evaluate(()=>{ S.prefs.enter='left'; buildKeys(); }); const o3=await p.evaluate(()=>document.querySelector('#kb .kr:last-child .k').dataset.k); ok(o3==='enter','Cast key setting: left');

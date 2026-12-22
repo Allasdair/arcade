@@ -16,8 +16,10 @@ Ad-free games. Nothing to buy, nothing tracked. Play at **https://allasdair.gith
 | Sudoku | `games/sudoku` | Pure logic, never a guess |
 | Chess | `games/chess` | Play, solve, improve |
 | Quintessence | `games/quintessence` | Match the elements, master the storm |
-| Starling | `games/starling` | Break the swarm, conquer Neptune |
+| Starling | `games/starling` | Break the swarm, fight your way home |
 | Spellsight | `games/spellsight` | Uncover the hidden word, cast the spell |
+| Forage | `games/forage` | Trace the stones, gather words |
+| Nonograms | `games/nonograms` | Solve the grid, reveal the picture |
 
 Each game keeps its own save, levels and unlocks. The Arcade adds the levels up, keeps the settings every game shares (username, appearance, sound, accessibility, language), and backs everything up in one file. Progress lives only on your device.
 
@@ -36,7 +38,7 @@ docs/                 built site — don't edit by hand
 2. Run `python3 build.py`. It builds every game, runs the import check on each (see below) and writes `docs/`.
 3. Test (below), then commit and push. Pages redeploys in 1–2 minutes; players get the update in the background and see "Arcade updated · Reload".
 
-**Saves must stay compatible.** Storage keys start with each game's id (`sweep.`, `shipfight.`, `snake.`, `t2048.`, `linefall.`, `drift.`, `tilecraft.`, `solitaire.`, `mahjong.`, `sudoku.`, `chess.`, `quintessence.`, `starling.`, `spellsight.`), and the Arcade's own are `arcade.*`. Never rename or remove a key players already have.
+**Saves must stay compatible.** Storage keys start with each game's id (`sweep.`, `shipfight.`, `snake.`, `t2048.`, `linefall.`, `drift.`, `tilecraft.`, `solitaire.`, `mahjong.`, `sudoku.`, `chess.`, `quintessence.`, `starling.`, `spellsight.`, `forage.`, `nonograms.`), and the Arcade's own are `arcade.*`. Never rename or remove a key players already have.
 
 ## Tests
 - Each game: `cd games/<game> && node tests/run.js`
@@ -60,3 +62,5 @@ MIT (see `LICENSE`). Fonts: Inter, JetBrains Mono and Caveat under the SIL Open 
 Tilecraft's word list is ENABLE (public domain); its offensive-word filter started from the LDNOOBW list (CC BY 4.0). The filter list itself is kept private and isn't in this repository; the shipped dictionary already leaves those words out.
 
 Spellsight's guesses come from ENABLE (public domain) and its answers are chosen with SCOWL by Kevin Atkinson (copyright and permission notice in `games/spellsight/data/scowl/Copyright` and on Spellsight's About screen). Its two private build inputs, `games/spellsight/src/banned.js` and `games/spellsight/src/excluded.js`, are git-ignored; `build.py` refuses to build if either would ship.
+
+Most of Nonograms' pictures are small-grid versions of Microsoft's Fluent Emoji (MIT; licence in `games/nonograms/pictures/LICENSE-FluentEmoji.txt` and in the game under Settings → About the pictures).

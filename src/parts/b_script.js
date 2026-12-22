@@ -3,7 +3,7 @@
 // play-time stats, Arcade milestones and themes, and the overview. Each game owns its own save, XP, levels and unlocks.
 // The Arcade only ever reads a game's summary record, `arcade.summary.<id>`, which the game writes.
 // Storage keys are prefixed with the game's id so nothing collides.
-const VERSION='0.18', AKEY='arcade.v1';
+const VERSION='0.22', AKEY='arcade.v1';
 const GAME_BUILDS=/*GAME_BUILDS*/{}; // filled in by build.py: a hash of each game's page, for "Updated" badges
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -22,10 +22,10 @@ const GAMES=[
   {id:'sudoku',name:'Sudoku',desc:'Pure logic, never a guess',path:'sudoku/index.html',prefix:'sudoku.',art:'sudoku'},
   {id:'chess',name:'Chess',desc:'Play, solve, improve',path:'chess/index.html',prefix:'chess.',art:'chess',nearby:true},
   {id:'quintessence',name:'Quintessence',desc:'Match the elements, master the storm',path:'quintessence/index.html',prefix:'quintessence.',art:'quintessence'},
-  {id:'starling',name:'Starling',desc:'Break the swarm, conquer Neptune',path:'starling/index.html',prefix:'starling.',art:'starling'},
+  {id:'starling',name:'Starling',desc:'Break the swarm, fight your way home',path:'starling/index.html',prefix:'starling.',art:'starling'},
   {id:'spellsight',name:'Spellsight',desc:'Uncover the hidden word, cast the spell',path:'spellsight/index.html',prefix:'spellsight.',art:'spellsight'},
   {id:'forage',name:'Forage',desc:'Trace the stones, gather words',path:'forage/index.html',prefix:'forage.',art:'forage'},
-  {id:'nonogram',name:'Nonograms',desc:'Picture logic puzzles',soon:true,art:'nono'},
+  {id:'nonograms',name:'Nonograms',desc:'Solve the grid, reveal the picture',path:'nonograms/index.html',prefix:'nonograms.',art:'nonograms'},
 ];
 const LIVE=GAMES.filter(g=>!g.soon), gameById=id=>GAMES.find(g=>g.id===id);
 
@@ -42,6 +42,10 @@ const NET_CHANGES=[
     'Backup now includes your friend code and friends']]];
 // What's new in the Arcade itself, newest first. Returning players see the entries since their last visit once.
 const CHANGES=[
+  ['0.22',['New game: Nonograms','A Cat avatar to unlock by playing Nonograms','Solitaire: Hint no longer says a deal can\'t be won when it still can']],
+  ['0.21',['Time targets are now set for everyday players in nine games, so most give you noticeably more time. Stars and records you already have are kept']],
+  ['0.20',['Chess: the Daily shows its objective when you press Play','Chess: puzzles explain why each move is the best one, and you can step through it on the board']],
+  ['0.19',['Starling: ten new campaigns, from Pluto home to the Sun, with 233 levels and 46 flagship bosses']],
   ['0.18',['New game: Forage','An Acorn avatar to unlock by playing Forage']],
   ['0.17',['Online Features 0.1 (Preview): get a friend code, add friends by QR or code, and play Chess together on the same Wi-Fi']],
   ['0.16',['New game: Spellsight','A Rune avatar to unlock by playing Spellsight','Every game\'s home screen fits small phones and large text in every language: no labels running off their buttons, no words split across lines']],
@@ -404,6 +408,7 @@ function openAbout(){ sheet(`<h2>${t('About Arcade')}</h2><div class="sub">${t('
   ${t('Chess puzzles: the Lichess puzzle database (database.lichess.org), public domain (CC0). Thank you, Lichess.')}<br>
   ${t('Spellsight\'s words: the ENABLE word list (public domain), with answers chosen using SCOWL by Kevin Atkinson (its copyright and permission notice is in Spellsight\'s About).')}<br>
   ${t('Forage\'s words: the ENABLE word list (public domain), with its common words chosen using SCOWL by Kevin Atkinson (its copyright and permission notice is in Forage\'s About).')}<br>
+  ${t('Nonograms\' pictures: many are small-grid versions of Microsoft\'s Fluent Emoji, under the MIT licence (its notice is in Nonograms\' settings, under About the pictures).')}<br>
   ${t('QR codes: QR Code Generator for JavaScript by Kazuhiko Arase (MIT) and jsQR by Cosmo Wolfe (Apache 2.0). "QR Code" is a registered trademark of DENSO WAVE.')}<br>
   ${t('Arcade and its games are open source under the MIT licence.')}</div>
   <div class="btns"><button class="ghost" data-close>${t('Close')}</button></div>`); }

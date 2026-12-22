@@ -25,7 +25,7 @@ async def main():
         check('identity card: avatar drawn', await pg.evaluate("!!document.querySelector('#idCard .av svg rect')"))
         check('no "Arcade level" anywhere on home', 'Arcade level' not in await pg.evaluate("document.querySelector('#home').textContent"))
         check('no New badges for games that existed before 0.11', await pg.evaluate("document.querySelectorAll('.tag').length")==0)
-        check('Coming soon is its own row, not a card', await pg.evaluate("!document.querySelector('.game[data-g=nonogram]')&&document.querySelector('#soon').textContent.includes('Nonograms')"))
+        check('Nonograms is a card, and no empty Coming soon row', await pg.evaluate("!!document.querySelector('.game[data-g=nonograms]')&&!document.querySelector('#soon').textContent.trim()"))
         first=await pg.evaluate("document.querySelector('.game').dataset.g"); check('Recent sort: last played first', first=='sweep', first)
         # favourite
         await pg.click('[data-fav=sudoku]'); await pg.wait_for_timeout(200)

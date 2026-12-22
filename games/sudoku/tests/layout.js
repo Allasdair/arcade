@@ -10,7 +10,7 @@ let pass=0, fail=0; const ok=(c,m)=>{ if(c) pass++; else { fail++; console.log('
 (async()=>{ const exe=['/usr/bin/google-chrome','/usr/bin/chromium'].find(f=>fs.existsSync(f));
   const b=await pw.chromium.launch(exe?{executablePath:exe}:{}); const t0=Date.now(); const missAll=new Set();
   async function page(w,lang,h){ const ctx=await b.newContext({viewport:{width:w,height:h||740},hasTouch:true,locale:lang==='de'?'de-DE':'en-US'});
-    await ctx.addInitScript(l=>{ window.__i18nMiss=new Set(); if(l) localStorage.setItem('sudoku.v1',JSON.stringify({v:1,xp:0,lang:l,seenVer:'0.1.0'})); },lang==='de'?'de':'');
+    await ctx.addInitScript(l=>{ window.__i18nMiss=new Set(); if(l) localStorage.setItem('sudoku.v1',JSON.stringify({v:1,xp:0,lang:l,seenVer:'0.1.1'})); },lang==='de'?'de':'');
     const p=await ctx.newPage(); p.errs=[]; p.on('pageerror',e=>p.errs.push(e.message)); await p.goto(FILE); await p.waitForTimeout(250); return p; }
   const noSide=async(p,what)=>{ const r=await p.evaluate(()=>{ const bad=[]; const chk=el=>{ if(el&&el.scrollWidth>el.clientWidth+1) bad.push((el.id||el.className)+' '+el.scrollWidth+'>'+el.clientWidth); };
       chk(document.documentElement); $$('.screen.on .scroll').forEach(chk); if(sheetOn) chk($('#sheet')); if(cur==='game'){ chk($('.gcol')); chk($('#pad')); }

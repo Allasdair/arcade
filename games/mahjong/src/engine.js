@@ -178,7 +178,8 @@ function tickClock(st,ms){ if(st.over) return false; st.t+=ms; if(st.ta){ st.ta.
 function boardPrint(lid,faces){ let h=2166136261; const add=v=>{ h^=v&255; h=Math.imul(h,16777619); };
   for(const c of lid) add(c.charCodeAt(0)); for(const f of faces) add(f+1); return (h>>>0).toString(16).padStart(8,'0'); }
 
-// ---------- par time: about 1.1 s per pair for a casual player, adjusted by grade and layer depth ----------
+// ---------- rough par time ----------
+// Only a fallback for a board the player model in solver.js (estimatePar) can't finish: about 3 s a pair, by grade and depth.
 const GRADE_PAR={easy:1,normal:1.1,hard:1.2,expert:1.3};
 function parTime(L,grade,tiles){ const pairs=(tiles||L.n)/2; const depth=1+.05*Math.max(0,L.layers-2);
-  return Math.ceil(pairs*1.1*GRADE_PAR[grade||'normal']*depth/5)*5; }
+  return Math.ceil(pairs*3*GRADE_PAR[grade||'normal']*depth/5)*5; }

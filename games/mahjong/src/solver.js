@@ -97,3 +97,52 @@ function gradeBoard(L,faces,seed,runs){ runs=runs||GRADE_RUNS; let w=0; const rn
 function* gradeGen(L,faces,seed,runs){ runs=runs||GRADE_RUNS; let w=0; const rng=seedRng('grade|'+seed);
   for(let r=0;r<runs;r++){ if(botPlay(L,faces,new Array(L.n).fill(0),rng).win) w++; yield r; }
   const rate=w/runs; return {rate,grade:gradeOf(rate)}; }
+
+// ---------- par time: a model of a steady human player (v0.1.1) ----------
+// The blind bot plays the board; each pair is timed as a person would take it:
+//   spot and tap two tiles (PARM.tap)
+// + find a pair: look at free tiles until one has a free partner. With F free tiles of which Q have a free partner,
+//   that's about F/Q looks, each a glance (PARM.look) plus a scan of the free tiles for its partner (PARM.scan × F)
+// + a moment's thought when three of a kind are free (PARM.choice)
+// + panning and zooming on big boards (PARM.pan per pair, when tiles are small at fit-to-screen)
+// When stuck it shuffles (PARM.shuffle) where shuffles are allowed; otherwise the run counts as lost.
+// Par = the median of several runs × PARM.slack, rounded up to 5 s. Fog adds PARM.fog; with no shuffles allowed a player
+// has to take more care (PARM.careful), and a campaign puzzle is all about thinking ahead (PARM.puzzle). Tuned so a focused, unhurried
+// player beats par on a good run: about 2:30 for 72 tiles, 4:00 for 108, 6:00–7:00 for 144.
+const PARM={tap:1.25,look:.4,scan:.045,choice:1.2,pan:.5,shuffle:6,slack:1.1,fog:1.15,careful:1.15,puzzle:1.5,runs:9,capLooks:8};
+function playerRun(L,faces0,gone0,rng,opts){ const faces=faces0.slice(), gone=gone0.slice(), keyOf=()=>faces.map(matchKey);
+  let keys=keyOf(); const removed=new Int16Array(36), total=new Int16Array(36);
+  for(let i=0;i<L.n;i++){ total[keys[i]]++; if(gone[i]) removed[keys[i]]++; }
+  let left=gone.reduce((a,g)=>a+(g?0:1),0), t=0, shuffles=0;
+  while(left>0){ const free=freeList(L,gone), groups=new Map();
+    for(const i of free){ const k=keys[i]; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(i); }
+    let Q=0; for(const g of groups.values()) if(g.length>=2) Q+=g.length;
+    if(!Q){ // stuck: shuffle the faces the way the game does, if allowed
+      if(!opts.shuffles||shuffles>=12) return null;
+      const order=buildOrder(L,gone,rng); if(!order) return null;
+      const by=new Map(); for(let i=0;i<L.n;i++) if(!gone[i]){ const k=keys[i]; if(!by.has(k)) by.set(k,[]); by.get(k).push(faces[i]); }
+      const slots=[]; for(const fs of by.values()){ shuffleArr(fs,rng); for(let k=0;k+1<fs.length;k+=2) slots.push([fs[k],fs[k+1]]); }
+      shuffleArr(slots,rng); order.forEach(([a,b],k)=>{ faces[a]=slots[k][0]; faces[b]=slots[k][1]; }); keys=keyOf();
+      shuffles++; t+=PARM.shuffle; continue; }
+    const F=free.length;
+    t+=PARM.tap+Math.min(PARM.capLooks,F/Q)*(PARM.look+PARM.scan*F)+(opts.pan||0);
+    // the bot's choice: all of a kind when it can, else pairs that free the most tiles, else random
+    let pick=null;
+    for(const [k,g] of groups) if(g.length===4||(g.length>=2&&g.length===total[k]-removed[k])){ pick=[g[0],g[1]]; break; }
+    if(!pick){ const moves=[]; for(const g of groups.values()){ for(let x=0;x<g.length;x++) for(let y=x+1;y<g.length;y++) moves.push([g[x],g[y]]); }
+      let best=-1, top=[]; for(const m of moves){ gone[m[0]]=gone[m[1]]=1; let f=0;
+        for(const tt of new Set([...L.below[m[0]],...L.below[m[1]],...L.left[m[0]],...L.right[m[0]],...L.left[m[1]],...L.right[m[1]]])) if(isFree(L,gone,tt)) f++;
+        gone[m[0]]=gone[m[1]]=0; if(f>best){ best=f; top=[m]; } else if(f===best) top.push(m); }
+      pick=best>0?top[Math.floor(rng()*top.length)]:moves[Math.floor(rng()*moves.length)]; }
+    if(groups.get(keys[pick[0]]).length===3) t+=PARM.choice;
+    gone[pick[0]]=gone[pick[1]]=1; removed[keys[pick[0]]]+=2; left-=2; }
+  return t; }
+// opts: {fog, shuffles (allowed?), puzzle, tileW (tile width at fit, px, to decide whether panning is needed)}
+function* estimateParGen(L,faces,gone,seed,opts){ opts=Object.assign({shuffles:true},opts||{}); const rng=seedRng('par|'+seed);
+  const pan=L.n>=144||(opts.tileW&&opts.tileW<36)?PARM.pan:0, times=[];
+  for(let r=0;r<PARM.runs*3&&times.length<PARM.runs;r++){ const t=playerRun(L,faces,gone,rng,{shuffles:opts.shuffles,pan}); if(t!=null) times.push(t); yield r; }
+  if(!times.length) for(let r=0;r<PARM.runs;r++){ const t=playerRun(L,faces,gone,rng,{shuffles:true,pan}); if(t!=null) times.push(t); yield r; } // a no-shuffle board the bot can't finish: time it with shuffles
+  if(!times.length) return parTime(L,'normal',gone.filter(g=>!g).length);
+  times.sort((a,b)=>a-b); const med=times[times.length>>1]*(opts.fog?PARM.fog:1)*(opts.shuffles?1:PARM.careful)*(opts.puzzle?PARM.puzzle:1)*PARM.slack;
+  return Math.ceil(med/5)*5; }
+const estimatePar=(L,faces,gone,seed,opts)=>runGen(estimateParGen(L,faces,gone,seed,opts));

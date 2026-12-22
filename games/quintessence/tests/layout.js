@@ -10,7 +10,7 @@ let pass=0, fail=0; const ok=(c,m)=>{ if(c) pass++; else { fail++; console.log('
 (async()=>{ const exe=['/usr/bin/google-chrome','/usr/bin/chromium'].find(f=>fs.existsSync(f));
   const b=await pw.chromium.launch(exe?{executablePath:exe}:{}); const t0=Date.now(); const missAll=new Set();
   async function page(w,lang,h,url){ const ctx=await b.newContext({viewport:{width:w,height:h||740},hasTouch:true,locale:lang==='de'?'de-DE':'en-US'});
-    await ctx.addInitScript(l=>{ window.__i18nMiss=new Set(); if(!localStorage.getItem('quintessence.v1')) localStorage.setItem('quintessence.v1',JSON.stringify({v:1,xp:0,lang:l||'en',seenVer:'0.1.0'})); },lang==='de'?'de':'');
+    await ctx.addInitScript(l=>{ window.__i18nMiss=new Set(); if(!localStorage.getItem('quintessence.v1')) localStorage.setItem('quintessence.v1',JSON.stringify({v:1,xp:0,lang:l||'en',seenVer:'0.1.1'})); },lang==='de'?'de':'');
     const p=await ctx.newPage(); p.errs=[]; p.reqs=[]; p.on('pageerror',e=>p.errs.push(e.message)); p.on('request',r=>{ if(!r.url().startsWith('file:')&&!r.url().startsWith('data:')&&!r.url().startsWith('blob:')) p.reqs.push(r.url()); });
     await p.goto(url||FILE); await p.waitForTimeout(250); return p; }
   const noSide=async(p,what)=>{ const r=await p.evaluate(()=>{ const bad=[]; const chk=el=>{ if(el&&el.scrollWidth>el.clientWidth+1) bad.push((el.id||el.className)+' '+el.scrollWidth+'>'+el.clientWidth); };

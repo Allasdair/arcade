@@ -1,0 +1,8 @@
+{
+  "name": "nonograms",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nonograms for the Arcade: solve the grid, reveal the picture.",
+  "scripts": { "test": "node tests/run.js", "layout": "python3 build.py && node tests/layout.js", "build": "python3 build.py", "pictures": "node tools/build_levels.js && node tools/build_pictures.js", "preview": "node tools/preview.js" },
+  "devDependencies": { "playwright": "^1.49.0" }
+}

@@ -29,7 +29,7 @@ function heatAt(h){ h=Math.max(0,Math.min(100,+h||0)); const o={heat:h}; let i=0
   return o; }
 // enemy types brought in by heat in Classic and seeded stages (the campaign lists its own)
 const TYPE_HEAT={krill:0,dart:0,nautilus:0,jelly:30,spout:40,shellback:58,siren:66};
-const MID_W={dart:30,jelly:24,spout:22,shellback:20,siren:14}; // weights for the middle rows
+const MID_W={dart:30,jelly:24,spout:22,shellback:20,siren:14,tumbler:16,hooper:14,stormcell:12,sapper:14,eclipser:14,smogger:12}; // weights for the middle rows
 
 // ---------- the stage clock ----------
 const SOFT_T=2700;      // 45 s after the formation fills: the rest dive more often
@@ -75,7 +75,8 @@ const DAILY_DAYS=[
  {type:'either',heat:58,mods:[2,2]}];   // Saturday
 const DAILY_XP=20;
 // ---------- XP ----------
-const STAR_XP=[6,10,15], CAMP_XP=[75,150,225];
+// per campaign (Pluto first): XP for each new star, and for finishing the campaign
+const STAR_XP=[4,8,9,10,11,12,13,14,15,16], CAMP_XP=[50,150,165,180,195,210,225,240,255,300];
 // Classic: milestones every 5 stages pay 25 XP, rising by 5, max 50 each and 200 a run
 const MILESTONE_EVERY=5;
 // ---------- scoring ----------

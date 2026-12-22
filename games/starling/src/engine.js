@@ -49,8 +49,43 @@ const ETYPES={
  spout:{r:23,hp:2,pts:[120,240],dive:'swoop'},
  shellback:{r:25,hp:2,pts:[140,280],dive:'swoop'},
  siren:{r:24,hp:2,pts:[160,320],dive:'swoop'},
+ tumbler:{r:22,hp:2,pts:[150,300],dive:'swoop'},hooper:{r:22,hp:2,pts:[160,320],dive:'swoop'},stormcell:{r:24,hp:3,pts:[180,360],dive:'swoop'},
+ sapper:{r:22,hp:2,pts:[160,320],dive:'swoop'},eclipser:{r:22,hp:2,pts:[180,360],dive:'swoop'},smogger:{r:24,hp:3,pts:[170,340],dive:'swoop'},
+ blinker:{r:20,hp:2,pts:[180,360],dive:'swoop'},flare:{r:22,hp:2,pts:[170,340],dive:'swoop'},
  mini:{r:14,hp:1,pts:[30,60],dive:'swoop'}};
 const ENEMY_IDS=['krill','dart','nautilus','jelly','spout','shellback','siren'];
+// the worlds' unique units (Neptune's is the Siren):
+//  Tumbler (Uranus) flies on its side and rolls a half-slot left and right in formation, and weaves as it dives;
+//  Hooper (Saturn) keeps two rings orbiting it that each stop one shot (a hit for accuracy), regrowing one every 6 s;
+//  Stormcell (Jupiter) bends your shots toward itself inside STORM_PULL_R, so it can pull them off other targets.
+const TUMBLE_PER=120, TUMBLE_ROLL=22, TUMBLE_DIVE=38, HOOPS=2, HOOP_R=11, HOOP_DIST=44, HOOP_REGROW=360, STORM_PULL_R=170, STORM_PULL=0.55;
+function tumbleOff(e){ if(e.mode==='dive') return TUMBLE_DIVE*sinI(e.t*3); const c=e.t%TUMBLE_PER, h=TUMBLE_PER/2, A=SLOT_DX*0.45;
+  const v=c<h-TUMBLE_ROLL?1:c<h?1-2*(c-(h-TUMBLE_ROLL))/TUMBLE_ROLL:c<TUMBLE_PER-TUMBLE_ROLL?-1:-1+2*(c-(TUMBLE_PER-TUMBLE_ROLL))/TUMBLE_ROLL; return A*v; }
+function hoopPos(e,i){ const a=(e.t*2+i*128)&255; return [e.x+HOOP_DIST*cosI(a),e.y+HOOP_DIST*0.55*sinI(a)]; }
+function stormPull(st){ const cells=st.enemies.filter(e=>e.k==='stormcell'&&e.mode!=='wait'&&e.y>-20); if(!cells.length) return;
+  for(const b of st.bullets){ if(b.lance) continue; for(const c of cells){ const dx=c.x-b.x, dy=c.y-b.y, d=hyp(dx,dy); if(d>STORM_PULL_R||d<1||dy>0) continue;
+      const f=STORM_PULL*(1-d/STORM_PULL_R); b.vx=clamp(b.vx+dx/d*f,-9,9); } } }
+//  Sapper (Mars) lays a mine as each dive reaches the flight zone; mines hit the ship, a shot clears one (a hit for accuracy),
+//    and they clear themselves after MINE_T;
+//  Eclipser (the Moon) can't be seen in the dark: it shows for LIT_T when a shot passes close, it fires or it's hit,
+//    and aimed auto-fire ignores it while it's unseen;
+//  Smogger (Venus) leaves acid clouds that drift down and hide enemy shots inside them (drawn over the shots).
+const MINE_R=13, MINE_T=300, MINE_CAP=6, LIT_T=70, LIT_R=110, SMOG_EVERY=210, SMOG_T=330, SMOG_R=64, SMOG_CAP=6;
+function uniqueStep(st){ st.mines=st.mines||[]; st.clouds=st.clouds||[];
+  for(const m of st.mines) m.t--; st.mines=st.mines.filter(m=>m.t>0);
+  for(const c of st.clouds){ c.t--; c.y+=0.4; } st.clouds=st.clouds.filter(c=>c.t>0&&c.y<FH+SMOG_R);
+  for(const e of st.enemies){ if(e.mode==='wait') continue;
+    if(e.k==='sapper'){ if(e.mode!=='dive') e.mined=0; else if(!e.mined&&e.y>st.zoneTop+30&&e.y<FH-40){ e.mined=1; if(st.mines.length<MINE_CAP){ st.mines.push({id:st.nid++,x:e.x,y:e.y,t:MINE_T}); st.ev.push({e:'mine',x:e.x,y:e.y}); } } }
+    else if(e.k==='smogger'){ if(e.t%SMOG_EVERY===SMOG_EVERY>>1&&e.y>40&&st.clouds.length<SMOG_CAP){ st.clouds.push({x:e.x,y:e.y+18,r:SMOG_R,t:SMOG_T}); st.ev.push({e:'smog',x:e.x,y:e.y}); } }
+    else if(e.k==='eclipser'){ if(e.lit>0) e.lit--; if(e.flash>0) e.lit=LIT_T; for(const b of st.bullets){ if(Math.abs(b.x-e.x)<LIT_R&&Math.abs(b.y-e.y)<LIT_R){ e.lit=LIT_T; break; } } } } }
+//  Blinker (Mercury) hops sideways: up to BLINK_DX every BLINK_EVERY ticks in formation, every BLINK_DIVE in a dive;
+//  Flare (the Sun) bursts into a ring of FLARE_N slow shots when destroyed, so don't kill one close by.
+const BLINK_EVERY=110, BLINK_DIVE=40, BLINK_DX=70, FLARE_N=8, FLARE_V=0.55;
+function blinkStep(st,e){ const every=e.mode==='dive'?BLINK_DIVE:BLINK_EVERY; if(e.mode!=='form'&&e.mode!=='dive'){ e.bx=0; return; }
+  if(e.t%every===every-1){ const nx=Math.round((rnd(st.rng)*2-1)*BLINK_DX); st.ev.push({e:'blink',x:e.x,y:e.y,dx:nx-(e.bx||0)}); e.bx=nx; }
+  e.x=clamp(e.x+(e.bx||0),20,FW-20); }
+function flareBurst(st,e){ const v=st.stage.H.shotV*FLARE_V; for(let i=0;i<FLARE_N;i++){ const a=i*256/FLARE_N+16; st.ebul.push({k:'drop',x:e.x,y:e.y,vx:dirX(a)*v,vy:Math.abs(dirY(a))*v*(dirY(a)<0?-1:1),r:5,t:0}); }
+  st.ev.push({e:'flare',x:e.x,y:e.y}); }
 const SHELL_ARC=30;                   // the Shellback's shell covers ±30 steps (≈ ±42°) around where it faces
 const TETHER_T=80, TETHER_LEN=480, TETHER_W=34; // the tendrils reach down through the flight zone
 const IBOMB_T=55, IBOMB_V=2.4;
@@ -65,7 +100,7 @@ function newRun(cfg){ const c=Object.assign({mode:'classic',diff:'normal',heat0:
     ship:{x:FW/2,y:SHIP_Y0,vx:0,vy:0,dead:0,prot:PROT_T,inv:0,roll:0,rollV:0,rollCd:0,lastDir:1,fireCd:0,shield:!!c.assist,ceil:0,push:null},
     wing:c.wingStart?{state:'on',x:FW/2+WING_DX,y:SHIP_Y0,since:0}:null,
     in:{left:0,right:0,up:0,down:0,fire:0,firePress:0,mx:0,my:0,rollP:0,bombP:0},
-    bullets:[],ebul:[],enemies:[],pups:[],hazards:[],boss:null,storm:null,
+    bullets:[],ebul:[],enemies:[],pups:[],hazards:[],mines:[],clouds:[],boss:null,storm:null,
     form:{t:0,sway:26,breath:0},stage:null,vh:{},vid:0,
     score:0,lives:c.lives,nextLife:LIFE_EVERY,combo:{n:0,t:0},power:{spread:0,rapid:0,lance:0},bombs:0,
     stats:{volleys:0,vhits:0,shots:0,kills:0,diveKills:0,diveKillsMax:0,livesLost:0,comboMax:0,rolls:0,closeCall:0,rescues:0,wingStages:0,wingMax:0,
@@ -79,11 +114,14 @@ function stageCount(st){ const c=st.cfg; return c.mode==='campaign'?c.stages.len
 function stageSpec(st,n){ const c=st.cfg;
   if(c.mode==='campaign') return Object.assign({seed:`${c.seed}|s${n}`},c.stages[n-1]);
   const raw=c.heat0+c.rise*(n-1), heat=c.mode==='daily'?c.heat0+Math.min(12,(n-1)*1.5):Math.min(100,raw), seed=`${c.seed}|s${n}`, surge=c.mode==='classic'?Math.max(0,raw-100)*SURGE_PER:0;
-  const types=ENEMY_IDS.filter(k=>TYPE_HEAT[k]<=heat);
-  if(c.mode==='daily'){ const m=c.mission; if(m.type==='boss') return {t:'b',heat,seed,boss:assembleBoss(c.seed+'|boss',heat)}; return {t:'n',heat,seed,types,survive:m.type==='survive'}; }
-  if(n%5===0) return {t:'b',heat,seed,surge,boss:assembleBoss(seed+'|boss',heat)};
-  if(n%4===0) return {t:'g',heat,seed,types};
-  return {t:'n',heat,seed,types,surge}; }
+  // the world tour: Classic visits Pluto to the Sun, ten stages each, then starts again; the Daily flies the day's world.
+  // A world's own unique unit joins its stages from heat 20 (none on Pluto), and its seeded flagships take its names.
+  const W=worldOf(c,n), types=ENEMY_IDS.filter(k=>TYPE_HEAT[k]<=heat&&(k!=='siren'||W.id==='neptune')); if(W.unique&&W.unique!=='siren'&&heat>=20) types.push(W.unique);
+  if(c.mode==='daily'){ const m=c.mission; if(m.type==='boss') return {t:'b',heat,seed,world:W.id,boss:assembleBoss(c.seed+'|boss',heat,W.id)}; return {t:'n',heat,seed,types,world:W.id,survive:m.type==='survive'}; }
+  if(n%5===0) return {t:'b',heat,seed,surge,world:W.id,boss:assembleBoss(seed+'|boss',heat,W.id)};
+  if(n%4===0) return {t:'g',heat,seed,world:W.id,types:types.filter(k=>k!=='siren')};
+  return {t:'n',heat,seed,types,surge,world:W.id}; }
+const worldOf=(c,n)=>c.mode==='daily'?(CAMP_BY[c.world]||CAMPAIGNS[1]):c.mode==='classic'?CAMPAIGNS[Math.floor((n-1)/10)%CAMPAIGNS.length]:CAMP_BY[c.world]||CAMPAIGNS[1];
 // the heat values in effect, after the run's modifiers
 function stageHeat(st,heat,swarm){ const c=st.cfg, H=heatAt(heat);
   if(c.speed!==1){ H.espd*=c.speed; H.diveSpd*=c.speed; }
@@ -94,7 +132,7 @@ function stageHeat(st,heat,swarm){ const c=st.cfg, H=heatAt(heat);
 function startStage(st,n){ const sp=stageSpec(st,n), H=surgeHeat(stageHeat(st,sp.heat,sp.swarm),sp.surge||0), R=rngFrom(sp.seed);
   // campaign density (cfg.dens = [formation ×, extra dive groups]): The Rings and The Deep field bigger formations than their heat alone gives
   if(st.cfg.dens&&sp.t==='n'){ H.formSize=Math.min(40,Math.round(H.formSize*st.cfg.dens[0])); H.maxDivers+=st.cfg.dens[1]; }
-  st.stage={n,t:sp.t,heat:sp.heat,H,tick:0,full:false,fullT:0,soft:false,diveT:90,formFireT:Math.round(H.formFireEvery),
+  st.stage={n,t:sp.t,heat:sp.heat,world:sp.world||st.cfg.world||null,H,tick:0,full:false,fullT:0,soft:false,diveT:90,formFireT:Math.round(H.formFireEvery),
     kills:0,diveKills:0,volleys:0,vhits:0,hit:false,wingAll:!!(st.wing&&st.wing.state==='on'),groups:{},lastSpawn:0,survive:!!sp.survive,
     bossT:0,par:0};
   st.zoneTop=FH*(1-ZONE_FRAC); st.form.t=0; st.form.breath=0; st.hazards=[]; st.storm=null;
@@ -104,7 +142,7 @@ function startStage(st,n){ const sp=stageSpec(st,n), H=surgeHeat(stageHeat(st,sp
   st.ev.push({e:'stage',n,t:sp.t,boss:st.boss?st.boss.name:null}); }
 
 // ---------- building a stage ----------
-function mkEnemy(st,k,o){ const T=ETYPES[k]; return Object.assign({id:st.nid++,k,r:T.r,hp:T.hp,maxHp:T.hp,x:-99,y:-99,vx:0,vy:0,a:128,mode:'wait',wt:0,slot:null,
+function mkEnemy(st,k,o){ const T=ETYPES[k]; return Object.assign({id:st.nid++,k,r:T.r,hp:T.hp,maxHp:T.hp,hoops:k==='hooper'?HOOPS:0,x:-99,y:-99,vx:0,vy:0,a:128,mode:'wait',wt:0,slot:null,
   path:null,s:0,pi:0,flash:0,dv:null,fp:null,fpi:0,efire:0,lead:0,esc:0,escDead:0,carry:0,unit:0,gid:0,t:0},o||{}); }
 function pickW(R,ws){ let tot=0; for(const [,w] of ws) tot+=w; let r=rnd(R)*tot; for(const [k,w] of ws){ r-=w; if(r<0) return k; } return ws[0][0]; }
 function buildFormation(st,sp,H,R){ const types=sp.types||['krill'], n=H.formSize, hasN=types.includes('nautilus');
@@ -204,7 +242,7 @@ function enemyAbove(st){ const sh=st.ship, xs=[sh.x], lance=st.power.lance>0; if
     for(const x of xs){ const dx=x-px; if(Math.abs(dx)>=r) continue;
       if(o.k==='shellback'&&!lance){ const dy=Math.sqrt(Math.max(0,rr*rr-dx*dx)); if(Math.abs(angDiff(o.a,angOf(dx,dy)))<=SHELL_ARC) continue; }
       return true; } return false; };
-  for(const e of st.enemies){ if(e.mode==='wait'||e.y<-10||e.y>sh.y-10) continue; if(meets(e)&&(lance||pendingHits(st,e)<e.hp)) return true; }
+  for(const e of st.enemies){ if(e.mode==='wait'||e.y<-10||e.y>sh.y-10||e.k==='eclipser'&&!(e.lit>0)) continue; if(meets(e)&&(lance||pendingHits(st,e)<e.hp)) return true; }
   const b=st.boss; if(b&&!b.entering) for(const p of b.parts){ if(!p.alive||p.covered||p.y>sh.y) continue; if(meets(p)&&(lance||pendingHits(st,p)<p.hp)) return true; }
   return false; }
 function volleysLive(st){ const s=new Set(); for(const b of st.bullets) s.add(b.vid); return s.size; }
@@ -297,7 +335,7 @@ function unitDive(st,e,x,y){ const sh=st.ship, R=st.rng, zt=st.zoneTop, s=x<FW/2
 
 // ---------- moving everything ----------
 function moveAll(st){ const H=st.stage.H;
-  for(const b of st.bullets){ b.x+=b.vx; b.y+=b.vy; } st.bullets=st.bullets.filter(b=>b.y>-20&&b.x>-20&&b.x<FW+20&&!b.dead);
+  stormPull(st); uniqueStep(st); for(const b of st.bullets){ b.x+=b.vx; b.y+=b.vy; } st.bullets=st.bullets.filter(b=>b.y>-20&&b.x>-20&&b.x<FW+20&&!b.dead);
   ebulStep(st);
   for(const e of st.enemies.slice()) if(st.enemies.indexOf(e)>=0) enemyStep(st,e,H);
   for(const p of st.pups) p.y+=PUP_V; st.pups=st.pups.filter(p=>p.y<FH+30);
@@ -348,6 +386,9 @@ function enemyStep(st,e,H){ if(e.flash>0) e.flash--; e.t++;
         else { removeEnemy(st,e); return; }
         e.dv=null; break; } }
     const Q=D.segs[D.i].p, t=Math.min(1,D.t); e.x=bez(Q[0],Q[2],Q[4],Q[6],t); e.y=bez(Q[1],Q[3],Q[5],Q[7],t); break; } }
+  if(e.k==='tumbler'&&(e.mode==='form'||e.mode==='dive')) e.x=clamp(e.x+tumbleOff(e),20,FW-20);
+  if(e.k==='blinker') blinkStep(st,e);
+  if(e.k==='hooper'&&e.hoops<HOOPS&&e.t%HOOP_REGROW===0) e.hoops++;
   const ovx=e.vx, ovy=e.vy; e.vx=e.x-px; e.vy=e.y-py; e.ax=clamp(e.vx-ovx,-1,1); e.ay=clamp(e.vy-ovy,-1,1);
   // facing: follows the direction of travel (turning at a limited rate); in formation enemies face down
   const tgtA=e.mode==='form'||e.mode==='perch'||e.mode==='tether'?128:(Math.abs(e.vx)+Math.abs(e.vy)>0.3?angOf(e.vx,e.vy):e.a);
@@ -370,9 +411,16 @@ function buildGrid(list){ const g=new Map(); for(const e of list){ if(e.mode==='
 function nearIn(g,x,y,r){ const out=[]; const x0=Math.floor((x-r)/CELL), x1=Math.floor((x+r)/CELL), y0=Math.floor((y-r)/CELL), y1=Math.floor((y+r)/CELL);
   for(let cx=x0;cx<=x1;cx++) for(let cy=y0;cy<=y1;cy++){ const a=g.get((cx+16)*4096+(cy+16)); if(a) for(const e of a) if(!out.includes(e)) out.push(e); } return out.sort((a,b)=>a.id-b.id); }
 function collide(st){ const sh=st.ship, G=buildGrid(st.enemies), live=new Set(st.enemies);
-  for(const b of st.ebul) if(!b.id) b.id=st.nid++;
+  const ecl=st.enemies.filter(e=>e.k==='eclipser'&&e.mode!=='wait');
+  for(const b of st.ebul) if(!b.id){ b.id=st.nid++; for(const e of ecl) if(Math.abs(b.x-e.x)<e.r+12&&Math.abs(b.y-e.y)<e.r+16) e.lit=LIT_T; }
+  if(st.mines&&st.mines.length){ for(const b of st.bullets){ if(b.dead) continue; for(const m of st.mines){ if(m.t>0&&(b.x-m.x)*(b.x-m.x)+(b.y-m.y)*(b.y-m.y)<=(MINE_R+BUL_R)*(MINE_R+BUL_R)){ m.t=0; if(!b.lance) b.dead=1; volleyHit(st,b.vid); st.ev.push({e:'mineGone',x:m.x,y:m.y}); break; } } }
+    if(!sh.dead) for(const m of st.mines){ if(m.t>0&&(sh.x-m.x)*(sh.x-m.x)+(sh.y-m.y)*(sh.y-m.y)<=(MINE_R+SHIP_HR)*(MINE_R+SHIP_HR)&&sh.inv<=0&&sh.prot<=0){ m.t=0; st.ev.push({e:'mineGone',x:m.x,y:m.y}); shipHit(st,'mine'); break; } }
+    st.mines=st.mines.filter(m=>m.t>0); }
   // player bullets vs enemies, then the boss
+  const hoopers=st.enemies.filter(e=>e.k==='hooper'&&e.hoops>0&&e.mode!=='wait');
   for(const b of st.bullets){ if(b.dead) continue;
+    for(const e of hoopers){ if(e.hoops<=0||b.lance) continue; for(let i=0;i<e.hoops;i++){ const [hx,hy]=hoopPos(e,i), rr=HOOP_R+BUL_R; if((b.x-hx)*(b.x-hx)+(b.y-hy)*(b.y-hy)<=rr*rr){ e.hoops--; b.dead=1; volleyHit(st,b.vid); st.ev.push({e:'hoop',x:hx,y:hy}); break; } } if(b.dead) break; }
+    if(b.dead) continue;
     for(const e of nearIn(G,b.x,b.y,BUL_R+2)){ if(!live.has(e)||b.hit.includes(e.id)) continue; const rr=e.r+BUL_R; if((b.x-e.x)*(b.x-e.x)+(b.y-e.y)*(b.y-e.y)>rr*rr) continue;
       b.hit.push(e.id);
       if(e.k==='shellback'&&!b.lance&&Math.abs(angDiff(e.a,angOf(b.x-e.x,b.y-e.y)))<=SHELL_ARC){ e.flash=2; st.ev.push({e:'clank',x:b.x,y:b.y}); b.dead=1; break; }
@@ -411,7 +459,7 @@ function hitEnemy(st,e,n,b,src){ if(st.enemies.indexOf(e)<0) return false; e.hp-
   if(e.hp>0){ st.ev.push({e:'hit',x:e.x,y:e.y,k:e.k}); return false; }
   killEnemy(st,e,src); return true; }
 function killEnemy(st,e,src){ const T=ETYPES[e.k], diving=e.mode==='dive'||e.mode==='tether'||(e.mode==='home'&&e.y>FORM_TOP+SLOT_DY*5)||e.unit&&e.mode!=='perch';
-  removeEnemy(st,e); st.stats.kills++; st.stage.kills++;
+  removeEnemy(st,e); st.stats.kills++; st.stage.kills++; if(e.k==='flare'&&!st.ship.dead) flareBurst(st,e);
   if(st.combo.t>0) st.combo.n++; else st.combo.n=0; st.combo.t=COMBO_T; st.stats.comboMax=Math.max(st.stats.comboMax,st.combo.n);
   let base=T.pts[diving?1:0];
   if(e.k==='nautilus'&&diving&&e.esc) base*=1+(e.escDead||0); // escorts shot before their Nautilus: 400 → 800 → 1600
@@ -463,6 +511,7 @@ function fingerprint(st){ const a=[st.tick,st.score,st.lives,st.enemies.length,s
 const BOT_KINDS={casual:{react:12,T:24,tol:1.15,roll:0.3,bomb:0.4,margin:6,spray:0.05,pup:0.6,miss:18,seen:300,lag:8},strong:{react:4,T:36,tol:0.6,roll:0.9,bomb:0.9,margin:12,spray:0,pup:1,miss:5,seen:420,lag:3}};
 function botThreats(st,o){ const sh=st.ship, out=[], cols=[], miss=o?o.miss:0, seen=o?o.seen:460, lag=o?o.lag:0;
   for(const b of st.ebul){ if(b.k==='beam') continue; if(b.y>sh.y+30||Math.abs(b.x-sh.x)>360||b.y<sh.y-seen) continue; if(miss&&((((b.id||0)+(o.salt||0))*2654435761>>>0)>>>7)%100<miss) continue; out.push([b.x-b.vx*lag,b.y-b.vy*lag,b.vx,b.vy,b.r]); }
+  for(const m of st.mines||[]) out.push([m.x,m.y,0,0,MINE_R]);
   for(const e of st.enemies){ if(e.mode==='wait'||e.mode==='form'||e.mode==='perch') continue; if(e.y<st.zoneTop-260||e.y>sh.y+60) continue; out.push([e.x,e.y,e.vx,e.vy,e.r*0.8]);
     if(e.mode==='tether') cols.push([e.x,TETHER_W,0]); }
   const B=st.boss; if(B){ for(const o of B.bodies) out.push([o.x,o.y,0,B.mv.ch&&B.mv.ch.st==='down'?7:B.mv.ch&&B.mv.ch.st==='tele'?4:0,o.r*0.85]);

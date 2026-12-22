@@ -11,7 +11,7 @@ An ad-free, no-guess minesweeper. Every board can be cleared with logic alone. T
 - **Weekly challenge:** a rotating rule each week, with a badge for clearing it.
 - **Endless:** an ever-expanding map with milestones and expeditions.
 - **Post-game analysis:** 3BV, efficiency, where you hesitated and any guesses.
-- **League:** a monthly season that starts automatically on the 1st (League 0 was November 2026). Every day is a round: one shared board, one attempt, up to three stars (reach 75%, clear it, clear it with no hints under 2:30). Season tables add up stars, and players share one link that carries their whole month. There's no server or account. Rewards include medal flags, metal boards, the Pearl set and a Season Champion crown.
+- **League:** a monthly season that starts automatically on the 1st (League 0 was November 2026). Every day is a round: one shared board, one attempt, up to three stars (reach 75%, clear it, clear it with no hints under 3:00). Season tables add up stars, and players share one link that carries their whole month. There's no server or account. Rewards include medal flags, metal boards, the Pearl set and a Season Champion crown.
 - **Challenge codes:** send a friend your exact board and race their time, with no server or account.
 - **Progression:** levels, achievements and 60+ cosmetic unlocks. Everything is earned by playing; nothing is for sale.
 - **Accessibility:** colourblind-safe numbers, left-handed controls, a tap magnifier and reduced motion.

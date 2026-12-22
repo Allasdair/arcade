@@ -1,7 +1,7 @@
 // ===================== Linefall core =====================
 // Save, XP and levels, campaign stars and gating, records, Daily Blitz, achievements, cosmetics, backup and the
 // Arcade contract. No DOM: storage is passed in as {get(key), set(key,value)} so Node tests can run it.
-const VERSION='0.1.0', GAME_ID='linefall', KEY='linefall.v1', SUMKEY='arcade.summary.linefall', ARCADE_KEY='arcade.v1';
+const VERSION='0.1.1', GAME_ID='linefall', KEY='linefall.v1', SUMKEY='arcade.summary.linefall', ARCADE_KEY='arcade.v1';
 const MAXL=10, LV=[0,50,150,300,525,825,1225,1725,2375,3175]; // Sweep's first 10 steps: 50,100,150,225,300,400,500,650,800
 const levelOf=xp=>{ let l=1; while(l<MAXL&&xp>=LV[l]) l++; return l; };
 const SHARED=['appearance','motion','sfx','music','haptics','fullscreen','cb','lefty','lang'];

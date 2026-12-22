@@ -4,7 +4,7 @@ const {chromium}=PW; const path=require('path'), fs=require('fs');
 const DIST=path.join(__dirname,'..','dist'); let pass=0, fail=0; const ok=(c,m)=>{ if(c) pass++; else { fail++; console.log('  FAIL: '+m); } };
 const url=f=>'file://'+path.join(DIST,f);
 const exe=['/usr/bin/google-chrome','/usr/bin/chromium'].find(p=>fs.existsSync(p));
-const SEEN={seenVer:'0.1.0',howto:true};
+const SEEN={seenVer:'0.1.1',howto:true};
 async function page(b,o){ o=o||{}; const vp=o.vp||{width:390,height:844}; const ctx=await b.newContext({viewport:vp,hasTouch:o.touch!==false,isMobile:o.touch!==false&&vp.width<600,deviceScaleFactor:2});
   const p=await ctx.newPage(); p.errs=[]; p.on('pageerror',e=>p.errs.push(e.message)); p.on('console',m=>{ if(m.type()==='error'&&!(/ERR_FILE_NOT_FOUND/.test(m.text())&&(o.file||'').startsWith('mahjong/'))) p.errs.push(m.text()); });
   p.reqs=[]; p.on('request',r=>p.reqs.push(r.url()));

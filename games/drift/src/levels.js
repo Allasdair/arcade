@@ -3,7 +3,8 @@
 // rock speed, rock types, wrap, drones, power-ups, any twist) with a fixed seed, so its rock order is the same on
 // every attempt. The mix follows the kickoff: 1-3 basics, 4 introduces wrap, 5 and 9 a new rock type, 7 and 14
 // twists, 8 drone-heavy (Easy 8 introduces the Shield), 12 a storm of fast Smalls, 15 a boss.
-// Par times (the third star) come from the casual bot: median clear time × ~1.15 (tests/sim.js), rounded to 5 s.
+// Par times (the third star) are for people, not the bot: the casual bot's median clear time × 1.55 (tests/sim.js), rounded to 5 s.
+// A person dodges later, aims worse and waits longer between shots: bots slowed to that pace take 1.25–1.55× the casual bot.
 const fmtTime=s=>{ s=Math.max(0,Math.floor(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
 const fmtNum=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const CAMPAIGNS=[{id:'easy',name:'Easy',boss:'titan'},{id:'normal',name:'Normal',boss:'bastion'},{id:'hard',name:'Hard',boss:'leviathan'}];
@@ -14,9 +15,9 @@ const LEVEL_NAMES={
 const TWIST_NAMES={nobrake:'No brake',onelife:'One life',fog:'Fog',space:'True space',well:'Gravity well',storm:'Storm',drones:'Drone swarm',boss:'Boss',shield:'New: Shield'};
 const TYPE_NAMES={stone:'Stone',armour:'Armoured',volatile:'Volatile',ice:'Ice',magnet:'Magnetic',gold:'Gold'};
 const PUP_NAMES={spread:'Spread',rapid:'Rapid',pierce:'Pierce',shield:'Shield',shock:'Shockwave'};
-// Measured par times in seconds (casual-bot median × 1.15, 8 runs per level, 2026-11-24); see tests/sim.js.
-const PAR={e1:40,e2:65,e3:45,e4:45,e5:70,e6:65,e7:120,e8:85,e9:100,e10:90,e11:100,e12:45,e13:115,e14:115,e15:90,n1:140,n2:140,n3:140,n4:170,n5:165,n6:205,n7:270,n8:335,n9:265,n10:225,n11:235,n12:120,n13:275,n14:595,n15:240,h1:365,h2:375,h3:435,h4:480,h5:515,h6:400,h7:390,h8:655,h9:615,h10:565,h11:500,h12:270,h13:535,h14:675,h15:305};
-const NORMAL_PAR={easy:125,normal:330,hard:605}; // Normal mode at Normal density; scaled by density
+// Measured par times in seconds (casual-bot median × 1.55, 8 runs per level; medians from 2026-11-24, factor from 2026-12-22); see tests/sim.js.
+const PAR={e1:55,e2:90,e3:60,e4:60,e5:95,e6:90,e7:160,e8:115,e9:135,e10:120,e11:135,e12:60,e13:155,e14:155,e15:120,n1:190,n2:190,n3:190,n4:230,n5:220,n6:275,n7:365,n8:450,n9:355,n10:305,n11:315,n12:160,n13:370,n14:800,n15:325,h1:490,h2:505,h3:585,h4:645,h5:695,h6:540,h7:525,h8:885,h9:830,h10:760,h11:675,h12:365,h13:720,h14:910,h15:410};
+const NORMAL_PAR={easy:170,normal:445,hard:815}; // Normal mode at Normal density; scaled by density
 
 function recipe(ci,n){ const C=CAMPAIGNS[ci], D=DIFFS[C.id], id=C.id[0]+n;
   const range=[[8,20],[20,40],[40,60]][ci], count=n>=15?[6,10,8][ci]:Math.round(range[0]+(range[1]-range[0])*Math.min(1,(n-1)/13));

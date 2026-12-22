@@ -93,6 +93,10 @@ sec('solver: hints and the "still winnable?" check');
   // unwinnable positions are flagged: play a Draw 1, 1-pass game straight through the stock, then check
   for(let n=0;n<(QUICK?30:120);n++){ const st=deal(n,{draw:3,passes:1}); while(X.draw(st)); const C=X.makeWinCheck(st,200000); while(!C.result) C.step(1e5); if(C.result==='no') warned++; }
   ok(hinted>=5,'hints found ('+hinted+')'); eq(wrong,0,'never warns on a winnable position'); ok(warned>=3,'unwinnable positions flagged ('+warned+')');
+  // Draw 3 boards that can still be won although the fast search finds nothing: Hint must get a line that really wins
+  for(const pos of ['4,0,2,2;5;4;0,1,1,3,3,5,4;Y,Vp,T`l^,LOQm,tGsJ,KMnbIq,c]_UP;ojWNEakSdHFeRZgrXf','3,1,4,0;5;7;0,0,2,0,0,1,4;Z,XqVHTFRkP,ifbn`l,g,,Oe,sDILYrdpUGSEQ;Mm_ahJKotcjW','4,2,2,0;4;3;0,0,1,2,3,3,2;c,MfrdIUnSl^,jT,WRXJVHam_k,otQpb,eqE`,P]K;ZihFLGsgY']){
+    const st=X.newGame('x',{draw:3}); X.restore(st,pos); ok(X.solveAll(st,{limit:150000}).status==='fail','the fast search alone misses this win');
+    const C=X.makeWinCheck(st,150000); while(!C.result) C.step(1e5); eq(C.result,'yes','the full check finds it'); let won=false; try{ X.playActions(st,C.solution); won=X.canAutoComplete(st)||st.won; }catch(e){} ok(won,'its line replays to a win'); }
   // a timeout stays quiet
   const T=X.makeWinCheck(deal(9,{draw:3}),1); while(!T.result) T.step(1e5); ok(T.result!=='no','a timeout stays quiet ('+T.result+')'); }
 sec('slices');
@@ -189,5 +193,9 @@ sec('arcade contract');
   eq([X.KEY,X.SUMKEY],['solitaire.v1','arcade.summary.solitaire'],'storage keys'); ok(!/\.set\(ARCADE_KEY/.test(all),'arcade.v1 is never written');
   ok(!/#[a-z]+=/.test(app.replace(/#game-settings/g,'')),'no other page hashes'); }
 function FS(fs2){ return fs2.map(f=>fs.readFileSync(path.join(SRC,f),'utf8')).join('\n'); }
+
+{ // par times are set for people: at least 2 s a par move, and the levels' stored times match the bank's figures
+  ok(X.LEVELS.every(L=>L.parTime===X.parTimeOf(L.draw,L.grade,L.par)),'every level par time matches PAR_SPM');
+  ok(X.LEVELS.every(L=>L.parTime>=2*L.par),'no level asks for more than one par move every 2 s'); }
 
 const r=res(); console.log(`\n${r.fail?'FAILED':'ok'}: ${r.pass} passed, ${r.fail} failed · ${((Date.now()-t0)/1000).toFixed(1)} s`); process.exit(r.fail?1:0);

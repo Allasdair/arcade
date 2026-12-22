@@ -71,8 +71,8 @@ Givens: fewest / median / most. Par: median. Hardest technique: how many puzzles
 - **Generation cost (Node, 1 core):** Classic Normal ~0.08 s, Hard ~0.2 s, Expert ~0.3 s per kept puzzle; Mini Normal ~0.7 s (1 kept in ~360 tries). **On the page with Chrome's CPU throttled 4×** (roughly a mid-range phone): Classic Normal median 0.25 s, Hard 0.4 s; Jigsaw Normal 0.15 s, Hard 0.23 s (worst 1.9 s); Diagonal under 0.1 s; worst single slice ~19 ms (≈5 ms unthrottled). No bank fallbacks in 64 runs. "Making a puzzle…" shows after 250 ms.
 
 ## Par time
-- **Formula** (`PAR` in `solver.js`, one place to loosen it): Σ over the solver's steps of the technique's casual spotting time × **1.4** slack, rounded up to 30 s. Spotting times: hidden single 8 s, naked single 10 s, pointing 30 s, claiming 32 s, naked pair 40 s, hidden pair 50 s, naked triple 75 s, hidden triple 90 s, X-Wing 100 s, XY-Wing 110 s, Swordfish / XYZ-Wing / naked quad 150 s, hidden quad 170 s, simple colouring 180 s. Mini singles count 0.6×.
-- **Medians:** Classic Easy 8:00, Normal 11:00, Hard 15:30, Expert 19:00; Diagonal 9:00 / 12:30 / 19:30 / 30:00; Jigsaw 8:00 / 11:30 / 21:00 / 26:00; Mini 2:30 / 4:00 (table above).
+- **Formula** (`PAR` in `solver.js`, one place to loosen it): Σ over the solver's steps of the technique's casual spotting time × **1.4** slack × a grade factor for note-taking and searching (`PAR.level`: 1.25 / 1.4 / 1.6 / 1.8, since v0.1.1), rounded up to 30 s, at most 90 minutes. `node tools/par.js` re-stamps the campaign levels without changing the puzzles. Spotting times: hidden single 8 s, naked single 10 s, pointing 30 s, claiming 32 s, naked pair 40 s, hidden pair 50 s, naked triple 75 s, hidden triple 90 s, X-Wing 100 s, XY-Wing 110 s, Swordfish / XYZ-Wing / naked quad 150 s, hidden quad 170 s, simple colouring 180 s. Mini singles count 0.6×.
+- **Medians:** Classic Easy 9:30, Normal 15:30, Hard 24:00, Expert 34:30; Diagonal 11:00 / 18:00 / 31:00 / 57:30; Jigsaw 10:00 / 16:00 / 35:00 / 47:00; Mini 3:00 / 5:30 (the table above has the v0.1.0 figures).
 - These are first estimates (bots can't measure human spotting time). The lesson from Solitaire and Mahjong was "too tight", so they lean generous; loosen `PAR.slack` if testers still miss the star.
 
 ## Campaign (`src/levels.js`)
@@ -122,7 +122,7 @@ Givens: fewest / median / most. Par: median. Hardest technique: how many puzzles
 
 ## Open items for playtesting
 - **Not yet tried on a real phone.** The pad, long-press locking (420 ms) and 37 px cells need the Galaxy S20 FE.
-- **Par times are estimates.** Medians are above; the Expert Diagonal pars (30:00) and Grandmaster (72:00) may feel long or short. One constant to change.
+- **Par times are estimates.** Medians are above; the Expert Diagonal pars (57:30) and Grandmaster (90:00) may feel long or short. One constant to change.
 - **Hard is mostly XY-Wing and Expert mostly colouring.** That's what the steered generator finds most often. X-Wing is common in Jigsaw Hard (97 of 300). If more variety is wanted, the generator could prefer a technique per puzzle.
 - **Mini Normal** puzzles need exactly one pointing or pair step; they feel close to Easy.
 - **Translations** are machine-assisted.

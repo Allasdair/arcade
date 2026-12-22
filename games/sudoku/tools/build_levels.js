@@ -19,7 +19,7 @@ const taken=new Set();
 function pick(v,gr,q,need){ const P=need?pool(v,gr).filter(p=>need.some(t=>p.counts[t])):pool(v,gr); let i=Math.round(q*(P.length-1));
   for(let d=0;d<P.length;d++) for(const j of [i+d,i-d]) if(j>=0&&j<P.length&&!taken.has(v+gr+P[j].k)){ taken.add(v+gr+P[j].k); return P[j]; }
   throw new Error('pool empty '+v+gr); }
-const tight=par=>Math.max(60,Math.ceil(par*0.7/30)*30);
+const tight=par=>Math.max(60,Math.ceil(par*0.8/30)*30);
 
 // ---------- technique puzzles ----------
 // Walk each puzzle's logic trace; take the first state 30–70% solved where the easiest step is the technique

@@ -1,7 +1,7 @@
 // Loads the game's pure sources into one shared scope, the way build.py concatenates them for the browser.
 const fs=require('fs'), path=require('path'), vm=require('vm');
 const SRC=path.join(__dirname,'..','src');
-const FILES=['engine.js','search.js','book.js','puzzles.js','levels.js','codes.js','pieces.js','core.js'];
+const FILES=['engine.js','search.js','book.js','puzzles.js','levels.js','codes.js','pieces.js','explain.js','core.js'];
 function load(files){ const ctx={console,Math,JSON,Date,Object,Array,String,Number,Set,Map,Error,btoa,atob,TextEncoder,TextDecoder,Uint8Array,Int8Array,Int16Array,Int32Array,Uint32Array,Uint16Array,Float64Array,Float32Array,performance,setTimeout,clearTimeout}; vm.createContext(ctx);
   const names=files||FILES;
   let code=names.filter(f=>fs.existsSync(path.join(SRC,f))).map(f=>fs.readFileSync(path.join(SRC,f),'utf8')).join('\n');

@@ -1,0 +1,6 @@
+// node tools/preview.js   Writes dist/preview.html: every picture beside its puzzle, with size, difficulty, par and source.
+const fs=require('fs'), path=require('path'), X=require('../tests/lib.js').load();
+const svg=(p,mono)=>`<svg viewBox="0 0 ${p.C} ${p.R}" width="${p.C*5}" height="${p.R*5}" shape-rendering="crispEdges">${[...p.sol].map((v,i)=>{ const k=+p.cols[i], col=mono?(v==='1'?'#222':''):(k?'#'+p.pal[k-1]:''); return col?`<rect x="${i%p.C}" y="${i/p.C|0}" width="1" height="1" fill="${col}"/>`:''; }).join('')}</svg>`;
+const role={c:'campaign',d:'Daily',l:'Classic'};
+const html=`<!DOCTYPE html><meta charset="utf-8"><title>Nonograms pictures</title><style>body{font:12px sans-serif;margin:16px}main{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0}svg{border:1px solid #ccc;margin-right:3px}</style><h1>${X.PICS.length} pictures</h1><main>${X.PICS.map(p=>`<figure>${svg(p)}${svg(p,1)}<figcaption><b>${p.name}</b><br>${p.C}×${p.R} ${p.grade}, par ${p.par/60} min<br>${role[p.role]} · ${p.src}</figcaption></figure>`).join('')}</main>`;
+fs.mkdirSync(path.join(__dirname,'..','dist'),{recursive:true}); fs.writeFileSync(path.join(__dirname,'..','dist','preview.html'),html); console.log(`dist/preview.html: ${X.PICS.length} pictures`);

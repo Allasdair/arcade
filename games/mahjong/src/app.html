@@ -242,7 +242,8 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-11-25',n:['First playable demo: Classic at four difficulties with Time Attack and Fog, a 45-level campaign in three parts, and the Daily.','Every board can be won: boards are built backwards from a winning order, and every Shuffle is too.','Hints that keep the board winnable and a "still winnable?" warning, both checked by a solver.','Our own tile art in five face sets, plus a High-contrast set with corner labels.','XP levels, hints, records, 37 achievements and 38 cosmetics. Original music: Still Water and Lantern Walk.']}];
+const CHANGES=[{v:'0.1.1',d:'2026-12-22',n:['Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.']},
+ {v:'0.1.0',d:'2026-11-25',n:['First playable demo: Classic at four difficulties with Time Attack and Fog, a 45-level campaign in three parts, and the Daily.','Every board can be won: boards are built backwards from a winning order, and every Shuffle is too.','Hints that keep the board winnable and a "still winnable?" warning, both checked by a solver.','Our own tile art in five face sets, plus a High-contrast set with corner labels.','XP levels, hints, records, 37 achievements and 38 cosmetics. Original music: Still Water and Lantern Walk.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -523,8 +524,9 @@ function startClassic(){ const c=S.setup;
   if(S.run&&S.run.mode==='classic'&&S.run.st.moves>0&&!S.run.st.over){ addRecords(S,Object.assign(cloneState(S.run.st),{won:false})); S.run=null; persist(); } // an abandoned game counts as a loss
   $('#findBox').innerHTML=`<div class="finding"><div class="spin"></div><span>Finding a ${GRADE_NAMES[c.diff].toLowerCase()} board…</span></div>`; $('#clGo').disabled=true;
   findBoard(c.diff,c.layout==='random'?null:c.layout,b=>{ if(!b||!sheetOn) return; const L=layoutById(b.lid);
-    const cfg={lid:b.lid,diff:c.diff,seed:b.seed,trap:b.trap,shuffles:c.shuffles,undo:true,ta:!!c.ta,fog:!!c.fog,grade:b.grade,par:parTime(L,b.grade)};
-    startGame({mode:'classic'},newGame(cfg,b.g)); }); }
+    const cfg={lid:b.lid,diff:c.diff,seed:b.seed,trap:b.trap,shuffles:c.shuffles,undo:true,ta:!!c.ta,fog:!!c.fog,grade:b.grade}, job=findJob;
+    sliced(estimateParGen(L,b.g.faces,new Array(L.n).fill(0),b.seed,{fog:cfg.fog,shuffles:cfg.shuffles!==0}),par=>{ if(findJob!==job||!sheetOn) return;
+      cfg.par=par; cfg.parV=2; startGame({mode:'classic'},newGame(cfg,b.g)); },job); }); }
 
 // ===================== CAMPAIGN =====================
 function openCamp(c){ if(c!=null) S.campTab=c; else { const nl=nextLevel(); S.campTab=nl?nl.camp:S.campTab||0; } renderCamp(); show('camp'); }
@@ -707,9 +709,16 @@ async function openBackup(){ if(G) saveGame(); const code=await backupCode();
 // ===================== GAME =====================
 // G: {mode, lid (campaign level), date, st, ref (a winning line to guide the solver), cam:{s,tx,ty}, fit, job…}
 let G=null;
+// Par for a game. Levels and Dailies read their stored par; a Classic game saved before v0.1.1 (no parV) gets the new one.
+function gamePar(g){ const cfg=g.st.cfg;
+  if(g.mode==='campaign') return levelById(g.lid).par;
+  if(g.mode==='daily'||g.mode==='practice') return dailyBoard(g.date).par;
+  if(cfg.parV!==2){ const L=layoutById(cfg.lid), b=generate(L,cfg.diff,cfg.seed,cfg.trap); // the board as dealt, before any shuffle
+    cfg.par=b?estimatePar(L,b.faces,new Array(L.n).fill(0),cfg.seed,{fog:cfg.fog,shuffles:cfg.shuffles!==0}):parTime(L,cfg.grade); cfg.parV=2; }
+  return cfg.par; }
 function startGame(meta,st){ stopJob(); findJob=null;
   G=Object.assign({st,ref:st.order||null,cam:{s:1,tx:0,ty:0},fit:true,hint:null,warn:false,last:0},meta);
-  G.par=st.cfg.par||parTime(layoutOf(st),st.cfg.grade);
+  G.par=gamePar(G);
   saveGame(); show('game'); applyLook(); closeSheet(); fitBoard(true); render(); updateBar(); afterChange(true);
   if(!G.ref) checkWinnable(); }
 function runOf(g){ return {mode:g.mode,lid:g.lid,date:g.date,st:g.st}; }

@@ -81,6 +81,34 @@ sec('enemy types');
   X.step(s6,[]); X.hitEnemy(s6,e1,9,null,'t'); X.hitEnemy(s6,e2,9,null,'t'); s6.combo.t=0; s6.combo.n=0; const sc=s6.score; X.hitEnemy(s6,n,9,null,'t'); eq(s6.score-sc,1200,'escorts shot first triple the Nautilus (400 → 1,200 with both)');
   const s7=empty(stageOnly()); const k1=X.mkEnemy(s7,'krill',{x:400,y:200,mode:'form',slot:{c:1,r:3}}); s7.enemies.push(k1); const a0=s7.score; X.hitEnemy(s7,k1,1,null,'t'); const f1=s7.score-a0; s7.combo.t=0; s7.combo.n=0;
   const k2=X.mkEnemy(s7,'krill',{x:400,y:200,mode:'dive'}); s7.enemies.push(k2); const b0=s7.score; X.hitEnemy(s7,k2,1,null,'t'); eq(s7.score-b0,f1*2,'an enemy hit mid-dive is worth double'); }
+sec('the worlds\' unique units');
+{ const st=empty(stageOnly()), put=(k,o)=>{ const e=X.mkEnemy(st,k,Object.assign({mode:'form',slot:{r:2,c:4},x:400,y:300},o)); st.enemies.push(e); return e; };
+  const t=put('tumbler'); const xs=[]; for(let i=0;i<240;i++){ X.step(st,[]); xs.push(t.x); } ok(Math.max(...xs)-Math.min(...xs)>X.SLOT_DX*0.7,'the Tumbler rolls from side to side in formation');
+  st.enemies=[]; const h=put('hooper',{x:400,y:300}); eq(h.hoops,2,'a Hooper starts with two rings'); X.step(st,[]); const [hx,hy]=X.hoopPos(h,0);
+  st.bullets=[{x:hx,y:hy+8,vx:0,vy:-X.BUL_V,vid:900,hit:[]}]; const hp=h.hp; X.step(st,[]); ok(h.hoops===1&&h.hp===hp,'a ring stops a shot, and the Hooper is unhurt');
+  for(let i=0;i<X.HOOP_REGROW+2;i++){ X.step(st,[]); } ok(h.hoops===2,'the ring grows back');
+  st.enemies=[]; const c=put('stormcell',{x:500,y:300}); st.bullets=[{x:400,y:420,vx:0,vy:-X.BUL_V,vid:901,hit:[]}]; X.step(st,[]); X.step(st,[]); ok(st.bullets[0]&&st.bullets[0].vx>0,'a Stormcell bends shots toward itself');
+  st.bullets=[{x:400,y:420,vx:0,vy:-X.BUL_V,vid:902,hit:[],lance:1}]; X.step(st,[]); ok(st.bullets[0]&&st.bullets[0].vx===0,'but not a Lance shot'); }
+{ const st=empty(stageOnly()), sh=st.ship, put=(k,o)=>{ const e=X.mkEnemy(st,k,Object.assign({mode:'form',slot:{r:2,c:4},x:400,y:300},o)); st.enemies.push(e); return e; };
+  const sp=put('sapper',{mode:'dive',x:300,y:st.zoneTop+60}); X.step(st,[]); eq(st.mines.length,1,'a Sapper lays a mine when its dive reaches the flight zone'); X.step(st,[]); eq(st.mines.length,1,'only one a dive');
+  st.enemies=[]; const m=st.mines[0]; st.bullets=[{x:m.x,y:m.y+10,vx:0,vy:-X.BUL_V,vid:910,hit:[]}]; X.step(st,[]); eq(st.mines.length,0,'a shot clears a mine');
+  st.mines=[{id:1,x:sh.x,y:sh.y,t:100}]; sh.inv=0; sh.prot=0; const lives=st.lives; X.step(st,[]); ok(st.lives<lives||sh.dead,'a mine hits the ship');
+  const st2=empty(stageOnly()); st2.mines=[{id:1,x:100,y:600,t:3}]; for(let i=0;i<5;i++) X.step(st2,[]); eq(st2.mines.length,0,'mines clear themselves');
+  const st3=empty(stageOnly()), ec=X.mkEnemy(st3,'eclipser',{mode:'form',slot:{r:2,c:4},x:st3.ship.x,y:400}); st3.enemies.push(ec); X.step(st3,[]);
+  ok(!(ec.lit>0)&&!X.enemyAbove(st3),'an unseen Eclipser: auto-fire ignores it'); st3.bullets=[{x:ec.x+40,y:ec.y+60,vx:0,vy:-X.BUL_V,vid:911,hit:[]}]; X.step(st3,[]); ok(ec.lit>0,'a shot passing close lights it');
+  const st4=empty(stageOnly()), sm=X.mkEnemy(st4,'smogger',{mode:'form',slot:{r:2,c:4},x:400,y:300}); st4.enemies.push(sm); for(let i=0;i<X.SMOG_EVERY;i++) X.step(st4,[]);
+  ok(st4.clouds.length>=1,'a Smogger leaves an acid cloud'); const cy=st4.clouds[0].y; X.step(st4,[]); ok(st4.clouds[0].y>cy,'clouds drift down');
+  const fp=X.fingerprint(st4); const re=X.snapshot(st4); ok(re.clouds.length===st4.clouds.length&&re.mines.length===st4.mines.length,'mines and clouds are saved with the run'); }
+{ const st=empty(stageOnly()), b=X.mkEnemy(st,'blinker',{mode:'form',slot:{r:2,c:4},x:400,y:300}); st.enemies.push(b); const xs=new Set(); for(let i=0;i<X.BLINK_EVERY*4;i++){ X.step(st,[]); xs.add(Math.round(b.bx||0)); }
+  ok(xs.size>=3,'a Blinker hops to new spots'); const st2=empty(stageOnly()), f=X.mkEnemy(st2,'flare',{mode:'form',slot:{r:2,c:4},x:400,y:300}); st2.enemies.push(f); X.step(st2,[]); const n0=st2.ebul.length;
+  X.killEnemy(st2,f,'shot'); eq(st2.ebul.length-n0,X.FLARE_N,'a Flare bursts into a ring of shots when destroyed'); }
+{ const st=X.newRun(X.classicCfg('normal',{},{seed:'tour'})); const ws=[1,10,11,21,91,101].map(n=>X.stageSpec(st,n).world);
+  eq(ws,['pluto','pluto','neptune','uranus','sun','pluto'],'Classic tours the worlds, ten stages each, then starts again');
+  ok(X.stageSpec(st,23).types.includes('tumbler')&&!X.stageSpec(st,23).types.includes('siren'),'a world\'s own unique unit flies its Classic stages');
+  ok(/^(Puck|Cordelia|Ophelia|Bianca|Cressida|Portia|Rosalind|Belinda)-\d$/.test(X.stageSpec(st,25).boss.name),'its seeded flagships take the world\'s names');
+  const ds=['2026-12-24','2026-12-25','2026-12-26'].map(d=>X.dailyMission(d).world); ok(new Set(ds).size===3&&ds.every(w=>X.CAMP_BY[w]),'each day flies a different world in turn');
+  eq(['2026-11-28','2026-12-04','2026-12-23'].map(d=>X.dailyMission(d).world).join(),'neptune,neptune,neptune','days before the tour stay over Neptune, so played missions don\'t change');
+  const wk=[...Array(10)].map((_,i)=>X.dailyMission(X.dayDate(X.dayNum('2026-12-24')+i)).world); eq(new Set(wk).size,10,'ten days in a row fly all ten worlds'); }
 sec('power-ups');
 { const st=empty(stageOnly()); let k=0, n=0; for(let i=0;i<10000;i++){ const e=X.mkEnemy(st,'krill',{x:400,y:200,mode:'form'}); st.enemies.push(e); const before=st.pups.length; X.killEnemy(st,e,'t'); if(st.pups.length>before) k++; st.pups=[]; }
   ok(k>220&&k<380,`about 3% of ordinary enemies drop a power-up (${(k/100).toFixed(1)}% of 10,000)`);
@@ -135,13 +163,12 @@ sec('bosses: the kit');
   let g2=0; while(c.alive&&g2++<99) X.damagePart(st,b,c,1,null); X.step(st,[]); ok(!st.boss&&st.stats.bossKills.length===1,'the core falling in the last phase defeats the boss');
   for(let i=0;i<400&&st.phase==='play';i++) X.step(st,[]); eq(st.phase,'done','and clears the stage');
   // every campaign boss's phase thresholds and parts
-  for(const id of X.BOSS_IDS){ const def=X.BOSS_DEFS[id], n=def.phases.length; ok(n>=2&&n<=4,`${def.name}: ${n} phases`); ok(def.phases.every((ph,i)=>ph.parts.some(p=>p.vital!==0&&X.PART_VITAL[p.k]||p.vital===1)),`${def.name}: every phase has something to destroy`); ok(def.phases[n-1].parts.some(p=>p.k==='core'),`${def.name}: a core in its last phase`); }
+  for(const id of X.BOSS_IDS){ const def=X.BOSS_DEFS[id], n=def.phases.length; ok(n>=2&&n<=(id==='sol'?5:4),`${def.name}: ${n} phases`); ok(def.phases.every((ph,i)=>ph.parts.some(p=>p.vital!==0&&X.PART_VITAL[p.k]||p.vital===1)),`${def.name}: every phase has something to destroy`); ok(def.phases[n-1].parts.some(p=>p.k==='core'),`${def.name}: a core in its last phase`); }
   ok(X.BOSS_DEFS.neso.phases.length===4,'Neso has 4 phases'); ok(X.BOSS_DEFS.despina.phases[2].cover==='shield','Despina: a shield generator must fall before the core');
-  ok(X.BOSS_DEFS.halimede.phases[1].fx.shatter,'Halimede shatters into fragments'); ok(X.BOSS_DEFS.triton.phases.every(p=>p.fx&&p.fx.geyser),'Triton\'s geysers erupt in every phase'); ok(X.BOSS_DEFS.neso.phases[3].fx.storm,'Neso\'s storm in its last phase');
-  // Halimede: fragments that aren't destroyed in time rejoin with some health back
-  const hs=mk(X.BOSS_DEFS.halimede), hb=hs.boss; for(const p of hb.parts.filter(p=>p.vit)){ let g=0; while(p.alive&&g++<99) X.damagePart(hs,hb,p,1,null); } X.step(hs,[]); eq(hb.phase,1,'Halimede shatters');
-  const fr=hb.parts.filter(p=>p.k==='frag'); eq(fr.length,3,'into 3 fragments'); for(let i=0;i<70;i++){ X.step(hs,[]); hs.ship.prot=1e9; } let g=0; while(fr[0].alive&&g++<99) X.damagePart(hs,hb,fr[0],1,null); let rejoined=false;
-  for(let i=0;i<2000&&!rejoined;i++){ X.step(hs,[]); hs.ship.prot=1e9; if(hs.ev.some(e=>e.e==='rejoin')) rejoined=true; } ok(rejoined&&fr[0].alive&&fr[0].hp>0,'left too long, they rejoin and part of the health returns');
+  ok(!X.BOSS_DEFS.halimede&&!X.BOSS_DEFS.naiad&&!X.BOSS_DEFS.galatea&&!X.BOSS_DEFS.nereid,'Naiad, Galatea, Nereid and Halimede are retired'); ok(X.BOSS_DEFS.charon,'Charon guards Pluto'); ok(X.BOSS_DEFS.triton.phases.every(p=>p.fx&&p.fx.geyser),'Triton\'s geysers erupt in every phase'); ok(X.BOSS_DEFS.neso.phases[3].fx.storm,'Neso\'s storm in its last phase');
+  ok(X.BOSS_IDS.every(id=>X.BOSS_DEFS[id].phases.every(p=>!(p.fx&&p.fx.shatter))),'no campaign boss splits into fragments (Halimede\'s shatter is retired)');
+  // every campaign boss stays on the field (a move missing a field once gave NaN)
+  for(const id of X.BOSS_IDS){ const bs=mk(X.BOSS_DEFS[id]); let fine=true; for(let i=0;i<900;i++){ X.step(bs,[]); bs.ship.prot=1e9; const b=bs.boss; if(!b) break; if(!Number.isFinite(b.x)||!Number.isFinite(b.y)||b.parts.some(p=>p.alive&&!(Number.isFinite(p.x)&&Number.isFinite(p.y)))){ fine=false; break; } } ok(fine,`${X.BOSS_DEFS[id].name}: stays on the field`); }
   // Thalassa: break one half and the other enrages
   const ts=mk(X.BOSS_DEFS.thalassa), tb=ts.boss; for(const p of tb.parts.filter(p=>p.half===0)){ let g=0; while(p.alive&&g++<99) X.damagePart(ts,tb,p,1,null); } X.step(ts,[]); eq(tb.enr,1,'Thalassa: breaking one half enrages the other');
   // seeded bosses stay within their heat's limits
@@ -151,8 +178,8 @@ sec('heat');
   eq(X.heatAt(150).espd,X.heatAt(100).espd,'heat is capped at 100'); eq(X.heatAt(-5).espd,X.heatAt(0).espd,'and floored at 0'); }
 sec('determinism and saves');
 { const pol=(st,t)=>t%40===0?[['p','fire'],['p',t%80?'left':'right'],['r',t%80?'right':'left']]:t%40===20?[['r','fire']]:[];
-  const cfg=X.levelCfg(X.LEVEL_BY.r4,{fire:'hold'}), a=run(cfg,3000,pol), b=run(cfg,3000,pol); eq(X.fingerprint(a),X.fingerprint(b),'the same seed and inputs give the same run');
-  const c=X.levelCfg(X.LEVEL_BY.d10,{fire:'hold'}), s1=X.newRun(c); for(let i=0;i<900;i++) X.step(s1,pol(s1,i)); ok(!!s1.boss,'mid-boss');
+  const cfg=X.levelCfg(X.LEVEL_BY.ne4,{fire:'hold'}), a=run(cfg,3000,pol), b=run(cfg,3000,pol); eq(X.fingerprint(a),X.fingerprint(b),'the same seed and inputs give the same run');
+  const c=X.levelCfg(X.LEVEL_BY.ne10,{fire:'hold'}), s1=X.newRun(c); for(let i=0;i<900;i++) X.step(s1,pol(s1,i)); ok(!!s1.boss,'mid-boss');
   const s2=JSON.parse(JSON.stringify(X.snapshot(s1))); for(let i=900;i<2400;i++){ X.step(s1,pol(s1,i)); X.step(s2,pol(s2,i)); } eq(X.fingerprint(s2),X.fingerprint(s1),'a save mid-boss resumes exactly'); }
 sec('Classic');
 { const c=X.classicCfg('normal',{}); const st=X.newRun(c); const types=[]; for(let n=1;n<=20;n++) types.push(X.stageSpec(st,n).t);
@@ -163,30 +190,41 @@ sec('Classic');
   const S=X.defSave(); X.classicResult(S,c,{score:5000,stage:7}); X.classicResult(S,c,{score:3000,stage:9}); const r=X.recOf(S,'normal'); ok(r.best===5000&&r.stage===9,'records: best score and best stage per difficulty');
   const cm=X.classicCfg('normal',{swarm:'on'}); X.classicResult(S,cm,{score:9000,stage:12}); ok(r.bestMod===9000&&r.best===5000,'modified runs keep their own best');
   const sur=X.newRun(Object.assign(X.classicCfg('hard',{}),{seed:'SUR'})); ok(X.stageSpec(sur,14).surge>0&&!X.stageSpec(sur,3).surge,'past heat 100 Classic keeps getting harder (surge)'); }
+const ROLE_OK=C=>[...X.ROLES,'mini',C.unique].every(k=>C.units[k]);
 sec('campaign');
-{ eq(X.LEVELS.length,45,'45 levels'); for(const L of X.LEVELS){ const cfg=X.levelCfg(L); ok(cfg.stages.length>=1&&cfg.seed===`STC1|${L.id}`,`${L.id} loads with its fixed seed`); }
-  for(const ci of [0,1,2]){ const ls=X.LEVELS.filter(L=>L.ci===ci); eq([5,10,15].map(n=>ls[n-1].boss),X.CAMPAIGNS[ci].bosses,`${X.CAMPAIGNS[ci].name}: bosses at 5, 10 and 15`);
-    ok(ls[2].stages.every(s=>s.t==='g')&&ls[7].stages.some(s=>s.t==='g'),'Gauntlets at 3 and 8'); ok(ls[6].twist&&ls[12].twist,'twists at 7 and 13');
-    ok(ls[0].heat<ls[14].heat,'heat rises through the campaign'); ok(ls[5].stages[0].types.includes(X.CAMPAIGNS[ci].add[0])&&ls[10].stages[0].types.includes(X.CAMPAIGNS[ci].add[1]),'new types at 6 and 11'); }
-  ok(X.LEVEL_BY.r1.heat<X.LEVEL_BY.d1.heat&&X.LEVEL_BY.d15.heat<X.LEVEL_BY.f15.heat,'and from one campaign to the next');
+{ eq(X.CAMPAIGNS.length,10,'ten campaigns'); eq(X.CAMPAIGNS.map(C=>C.id),['pluto','neptune','uranus','saturn','jupiter','mars','moon','venus','mercury','sun'],'Pluto to the Sun, in order');
+  eq(X.LEVELS.length,233,'all ten campaigns are built: Pluto (8) and nine worlds of 25'); for(const L of X.LEVELS){ const cfg=X.levelCfg(L); ok(cfg.stages.length>=1&&cfg.seed===`STC2|${L.id}`&&cfg.world===L.camp,`${L.id} loads with its fixed seed and world`); }
+  const pl=X.LEVELS.filter(L=>L.ci===0), ne=X.LEVELS.filter(L=>L.ci===1);
+  eq(pl.length,8,'Pluto: 8 levels'); eq(pl.filter(L=>L.boss).map(L=>L.n+':'+L.boss),['8:charon'],'Pluto: a small boss at 8'); ok(!pl[0].pupKinds.length&&pl[3].pupKinds.length,'Pluto: power-ups arrive at level 4');
+  eq(pl.map(L=>L.intro).filter(Boolean),['dart','nautilus','jelly','spout','shellback'],'Pluto: the roles arrive one by one');
+  eq(ne.length,25,'Neptune: 25 levels'); eq(ne.filter(L=>L.boss).map(L=>L.n+':'+L.boss),['5:thalassa','10:despina','15:proteus','20:triton','25:neso'],'Neptune: a boss every 5 levels');
+  eq([1,10,11,20,21,25].map(n=>ne[n-1].ch),[0,0,1,1,2,2],'Neptune: chapters of 10, 10 and 5'); eq(ne[2].intro,'siren','the Siren arrives at level 3');
+  ok([4,9,13,18,23].every(n=>ne[n-1].stages.some(s=>s.t==='g')),'Gauntlets at 4, 9, 13, 18 and 23'); ok([7,14,22].every(n=>ne[n-1].twist),'twists at 7, 14 and 22');
+  ok(ne[0].heat<ne[23].heat&&ne[0].heat>=X.CAMPAIGNS[1].heat[0]&&ne[24].heat<=X.CAMPAIGNS[1].heat[1],'heat climbs Neptune\'s own curve'); ok(pl[7].heat<=15,'Pluto stays gentle');
+  ok(X.CAMPAIGNS.every(C=>C.playable),'every world is playable');
+  for(const [ci,u,b] of [[2,'tumbler',['miranda','ariel','umbriel','titania','oberon']],[3,'hooper',['mimas','enceladus','tethys','rhea','titan']],[4,'stormcell',['amalthea','io','europa','callisto','ganymede']],[5,'sapper',['deimos','phobos','valles','tharsis','olympus']],[6,'eclipser',['nubium','crisium','imbrium','serenity','tranquility']],[7,'smogger',['lada','alpha','aphrodite','ishtar','vesper']],[8,'blinker',['borealis','hollows','perihelion','caloris','quicksilver']],[9,'flare',['prominence','chromos','corona','helios','sol']]]){
+    const ls=X.LEVELS.filter(L=>L.ci===ci), C=X.CAMPAIGNS[ci]; eq(ls.filter(L=>L.boss).map(L=>L.boss),b,`${C.name}: its five bosses`); eq(ls[2].intro,u,`${C.name}: its unique unit at level 3`);
+    ok(ls.every(L=>X.levelCfg(L).world===C.id)&&ls[0].heat>=C.heat[0]&&ls[24].heat<=C.heat[1],`${C.name}: its own world and curve`); ok(C.names.length===25&&ROLE_OK(C),`${C.name}: 25 names and a name for every role`); }
+  ok(X.CAMPAIGNS.slice(1).every((C,i,a)=>!i||C.heat[1]>a[i-1].heat[1]),'each world peaks a little higher, up to the Sun');
+  eq(X.BOSS_DEFS.sol.phases.length,5,'Sol has five phases'); ok(['tumbler','hooper','stormcell','sapper','eclipser','smogger','blinker','flare'].every(u=>X.BOSS_DEFS.sol.phases.some(p=>p.parts.some(q=>q.unit===u))),'Sol launches a unique unit from every world');
   const tw={noroll:c=>!c.roll,onelife:c=>c.lives===1,nopups:c=>!c.pups,storm:c=>c.storm,dark:c=>c.dark};
   for(const L of X.LEVELS.filter(L=>L.twist)) ok(tw[L.twist](X.levelCfg(L)),`${L.id} applies its twist (${L.twist})`);
   // stars build up across attempts
-  const S=X.defSave(), L=X.LEVEL_BY.r1; let r=X.campaignResult(S,L,{ok:true,livesLost:1,acc:0.9,score:100}); eq(r.fresh,[0,2],'first clear: clear and accuracy');
-  r=X.campaignResult(S,L,{ok:true,livesLost:0,acc:0.2,score:50}); eq(r.fresh,[1],'a later clear adds the missing star'); eq(X.campStars(S,'r1'),3,'stars build up across attempts');
+  const S=X.defSave(), L=X.LEVEL_BY.pl1; let r=X.campaignResult(S,L,{ok:true,livesLost:1,acc:0.9,score:100}); eq(r.fresh,[0,2],'first clear: clear and accuracy');
+  r=X.campaignResult(S,L,{ok:true,livesLost:0,acc:0.2,score:50}); eq(r.fresh,[1],'a later clear adds the missing star'); eq(X.campStars(S,'pl1'),3,'stars build up across attempts');
   r=X.campaignResult(S,L,{ok:false,livesLost:0,acc:1,score:1}); eq(r.fresh,[],'no stars without clearing');
   const S2=X.defSave(); eq(X.campaignResult(S2,L,{ok:true,livesLost:0,acc:1,score:1,assist:true}).fresh,[0,2],'an assisted run can\'t earn "no lives lost"');
-  ok(X.unlocked(S,'r2')&&!X.unlocked(S,'r3'),'clearing a level unlocks the next'); ok(!X.campUnlocked(S,1),'the next campaign opens after level 15');
-  for(const L2 of X.LEVELS.filter(l=>l.ci===0)) X.campaignResult(S,L2,{ok:true,livesLost:0,acc:1,score:1}); ok(X.campUnlocked(S,1),'clearing The Rings 15 opens The Deep');
+  ok(X.unlocked(S,'pl2')&&!X.unlocked(S,'pl3'),'clearing a level unlocks the next'); ok(!X.campUnlocked(S,1),'Neptune opens after Pluto\'s last level'); ok(!X.campUnlocked(S,2),'a world not yet built stays shut');
+  for(const L2 of X.LEVELS.filter(l=>l.ci===0)) X.campaignResult(S,L2,{ok:true,livesLost:0,acc:1,score:1}); ok(X.campUnlocked(S,1),'clearing Charon opens Neptune'); ok(!X.unlocked(S,'ne2'),'and Neptune starts at its level 1');
   // the strong bot clears every level (QUICK: one per kind)
-  const ids=QUICK?['r1','r3','r5','r13','d7','d10','f11','f15']:X.LEVELS.map(L=>L.id);
+  const ids=QUICK?['pl1','pl7','pl8','ne3','ne7','ne10','ne22','ne25']:X.LEVELS.map(L=>L.id);
   for(const id of ids){ const L2=X.LEVEL_BY[id]; let won=false; for(let s=0;s<3&&!won;s++) won=X.botPlay(X.levelCfg(L2),'strong',60*60*15,null,s).result.ok; ok(won,`the strong bot clears ${id} ${L2.name}`); } }
 sec('campaign density');
-{ const L=X.LEVEL_BY.r4, c=X.levelCfg(L), st=X.newRun(c), plain=X.newRun(Object.assign({},c,{dens:null}));
-  ok(L.dens&&L.dens[0]>1,'The Rings sets a density'); ok(!X.LEVEL_BY.f4.dens,'The Far Reaches has none');
-  ok(st.stage.H.formSize>plain.stage.H.formSize,`a Rings formation is bigger (${st.stage.H.formSize} vs ${plain.stage.H.formSize})`);
+{ const L=X.LEVEL_BY.ne6, c=X.levelCfg(L), st=X.newRun(c), plain=X.newRun(Object.assign({},c,{dens:null}));
+  ok(L.dens&&L.dens[0]>1,'Neptune sets a density'); ok(!X.LEVEL_BY.pl4.dens,'Pluto has none');
+  ok(st.stage.H.formSize>plain.stage.H.formSize,`a Neptune formation is bigger (${st.stage.H.formSize} vs ${plain.stage.H.formSize})`);
   ok(st.stage.H.maxDivers===plain.stage.H.maxDivers+L.dens[1],'and more dive groups fly at once');
-  const b=X.newRun(X.levelCfg(X.LEVEL_BY.r5)), bp=X.newRun(Object.assign({},X.levelCfg(X.LEVEL_BY.r5),{dens:null}));
+  const b=X.newRun(X.levelCfg(X.LEVEL_BY.ne5)), bp=X.newRun(Object.assign({},X.levelCfg(X.LEVEL_BY.ne5),{dens:null}));
   ok(b.stage.H.maxDivers===bp.stage.H.maxDivers,'boss stages are left alone');
   const neso=X.BOSS_DEFS.neso.phases[0].parts; ok(neso.filter(p=>p.k==='armor').length===8&&neso.filter(p=>p.k==='hangar').every(p=>p.n===1),'Neso phase 1: 8 shields, hangars launch one Dart'); }
 sec('Daily Mission');
@@ -216,20 +254,23 @@ sec('core');
   for(let l=2;l<=10;l++) ok(X.rewardsAt(l).length>0,`a reward at level ${l} (${X.rewardsAt(l).join(', ')})`);
   const H=X.defSave(); X.refreshHints(H,'2026-11-28'); eq(H.hints,5,'hints: 5 a day'); X.useHint(H); X.useHint(H); eq(H.hints,3,'using hints'); X.refreshHints(H,'2026-11-28'); eq(H.hints,3,'no refill the same day'); X.refreshHints(H,'2026-11-29'); eq(H.hints,5,'refilled to 5 the next day');
   const up=X.addXP(H,600); eq(up.after,5,'XP levels (600 XP = level 5)'); eq(H.hints,9,'+1 hint per level-up (extras stack)'); H.hints=98; X.addXP(H,5000); eq(H.hints,99,'up to 99');
-  const all=X.COS_KINDS.flatMap(([k])=>X.COS[k]); eq(all.length,34,'34 cosmetics'); ok(X.COS.ship.length===7&&X.COS.enemy.length===6&&X.COS.theme.length===6&&X.COS.trail.length===4&&X.COS.bullet.length===3&&X.COS.fx.length===3&&X.COS.sound.length===2,'per the kickoff');
+  const all=X.COS_KINDS.flatMap(([k])=>X.COS[k]); eq(all.length,35,'35 cosmetics'); ok(X.COS.ship.length===7&&X.COS.enemy.length===6&&X.COS.theme.length===7&&X.COS.theme[0].id==='world'&&X.COS.trail.length===4&&X.COS.bullet.length===3&&X.COS.fx.length===3&&X.COS.sound.length===2,'per the kickoff');
   for(const it of all) if(it.req) ok(X.ACH.some(a=>a.id===it.req),`${it.name} unlocks from a real achievement`);
-  eq(X.ACH.length,41,'41 achievements'); eq(new Set(X.ACH.map(a=>a.id)).size,41,'unique ids');
+  eq(X.ACH.length,92,'92 achievements'); eq(new Set(X.ACH.map(a=>a.id)).size,92,'unique ids');
   // achievements from a result
-  const A=X.defSave(); const stats={bossKills:['naiad'],bossNoHit:['naiad'],bossFast:[],perfectStages:1,gPerfect:1,rescues:1,wingMax:3,diveKillsMax:10};
-  const got=X.checkAch(A,{mode:'campaign',cfg:{},res:{ok:true,acc:0.95,volleys:40,stage:1,stats}}); for(const id of ['b_naiad','untouch','pstage','pgaunt','sharp','rescue','twin','divebomb']) ok(got.includes(id),`achievement: ${id}`);
+  const A=X.defSave(); const stats={bossKills:['charon'],bossNoHit:['charon'],bossFast:[],perfectStages:1,gPerfect:1,rescues:1,wingMax:3,diveKillsMax:10};
+  const got=X.checkAch(A,{mode:'campaign',cfg:{},res:{ok:true,acc:0.95,volleys:40,stage:1,stats}}); for(const id of ['b_charon','untouch','pstage','pgaunt','sharp','rescue','twin','divebomb']) ok(got.includes(id),`achievement: ${id}`);
   ok(X.owned(A,X.COS.trail.find(t=>t.id==='comet'))&&X.owned(A,X.COS.enemy.find(t=>t.id==='wire')),'achievements unlock cosmetics');
   const C=X.defSave(); X.checkAch(C,{mode:'classic',cfg:{lives:1},res:{ok:false,stage:10,stats:Object.assign({},stats,{bossKills:[],bossNoHit:[],perfectStages:0,gPerfect:0,rescues:0,wingMax:0,diveKillsMax:0})}}); ok(C.ach.s10&&C.ach.hardcore,'Classic: stage 10, Hardcore');
   C.stats.closeCall=50; C.stats.kills=1000; C.dclears=7; C.d3=1; C.dstreak.best=7; C.dweek=[1,1,1,1,1,1,1]; X.checkAch(C,{}); for(const id of ['close','k1','d7','ds1','dstreak','dweek']) ok(!!C.ach[id],`achievement: ${id}`);
   // backup
-  const B=X.defSave(); B.xp=777; B.camp.r1={s:[1,1,0],best:9}; const code=X.backupPlain(B); ok(code.startsWith('STARLING1.'),'backup code'); const back=X.parseBackup(code); ok(back.xp===777&&back.camp.r1.best===9,'backup round trip'); eq(X.parseBackup('DRIFT1.xyz'),null,'other games\' codes are refused');
+  { const old=JSON.stringify({v:1,xp:500,camp:{r1:{s:[1,1,1],best:5}},campTab:2,look:{theme:'neptune'},ach:{c_rings:1},run:{mode:'campaign',lid:'f3'}}), m=X.loadSave(old);
+    ok(m.v===2&&!Object.keys(m.camp).length&&m.xp===500&&!m.run&&m.look.theme==='world','v1 save: campaign stars reset, XP kept, theme to World colours');
+    ok(X.owned(m,X.COS.ship.find(i=>i.id==='prism')),'the Prism ship earned before stays'); }
+  const B=X.defSave(); B.xp=777; B.camp.pl1={s:[1,1,0],best:9}; const code=X.backupPlain(B); ok(code.startsWith('STARLING1.'),'backup code'); const back=X.parseBackup(code); ok(back.xp===777&&back.camp.pl1.best===9,'backup round trip'); eq(X.parseBackup('DRIFT1.xyz'),null,'other games\' codes are refused');
   // Arcade contract
   const mem={}, store={get:k=>mem[k]===undefined?null:mem[k],set:(k,v)=>mem[k]=v}; mem['arcade.v1']=JSON.stringify({name:'Ali',set:{sfx:false,music:false,motion:false,cb:true,lefty:true,lang:'de',appearance:'dark',haptics:false,fullscreen:true}});
   const P=X.applyShared(X.defSave(),X.readArcade(store)); ok(P.name==='Ali'&&P.sfx===false&&P.cb===true&&P.lefty===true&&P.lang==='de'&&P.appearance==='dark','shared settings and the name come from arcade.v1');
   const sm=X.summary(A); for(const k of ['v','game','ver','level','maxLevel','xp','xpLevel','xpNext','ach','hi','last']) ok(sm[k]!==undefined,`the summary has ${k}`);
-  eq(sm.game,'starling',''); eq(sm.maxLevel,10,''); eq(sm.ach.length,41,''); eq(sm.hi.map(h=>h[0]),['Best Classic stage','Campaign stars','Bosses defeated'],'summary highlights'); ok(/^\d+\/135$/.test(sm.hi[1][1])&&/^\d\/9$/.test(sm.hi[2][1]),''); }
+  eq(sm.game,'starling',''); eq(sm.maxLevel,10,''); eq(sm.ach.length,92,''); eq(sm.hi.map(h=>h[0]),['Best Classic stage','Campaign stars','Bosses defeated'],'summary highlights'); ok(/^\d+\/699$/.test(sm.hi[1][1])&&/^\d+\/46$/.test(sm.hi[2][1]),''); }
 const r=res(); console.log(`\n${r.pass} passed, ${r.fail} failed (${((Date.now()-t0)/1000).toFixed(1)} s${QUICK?', QUICK':''})`); process.exit(r.fail?1:0);

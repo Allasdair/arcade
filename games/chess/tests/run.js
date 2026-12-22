@@ -196,6 +196,31 @@ sec('Nearby (0.2.0)');
   eq(X.ACH.length,49,'49 achievements'); ok(X.ACH.filter(a=>a.id.startsWith('riv')).every(a=>/Nearby/.test(a.desc)),'Rivals say Nearby wins count');
   const P=X.defSave(); ok(!X.tpCount(P,{id:'p',mode:'local',me:null},{over:true,winner:0}),'pass-and-play still counts nothing'); }
 
+// ---------------- why a move is best ----------------
+sec('explanations (0.3.0)');
+{ const ks=(fen,sol)=>X.explainLine(fen,sol).steps.map(s=>s.facts.map(f=>f.k)), tf=(t,...a)=>t.replace(/\{(\d)\}/g,(_,n)=>a[n]);
+  ok(ks('k7/8/1K6/8/8/8/8/7R w - - 0 1',['h1h8'])[0].includes('mate'),'mate'); ok(ks('6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',['a1a8'])[0].includes('mateBack'),'back-rank mate'); ok(ks('6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1',['g5f7'])[0].includes('mateSmother'),'smothered mate');
+  const fk=X.explainLine('q3k3/8/8/1N6/8/8/8/4K3 w - - 0 1',['b5c7','e8d7','c7a8']); eq(fk.steps[0].facts[0].k,'fork','royal fork'); eq(fk.gain,9,'the fork wins the queen'); ok(X.stepText(fk.steps[0],tf,x=>x).includes('the king on e8 and the queen on a8')||X.stepText(fk.steps[0],tf,x=>x).includes('the queen on a8 and the king on e8'),'the fork names both pieces');
+  ok(!ks('q3k3/8/3b4/1N6/8/8/8/4K3 w - - 0 1',['b5c7','d6c7'])[0].includes('fork'),'no fork when the knight is simply taken');
+  ok(ks('4k3/8/8/4n3/8/8/8/R5K1 w - - 0 1',['a1e1'])[0].includes('pin'),'pin against the king'); ok(!ks('4k3/4p3/8/4n3/8/8/8/R5K1 w - - 0 1',['a1e1'])[0].includes('pin'),'no pin with a pawn in between');
+  // every bank puzzle: each claim checked again with nothing but legal moves (all 6,016; a sample when QUICK)
+  const all=X.puzList().concat(...[0,1,2,3,4,5,6].map(i=>X.puzDaily(i))), step=QUICK?12:1, bad=[], none=[], goals=[]; let n=0; const sq=X.parseSq, V=[0,1,3,3,5,9,100];
+  const legal=(p,san)=>X.legalMoves(p).find(m=>X.toSan(p,m)===san), other=p=>{ const q=X.clonePos(p); X.makeNull(q); return q; }, mateAfter=(p,m)=>{ const q=X.clonePos(p); X.makeMove(q,m); return X.gameStatus(q).reason==='checkmate'; };
+  const canTake=(p,f,t)=>X.legalMoves(p,true).some(m=>X.mFrom(m)===f&&X.mTo(m)===t), taker=(p,t)=>X.legalMoves(p,true).some(m=>X.mTo(m)===t);
+  for(let i=0;i<all.length;i+=step){ const z=all[i], e=X.explainLine(z.fen,z.sol), g=X.puzzleGoal(z), mateIn=z.themes.find(t=>/^mateIn/.test(t)); if((mateIn||'')!==(g.kind==='mate'?'mateIn'+g.n:'')) goals.push(z.id);
+    if(e.steps.length!==Math.ceil(z.sol.length/2)) bad.push(z.id+' steps');
+    for(const s of e.steps){ const line={start:z.fen,moves:z.sol,c960:-1}, p=X.posAt(line,s.ply), q=X.posAt(line,s.ply+1); if(!s.facts.length||!X.stepText(s,tf,x=>x)||/undefined|\{/.test(X.stepText(s,tf,x=>x))) none.push(z.id);
+      for(const f of s.facts){ n++; const k=f.k, a=f.a; let good=true; for(const x of k==='ifWin'?[]:a) if((x.o||x.s)&&![p,q,z.sol[s.ply+1]?X.posAt(line,s.ply+2):q].concat(z.sol.map((_,j)=>j>s.ply?X.posAt(line,j):q)).some(b=>(b.b[sq((x.o||x.s)[1])]&7)===(x.o||x.s)[0])) good=false;
+        if(/^mate/.test(k)) good=good&&X.gameStatus(q).reason==='checkmate'; else if(k==='free') good=good&&!taker(q,s.to); else if(k==='worth') good=good&&V[a[0].o[0]]>V[q.b[s.to]&7];
+        else if(k==='fork') good=good&&a.every(x=>canTake(other(q),s.to,sq(x.o[1]))||(x.o[0]===6&&X.inCheck(q))); else if(k==='only') good=X.legalMoves(q).length===1&&!!legal(q,a[0]);
+        else if(k==='threatMate'){ const o=other(q); good=mateAfter(o,legal(o,a[0])); } else if(k==='stops'){ const o=other(p); good=mateAfter(o,legal(o,a[0]))&&!X.legalMoves(q).some(m=>mateAfter(q,m)); }
+        else if(k==='afterMate'||k==='ifMate'){ const r=X.clonePos(q); X.makeMove(r,legal(q,a[0])); good=mateAfter(r,legal(r,a[1])); }
+        else if(k==='ifWin'){ const r=X.clonePos(q); X.makeMove(r,legal(q,a[0])); const m=legal(r,a[1]); good=!!m&&X.capSq(r,m)===sq(a[2].o[1])&&(r.b[sq(a[2].o[1])]&7)===a[2].o[0]; }
+        if(!good) bad.push(`${z.id} ${s.san} ${k}`); } } }
+  ok(!bad.length,`${n} statements about the bank's puzzles all hold (${bad.slice(0,5).join(', ')})`); ok(!none.length,`every solver move has an explanation (${none.slice(0,5).join(', ')})`); ok(!goals.length,`objectives match the puzzles' mate length (${goals.slice(0,5).join(', ')})`);
+  ok(Object.values(X.EXPLAIN_TEXT).concat(X.PIECE_OBJ.slice(1),X.PIECE_SUB.slice(1),Object.values(X.GOAL_TEXT).flat(),Object.values(X.GOAL_HOW)).every(t=>ALLSRC.includes('["'+t.replace(/"/g,'\\"')+'",')),'every sentence has a translation row');
+  const quiet=X.fromFEN('8/8/8/3k4/8/3K4/3P4/8 w - - 0 1'), c=X.runGen(X.compareGen(quiet,'d3c3')); ok(c===null||/^cmp/.test(c.k),'the engine comparison claims nothing it can\'t back'); }
+
 // ---------------- core ----------------
 sec('core');
 { const old=JSON.stringify({v:1,xp:120,ach:{beat1:1},rec:{wins:3}}), S=X.loadSave(old); eq(S.xp,120,'old save keeps XP'); ok(S.prefs&&S.look&&S.tp&&Array.isArray(S.anq),'old save gets new fields (defSave)'); eq(S.rec.wins,3,'nested fields kept'); eq(S.rec.puzSolved,0,'missing nested fields filled');

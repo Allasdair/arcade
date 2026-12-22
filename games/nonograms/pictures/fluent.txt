@@ -1,0 +1,371 @@
+// emoji-id  WxH  Name  [mode]   (see tools/import_fluent.js)
+red-apple  10x10  Apple
+cherries  10x10  Cherries
+strawberry  10x10  Strawberry
+mushroom  10x10  Mushroom  .78
+cactus  10x10  Cactus
+tulip  10x10  Tulip
+cat-face  10x10  Cat
+dog-face  10x10  Dog  d.45
+panda  10x10  Panda
+frog  10x10  Frog
+pig-face  10x10  Pig  .78
+snail  10x10  Snail
+fish  10x10  Fish
+turtle  10x10  Turtle
+honeybee  10x10  Bee
+lady-beetle  10x10  Ladybird
+butterfly  10x10  Butterfly
+ghost  10x10  Ghost  d.45
+crown  10x10  Crown
+anchor  10x10  Anchor
+house  10x10  House
+sailboat  10x10  Sailboat  s
+automobile  10x10  Car
+bus  10x10  Bus
+key  10x10  Key
+bell  10x10  Bell
+light-bulb  10x10  Light bulb  s
+doughnut  10x10  Doughnut
+pizza  10x10  Pizza
+hamburger  10x10  Hamburger  d.45
+watermelon  10x10  Watermelon
+pear  10x10  Pear
+eggplant  10x10  Aubergine  s
+gem-stone  10x10  Gem
+trophy  10x10  Trophy  d.45
+balloon  10x10  Balloon
+wrapped-gift  10x10  Gift
+camera  10x10  Camera
+alarm-clock  10x10  Alarm clock
+musical-note  10x10  Music note
+musical-notes  10x10  Music notes
+star  10x10  Star
+crescent-moon  10x10  Moon
+sun  10x10  Sun
+cloud  10x10  Cloud
+cloud-with-rain  10x10  Rain cloud
+evergreen-tree  10x10  Pine tree
+deciduous-tree  10x10  Tree
+palm-tree  10x10  Palm tree
+sunflower  10x10  Sunflower
+basketball  10x10  Basketball
+puzzle-piece  10x10  Puzzle piece
+teddy-bear  10x10  Teddy bear
+t-shirt  10x10  T-shirt  d.45
+top-hat  10x10  Top hat
+glasses  10x10  Glasses  .9
+high-heeled-shoe  10x10  High heel
+scissors  10x10  Scissors
+hammer  10x10  Hammer  s
+magnet  10x10  Magnet
+magnifying-glass-tilted-left  10x10  Magnifying glass  .4
+open-book  10x10  Open book
+pencil  10x10  Pencil
+lollipop  10x10  Lollipop  s
+candy  10x10  Sweet
+cupcake  10x10  Cupcake
+cookie  10x10  Cookie
+lemon  10x10  Lemon
+tangerine  10x10  Tangerine
+grapes  10x10  Grapes  s
+peach  10x10  Peach
+avocado  10x10  Avocado
+hot-pepper  10x10  Chilli  s
+whale  10x10  Whale
+octopus  10x10  Octopus
+crab  10x10  Crab  s
+penguin  10x10  Penguin  .9
+owl  10x10  Owl
+bird  10x10  Bird  s
+fox  10x10  Fox  d.3
+koala  10x10  Koala
+mouse-face  10x10  Mouse  .78
+bear  10x10  Bear
+tent  10x10  Tent
+volcano  10x10  Volcano
+snowflake  10x10  Snowflake
+droplet  10x10  Water drop
+fire  10x10  Flame
+high-voltage  10x10  Lightning
+locked  10x10  Padlock  d.45
+shield  10x10  Shield
+chess-pawn  10x10  Pawn
+spade-suit  10x10  Spade
+flag-in-hole  10x10  Golf flag
+trumpet  10x10  Trumpet
+television  10x10  Television
+mobile-phone  10x10  Mobile phone
+floppy-disk  10x10  Floppy disk
+battery  10x10  Battery
+hourglass-done  10x10  Hourglass
+candle  10x10  Candle
+chair  10x10  Chair  d.3
+bathtub  10x10  Bathtub
+shopping-cart  10x10  Shopping cart
+cooking  10x10  Fried egg
+croissant  10x10  Croissant
+rice-ball  10x10  Rice ball
+beer-mug  10x10  Beer mug
+wine-glass  10x10  Wine glass
+bubble-tea  10x10  Bubble tea
+teapot  10x10  Teapot  s
+elephant  15x15  Elephant
+monkey-face  15x15  Monkey
+horse-face  15x15  Horse
+cow-face  15x15  Cow
+dragon-face  15x15  Dragon
+t-rex  15x15  T. rex
+sauropod  15x15  Long-necked dinosaur
+spouting-whale  15x15  Whale
+dolphin  15x15  Dolphin
+snail  15x15  Snail
+swan  15x15  Swan  s
+turkey  15x15  Turkey  d.45
+hedgehog  15x15  Hedgehog
+chipmunk  15x15  Squirrel
+sloth  15x15  Sloth
+rhinoceros  15x15  Rhino
+hippopotamus  15x15  Hippo  d.45
+deer  15x15  Deer
+fox  15x15  Fox  d.3
+wolf  15x15  Wolf
+raccoon  15x15  Raccoon
+seal  15x15  Seal
+spider  15x15  Spider
+snake  15x15  Snake
+lizard  15x15  Lizard
+mouse  15x15  Mouse
+cat  15x15  Cat
+ram  15x15  Ram
+goat  15x15  Goat
+duck  15x15  Duck
+polar-bear  15x15  Polar bear
+tiger-face  15x15  Tiger
+strawberry  15x15  Strawberry
+watermelon  15x15  Watermelon
+kiwi-fruit  15x15  Kiwi
+pie  15x15  Pie
+pretzel  15x15  Pretzel
+pancakes  15x15  Pancakes
+taco  15x15  Taco
+hot-dog  15x15  Hot dog
+french-fries  15x15  Fries
+soft-ice-cream  15x15  Ice cream
+shaved-ice  15x15  Shaved ice
+cupcake  15x15  Cupcake
+shortcake  15x15  Slice of cake
+honey-pot  15x15  Honey pot
+teapot  15x15  Teapot  .52
+tent  15x15  Tent
+roller-coaster  15x15  Roller coaster  .66
+delivery-truck  15x15  Lorry  .78
+bus  15x15  Bus
+motor-scooter  15x15  Scooter  d.3
+motor-boat  15x15  Motor boat
+airplane  15x15  Aeroplane  s
+small-airplane  15x15  Light aircraft
+volcano  15x15  Volcano
+mount-fuji  15x15  Mountain
+rainbow  15x15  Rainbow
+ringed-planet  15x15  Ringed planet  s
+ghost  15x15  Ghost  d.45
+crown  15x15  Crown
+saxophone  15x15  Saxophone
+microphone  15x15  Microphone
+headphone  15x15  Headphones
+camera  15x15  Camera
+telephone  15x15  Telephone  .4
+desktop-computer  15x15  Computer
+video-game  15x15  Game controller
+scissors  15x15  Scissors
+anchor  15x15  Anchor
+ring-buoy  15x15  Lifebuoy
+umbrella  15x15  Umbrella
+luggage  15x15  Suitcase
+old-key  15x15  Key
+closed-mailbox-with-raised-flag  15x15  Letterbox
+fountain  15x15  Fountain
+potted-plant  15x15  Potted plant
+sunflower  15x15  Sunflower
+mushroom  15x15  Mushroom
+roller-skate  15x15  Roller skate
+boxing-glove  15x15  Boxing glove
+yarn  15x15  Ball of wool
+toolbox  15x15  Toolbox
+gear  15x15  Gear
+diya-lamp  15x15  Oil lamp
+sushi  15x15  Sushi
+sandwich  15x15  Sandwich  d.45
+pot-of-food  15x15  Cooking pot  .78
+lion  20x20  Lion  .66
+tiger  20x20  Tiger
+horse  20x20  Horse
+unicorn  20x20  Unicorn  .66
+dragon  20x20  Dragon
+octopus  20x20  Octopus
+lobster  20x20  Lobster  d.3
+crab  20x20  Crab  s
+turtle  20x20  Turtle
+peacock  20x20  Peacock
+flamingo  20x20  Flamingo
+kangaroo  20x20  Kangaroo
+two-hump-camel  20x20  Camel
+zebra  20x20  Zebra
+moose  20x20  Moose
+leopard  20x20  Leopard
+monkey  20x20  Monkey
+scorpion  20x20  Scorpion  .4
+butterfly  20x20  Butterfly
+blowfish  20x20  Pufferfish  s
+shark  20x20  Shark
+dog  20x20  Dog
+guide-dog  20x20  Guide dog
+black-cat  20x20  Black cat
+mammoth  20x20  Mammoth
+skunk  20x20  Skunk
+bison  20x20  Bison  d.45
+castle  20x20  Castle  d.45
+japanese-castle  20x20  Japanese castle
+ferris-wheel  20x20  Ferris wheel
+carousel-horse  20x20  Carousel horse
+house-with-garden  20x20  House with garden
+houses  20x20  Houses
+factory  20x20  Factory
+locomotive  20x20  Steam engine
+tractor  20x20  Tractor
+fire-engine  20x20  Fire engine
+racing-car  20x20  Racing car  .9
+motorcycle  20x20  Motorbike  .52
+bicycle  20x20  Bicycle  s
+helicopter  20x20  Helicopter
+satellite  20x20  Satellite  d.3
+sailboat  20x20  Sailboat
+ship  20x20  Ship
+desert-island  20x20  Desert island
+beach-with-umbrella  20x20  Beach  d.45
+sunrise-over-mountains  20x20  Sunrise
+national-park  20x20  Mountain lake
+snowman  20x20  Snowman  d.45
+piata  20x20  Piñata  d.45
+slot-machine  20x20  Slot machine
+telescope  20x20  Telescope  s
+film-projector  20x20  Film projector
+artist-palette  20x20  Artist palette
+birthday-cake  20x20  Birthday cake
+pizza  20x20  Pizza
+hamburger  20x20  Hamburger
+spaghetti  20x20  Spaghetti
+couch-and-lamp  20x20  Sofa and lamp
+bed  20x20  Bed  .78
+bathtub  20x20  Bathtub
+shopping-cart  20x20  Shopping cart
+abacus  20x20  Abacus
+alarm-clock  20x20  Alarm clock
+hibiscus  20x20  Hibiscus
+globe-showing-americas  20x20  Earth  .52
+jack-o-lantern  20x20  Pumpkin lantern
+water-wave  20x20  Wave
+phoenix-bird  20x20  Phoenix
+crossed-swords  20x20  Crossed swords  d.45
+performing-arts  20x20  Theatre masks
+framed-picture  20x20  Framed picture
+x-ray  20x20  X-ray  .78
+camping  20x20  Campsite  .66
+cityscape  20x20  City
+bridge-at-night  20x20  Bridge at night
+carrot  10x15  Carrot
+tulip  10x15  Tulip
+rose  10x15  Rose
+cactus  10x15  Cactus
+soft-ice-cream  10x15  Ice cream
+wine-glass  10x15  Wine glass
+cocktail-glass  10x15  Cocktail
+cup-with-straw  10x15  Milkshake
+candle  10x15  Candle
+lipstick  10x15  Lipstick  .66
+tokyo-tower  10x15  Tower
+chess-pawn  10x15  Pawn
+jeans  10x15  Jeans
+dress  10x15  Dress
+hourglass-done  10x15  Hourglass
+thermometer  10x15  Thermometer  s
+test-tube  10x15  Test tube
+fuel-pump  10x15  Fuel pump
+postbox  10x15  Postbox
+vertical-traffic-light  10x15  Traffic light
+microphone  10x15  Microphone  s
+guitar  10x15  Guitar
+trophy  10x15  Trophy  d.45
+balloon  10x15  Balloon
+evergreen-tree  10x15  Pine tree
+eggplant  10x15  Aubergine
+pear  10x15  Pear
+hot-pepper  10x15  Chilli  s
+avocado  10x15  Avocado  .78
+poultry-leg  10x15  Chicken leg
+popcorn  10x15  Popcorn
+mirror  10x15  Mirror
+womans-boot  10x15  Boot
+nesting-dolls  10x15  Nesting doll
+lotion-bottle  10x15  Lotion bottle
+lollipop  10x15  Lollipop  s
+sports-medal  10x15  Medal
+ribbon  10x15  Ribbon
+hook  10x15  Hook
+amphora  10x15  Amphora
+seedling  10x15  Seedling
+owl  10x15  Owl
+jellyfish  10x15  Jellyfish
+boxing-glove  10x15  Boxing glove
+giraffe  15x20  Giraffe
+penguin  15x20  Penguin  .9
+pineapple  15x20  Pineapple
+cactus  15x20  Cactus
+rose  15x20  Rose
+tulip  15x20  Tulip
+tropical-drink  15x20  Tropical drink  .9
+bubble-tea  15x20  Bubble tea
+rocket  15x20  Rocket  d.3
+tokyo-tower  15x20  Tower
+moai  15x20  Stone head
+red-paper-lantern  15x20  Paper lantern
+christmas-tree  15x20  Christmas tree
+evergreen-tree  15x20  Pine tree
+palm-tree  15x20  Palm tree
+trophy  15x20  Trophy  d.45
+guitar  15x20  Guitar
+violin  15x20  Violin  .78
+banjo  15x20  Banjo  s
+microscope  15x20  Microscope
+fuel-pump  15x20  Fuel pump
+fire-extinguisher  15x20  Fire extinguisher
+mantelpiece-clock  15x20  Mantel clock  .9
+nesting-dolls  15x20  Nesting doll
+teddy-bear  15x20  Teddy bear
+ice-skate  15x20  Ice skate
+dress  15x20  Dress
+kimono  15x20  Kimono
+backpack  15x20  Backpack
+owl  15x20  Owl
+parrot  15x20  Parrot  .66
+rooster  15x20  Rooster
+otter  15x20  Otter
+jellyfish  15x20  Jellyfish  d.3
+squid  15x20  Squid
+dodo  15x20  Dodo
+llama  15x20  Llama
+studio-microphone  15x20  Studio microphone
+light-bulb  15x20  Light bulb
+hourglass-not-done  15x20  Hourglass
+amphora  15x20  Amphora
+popcorn  15x20  Popcorn
+chair  15x20  Chair  d.3
+seat  15x20  Train seat
+barber-pole  15x20  Barber pole
+firecracker  15x20  Firecracker
+balloon  15x20  Balloon
+robot  15x20  Robot
+joystick  15x20  Joystick  .78
+postal-horn  15x20  Postal horn
+circus-tent  15x20  Circus tent

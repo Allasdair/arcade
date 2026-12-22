@@ -1,4 +1,4 @@
-# Solitaire v0.1.0 — handoff
+# Solitaire v0.1.1 — handoff
 
 Demo only. Nothing has been pushed to GitHub. Built 2026-11-25 from the kickoff (`claude/solitaire-kickoff.md`), the Arcade contract (`claude/arcade-integration.md`) and Tilecraft v0.1.0 (shell: i18n watcher, Web Audio synth, sheets, Style screen, settings, backup, `build.py`, test loader). This is the game on its own; the Arcade import is a later step (the Arcade contract is already built in, so it should drop in).
 
@@ -55,7 +55,7 @@ solitaire/
 - **Pruning (fast mode):** safe foundation moves are applied automatically; tableau moves must uncover a card, empty a column for a waiting King, or free a card that something can use; foundation-to-tableau only if something can then land on the card; one empty column stands for all.
 - **Stops at auto-complete:** once the stock and waste are empty and every card is face up, the rest always goes up (and costs no moves).
 - **"Still winnable?":** fast search first; if it runs out of moves, an **exact** search (no pruning that could hide a win, only provably safe auto-moves) must also run out before the banner shows. A timeout stays quiet. The tests check it never warns along 40 stored winning lines and does flag dead positions.
-- **Hints:** the first action of a fast-mode solution (a draw highlights the stock). A hint is only spent when one is found.
+- **Hints:** the first action of a winning line from the same two-step check (a draw highlights the stock). A hint is only spent when one is found. Until 0.1.1, Hint trusted the fast search alone and could say "can't be won" on a winnable Draw 3 board.
 
 ## Deal bank (from `tools/build_bank.js 3400`)
 | | Draw 1 | Draw 3 |
@@ -69,7 +69,7 @@ solitaire/
 
 - Deals the solver can't prove within 40,000 nodes are thrown away (about a third), as the kickoff says.
 - **Par moves** = the shortest proven win found (1 solver run + 6 shuffled runs, or the bot's shortest of its 20 plays, whichever is shorter) + 15%, rounded up. Every stored line is replayed by the tests.
-- **Par time** = par × seconds per move for that draw mode and grade, rounded up to 5 s. Seconds per move = 1.2 s × (the bot's average moves in its wins ÷ par): 1.06–1.08 s.
+- **Par time** = par × seconds per move for that draw mode and grade, rounded up to 5 s. Seconds per move are set for a casual person, not the bot (2026-12-22; they were 1.06–1.08 s): Draw 1 2.0 / 2.2 / 2.4 / 2.7 s by grade, Draw 3 2.2 / 2.4 / 2.6 / 2.9 s. Real players average 3:40 to 8 minutes a game.
 
 ## Decisions taken (all easy to change)
 1. **Safe auto-move rule tightened.** The kickoff's rule (both opposite-colour cards one rank lower are up) can, in rare positions, send up a card that's still needed. The game uses the provably safe form: Aces and 2s always; otherwise both opposite-colour suits must hold rank − 1 and the other suit of the same colour rank − 2. Safe auto-moves are automatic, so they count 0 moves.
@@ -96,7 +96,7 @@ solitaire/
 ## Open items for playtesting
 - **Not yet tried on a real phone.** Drag, tap, double-tap and the 46–48 px cards need the Galaxy S20 FE. The hint and warning searches are sliced, but on a slow phone a hard position may take a few seconds (the warning stays quiet if it times out).
 - **Grades are lopsided.** The blind bot either nearly always wins a deal or nearly never does, so Medium and Hard are scarce (Draw 3 is three-quarters Expert). There are enough for the Daily and campaign, but Classic "Medium" and "Hard" pools are small (102–166 deals). Options: a stronger or noisier bot, or grade by a finer measure (bot moves, solver effort).
-- **Par time may be tight** for casual players (about 1.07 s per par move; Easy Draw 1 ≈ 2:20). Easy to loosen in `tools/build_bank.js`.
+- **Par time** was too tight (about 1.07 s per par move) and was loosened on 2026-12-22; tune `spm` in `tools/build_bank.js` and `PAR_SPM` in `src/bank.js`.
 - **A few loose pars:** 21 deals (of 4,000) have par over 250 because only the solver ever won them. They're all Expert; harmless, but they could be dropped.
 - **Translations** are machine-assisted.
 - In the claude.ai preview, "Save to file" in Backup does nothing (the viewer blocks downloads); Copy works. Fine in the standalone and Arcade builds.

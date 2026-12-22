@@ -451,10 +451,11 @@ function tickClock(st,ms){ if(st.over) return false; st.t+=ms; if(st.ta){ st.ta.
 function boardPrint(lid,faces){ let h=2166136261; const add=v=>{ h^=v&255; h=Math.imul(h,16777619); };
   for(const c of lid) add(c.charCodeAt(0)); for(const f of faces) add(f+1); return (h>>>0).toString(16).padStart(8,'0'); }
 
-// ---------- par time: about 1.1 s per pair for a casual player, adjusted by grade and layer depth ----------
+// ---------- rough par time ----------
+// Only a fallback for a board the player model in solver.js (estimatePar) can't finish: about 3 s a pair, by grade and depth.
 const GRADE_PAR={easy:1,normal:1.1,hard:1.2,expert:1.3};
 function parTime(L,grade,tiles){ const pairs=(tiles||L.n)/2; const depth=1+.05*Math.max(0,L.layers-2);
-  return Math.ceil(pairs*1.1*GRADE_PAR[grade||'normal']*depth/5)*5; }
+  return Math.ceil(pairs*3*GRADE_PAR[grade||'normal']*depth/5)*5; }
 
 // ===================== Mahjong solver, blind bot and grading =====================
 // The solver sees every tile. Depth-first search with a table of positions already seen and a node limit.
@@ -555,6 +556,55 @@ function gradeBoard(L,faces,seed,runs){ runs=runs||GRADE_RUNS; let w=0; const rn
 function* gradeGen(L,faces,seed,runs){ runs=runs||GRADE_RUNS; let w=0; const rng=seedRng('grade|'+seed);
   for(let r=0;r<runs;r++){ if(botPlay(L,faces,new Array(L.n).fill(0),rng).win) w++; yield r; }
   const rate=w/runs; return {rate,grade:gradeOf(rate)}; }
+
+// ---------- par time: a model of a steady human player (v0.1.1) ----------
+// The blind bot plays the board; each pair is timed as a person would take it:
+//   spot and tap two tiles (PARM.tap)
+// + find a pair: look at free tiles until one has a free partner. With F free tiles of which Q have a free partner,
+//   that's about F/Q looks, each a glance (PARM.look) plus a scan of the free tiles for its partner (PARM.scan × F)
+// + a moment's thought when three of a kind are free (PARM.choice)
+// + panning and zooming on big boards (PARM.pan per pair, when tiles are small at fit-to-screen)
+// When stuck it shuffles (PARM.shuffle) where shuffles are allowed; otherwise the run counts as lost.
+// Par = the median of several runs × PARM.slack, rounded up to 5 s. Fog adds PARM.fog; with no shuffles allowed a player
+// has to take more care (PARM.careful), and a campaign puzzle is all about thinking ahead (PARM.puzzle). Tuned so a focused, unhurried
+// player beats par on a good run: about 2:30 for 72 tiles, 4:00 for 108, 6:00–7:00 for 144.
+const PARM={tap:1.25,look:.4,scan:.045,choice:1.2,pan:.5,shuffle:6,slack:1.1,fog:1.15,careful:1.15,puzzle:1.5,runs:9,capLooks:8};
+function playerRun(L,faces0,gone0,rng,opts){ const faces=faces0.slice(), gone=gone0.slice(), keyOf=()=>faces.map(matchKey);
+  let keys=keyOf(); const removed=new Int16Array(36), total=new Int16Array(36);
+  for(let i=0;i<L.n;i++){ total[keys[i]]++; if(gone[i]) removed[keys[i]]++; }
+  let left=gone.reduce((a,g)=>a+(g?0:1),0), t=0, shuffles=0;
+  while(left>0){ const free=freeList(L,gone), groups=new Map();
+    for(const i of free){ const k=keys[i]; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(i); }
+    let Q=0; for(const g of groups.values()) if(g.length>=2) Q+=g.length;
+    if(!Q){ // stuck: shuffle the faces the way the game does, if allowed
+      if(!opts.shuffles||shuffles>=12) return null;
+      const order=buildOrder(L,gone,rng); if(!order) return null;
+      const by=new Map(); for(let i=0;i<L.n;i++) if(!gone[i]){ const k=keys[i]; if(!by.has(k)) by.set(k,[]); by.get(k).push(faces[i]); }
+      const slots=[]; for(const fs of by.values()){ shuffleArr(fs,rng); for(let k=0;k+1<fs.length;k+=2) slots.push([fs[k],fs[k+1]]); }
+      shuffleArr(slots,rng); order.forEach(([a,b],k)=>{ faces[a]=slots[k][0]; faces[b]=slots[k][1]; }); keys=keyOf();
+      shuffles++; t+=PARM.shuffle; continue; }
+    const F=free.length;
+    t+=PARM.tap+Math.min(PARM.capLooks,F/Q)*(PARM.look+PARM.scan*F)+(opts.pan||0);
+    // the bot's choice: all of a kind when it can, else pairs that free the most tiles, else random
+    let pick=null;
+    for(const [k,g] of groups) if(g.length===4||(g.length>=2&&g.length===total[k]-removed[k])){ pick=[g[0],g[1]]; break; }
+    if(!pick){ const moves=[]; for(const g of groups.values()){ for(let x=0;x<g.length;x++) for(let y=x+1;y<g.length;y++) moves.push([g[x],g[y]]); }
+      let best=-1, top=[]; for(const m of moves){ gone[m[0]]=gone[m[1]]=1; let f=0;
+        for(const tt of new Set([...L.below[m[0]],...L.below[m[1]],...L.left[m[0]],...L.right[m[0]],...L.left[m[1]],...L.right[m[1]]])) if(isFree(L,gone,tt)) f++;
+        gone[m[0]]=gone[m[1]]=0; if(f>best){ best=f; top=[m]; } else if(f===best) top.push(m); }
+      pick=best>0?top[Math.floor(rng()*top.length)]:moves[Math.floor(rng()*moves.length)]; }
+    if(groups.get(keys[pick[0]]).length===3) t+=PARM.choice;
+    gone[pick[0]]=gone[pick[1]]=1; removed[keys[pick[0]]]+=2; left-=2; }
+  return t; }
+// opts: {fog, shuffles (allowed?), puzzle, tileW (tile width at fit, px, to decide whether panning is needed)}
+function* estimateParGen(L,faces,gone,seed,opts){ opts=Object.assign({shuffles:true},opts||{}); const rng=seedRng('par|'+seed);
+  const pan=L.n>=144||(opts.tileW&&opts.tileW<36)?PARM.pan:0, times=[];
+  for(let r=0;r<PARM.runs*3&&times.length<PARM.runs;r++){ const t=playerRun(L,faces,gone,rng,{shuffles:opts.shuffles,pan}); if(t!=null) times.push(t); yield r; }
+  if(!times.length) for(let r=0;r<PARM.runs;r++){ const t=playerRun(L,faces,gone,rng,{shuffles:true,pan}); if(t!=null) times.push(t); yield r; } // a no-shuffle board the bot can't finish: time it with shuffles
+  if(!times.length) return parTime(L,'normal',gone.filter(g=>!g).length);
+  times.sort((a,b)=>a-b); const med=times[times.length>>1]*(opts.fog?PARM.fog:1)*(opts.shuffles?1:PARM.careful)*(opts.puzzle?PARM.puzzle:1)*PARM.slack;
+  return Math.ceil(med/5)*5; }
+const estimatePar=(L,faces,gone,seed,opts)=>runGen(estimateParGen(L,faces,gone,seed,opts));
 
 // ===================== Mahjong tile art (our own vector drawings) =====================
 // faceSvg(face, setId, opts) returns SVG markup for one face in a 60×80 box. No emoji, no Unicode mahjong characters:
@@ -663,59 +713,59 @@ function backSvg(body){ const B=BODIES[body]||BODIES.ivory; return `<rect x="6" 
 
 // Generated by tools/grade.js — do not edit by hand. Grades come from the blind bot (20 plays, no shuffles).
 const CAMPS=[{"id":"garden","name":"Garden","xp":6,"bonus":75},{"id":"temple","name":"Temple","xp":10,"bonus":150},{"id":"summit","name":"Summit","xp":15,"bonus":225}];
-const LEVELS=[{"id":"G1","camp":0,"n":1,"name":"First Bloom","type":"std","lid":"terrace","diff":"easy","seed":"MJL|G1|0","trap":0,"grade":"easy","rate":0.85,"par":45,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G2","camp":0,"n":2,"name":"Stepping Stones","type":"std","lid":"steps","diff":"easy","seed":"MJL|G2|0","trap":0,"grade":"easy","rate":0.95,"par":45,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G3","camp":0,"n":3,"name":"Paper Lantern","type":"std","lid":"lantern","diff":"easy","seed":"MJL|G3|0","trap":0,"grade":"easy","rate":1,"par":45,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G4","camp":0,"n":4,"name":"Heart","type":"shaped","lid":"heart","diff":"easy","seed":"MJL|G4|2","trap":0,"grade":"easy","rate":0.75,"par":45,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G5","camp":0,"n":5,"name":"Morning Dew","type":"std","lid":"pebble","diff":"easy","seed":"MJL|G5|1","trap":0,"grade":"easy","rate":0.95,"par":45,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G6","camp":0,"n":6,"name":"Brick Path","type":"std","lid":"brickwork","diff":"easy","seed":"MJL|G6|0","trap":0,"grade":"easy","rate":1,"par":40,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G7","camp":0,"n":7,"name":"Against the Clock","type":"twist","lid":"terrace","diff":"easy","seed":"MJL|G7|0","trap":0,"grade":"easy","rate":0.95,"par":45,"shuffles":"inf","undo":true,"ta":1,"fog":0},
-{"id":"G8","camp":0,"n":8,"name":"Diamond","type":"shaped","lid":"diamond","diff":"easy","seed":"MJL|G8|1","trap":0,"grade":"easy","rate":1,"par":45,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G9","camp":0,"n":9,"name":"Courtyard Gate","type":"std","lid":"courtyard","diff":"normal","seed":"MJL|G9|2","trap":0,"grade":"easy","rate":0.95,"par":70,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G10","camp":0,"n":10,"name":"Halfway","type":"puzzle","lid":"lantern","diff":"easy","seed":"MJL|G10|p0","trap":0.6,"grade":"hard","rate":0.35,"gone":"33HcAgzBfnQe","par":25,"shuffles":0,"undo":true,"ta":0,"fog":0},
-{"id":"G11","camp":0,"n":11,"name":"Open Fan","type":"std","lid":"fan","diff":"normal","seed":"MJL|G11|3","trap":0.33,"grade":"normal","rate":0.65,"par":70,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G12","camp":0,"n":12,"name":"Ring","type":"shaped","lid":"ring","diff":"normal","seed":"MJL|G12|13","trap":0.33,"grade":"normal","rate":0.65,"par":70,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G13","camp":0,"n":13,"name":"Arbour","type":"std","lid":"arches","diff":"normal","seed":"MJL|G13|2","trap":0.25,"grade":"normal","rate":0.5,"par":70,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"G14","camp":0,"n":14,"name":"No Second Chances","type":"twist","lid":"stagger","diff":"normal","seed":"MJL|G14|6","trap":0,"grade":"easy","rate":0.85,"par":65,"shuffles":0,"undo":true,"ta":0,"fog":0},
-{"id":"G15","camp":0,"n":15,"name":"The Bridge","type":"finale","lid":"bridge","diff":"normal","seed":"MJL|G15|0","trap":0.09,"grade":"normal","rate":0.5,"par":70,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T1","camp":1,"n":1,"name":"Quiet Hall","type":"std","lid":"courtyard","diff":"normal","seed":"MJL|T1|3","trap":0.33,"grade":"normal","rate":0.7,"par":75,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T2","camp":1,"n":2,"name":"Temple Fan","type":"std","lid":"fan","diff":"normal","seed":"MJL|T2|4","trap":0.41,"grade":"normal","rate":0.6,"par":70,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T3","camp":1,"n":3,"name":"Cloister","type":"std","lid":"arches","diff":"normal","seed":"MJL|T3|0","trap":0.09,"grade":"normal","rate":0.5,"par":70,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T4","camp":1,"n":4,"name":"Cross","type":"shaped","lid":"cross","diff":"normal","seed":"MJL|T4|13","trap":0.33,"grade":"normal","rate":0.6,"par":75,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T5","camp":1,"n":5,"name":"Bell Tower","type":"std","lid":"stagger","diff":"normal","seed":"MJL|T5|2","trap":0.25,"grade":"normal","rate":0.55,"par":70,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T6","camp":1,"n":6,"name":"Long Bridge","type":"std","lid":"bridge","diff":"normal","seed":"MJL|T6|5","trap":0.09,"grade":"normal","rate":0.65,"par":70,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T7","camp":1,"n":7,"name":"No Going Back","type":"twist","lid":"arches","diff":"normal","seed":"MJL|T7|4","trap":0.41,"grade":"normal","rate":0.7,"par":70,"shuffles":"inf","undo":false,"ta":0,"fog":0},
-{"id":"T8","camp":1,"n":8,"name":"Hourglass","type":"shaped","lid":"hourglass","diff":"normal","seed":"MJL|T8|1","trap":0.17,"grade":"normal","rate":0.65,"par":70,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T9","camp":1,"n":9,"name":"Gatehouse","type":"std","lid":"fortress","diff":"hard","seed":"MJL|T9|0","trap":0.09,"grade":"normal","rate":0.7,"par":105,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T10","camp":1,"n":10,"name":"Deadlock","type":"puzzle","lid":"hourglass","diff":"normal","seed":"MJL|T10|p0","trap":0.6,"grade":"hard","rate":0.25,"gone":"BHYYwYCAAcAeM_f-__","par":45,"shuffles":0,"undo":true,"ta":0,"fog":0},
-{"id":"T11","camp":1,"n":11,"name":"Cascade","type":"std","lid":"cascade","diff":"hard","seed":"MJL|T11|7","trap":0.25,"grade":"normal","rate":0.6,"par":100,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T12","camp":1,"n":12,"name":"Twin Islands","type":"shaped","lid":"islands","diff":"hard","seed":"MJL|T12|2","trap":0.5,"grade":"hard","rate":0.3,"par":110,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T13","camp":1,"n":13,"name":"Mosaic Floor","type":"std","lid":"mosaic","diff":"hard","seed":"MJL|T13|5","trap":0.34,"grade":"hard","rate":0.25,"par":105,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"T14","camp":1,"n":14,"name":"Incense Clock","type":"twist","lid":"courtyard","diff":"normal","seed":"MJL|T14|3","trap":0.33,"grade":"normal","rate":0.65,"par":75,"shuffles":"inf","undo":true,"ta":1,"fog":0},
-{"id":"T15","camp":1,"n":15,"name":"Temple Spire","type":"finale","lid":"spire","diff":"hard","seed":"MJL|T15|5","trap":0.34,"grade":"hard","rate":0.4,"par":110,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S1","camp":2,"n":1,"name":"High Pass","type":"std","lid":"fortress","diff":"hard","seed":"MJL|S1|0","trap":0.34,"grade":"hard","rate":0.3,"par":110,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S2","camp":2,"n":2,"name":"Scree","type":"std","lid":"mosaic","diff":"hard","seed":"MJL|S2|0","trap":0.34,"grade":"hard","rate":0.35,"par":105,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S3","camp":2,"n":3,"name":"Waterfall","type":"std","lid":"cascade","diff":"hard","seed":"MJL|S3|0","trap":0.34,"grade":"hard","rate":0.35,"par":105,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S4","camp":2,"n":4,"name":"Great Ring","type":"shaped","lid":"bigring","diff":"hard","seed":"MJL|S4|1","trap":0.42,"grade":"hard","rate":0.25,"par":110,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S5","camp":2,"n":5,"name":"Needle","type":"std","lid":"spire","diff":"hard","seed":"MJL|S5|5","trap":0.34,"grade":"hard","rate":0.4,"par":110,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S6","camp":2,"n":6,"name":"Citadel","type":"std","lid":"citadel","diff":"expert","seed":"MJL|S6|0","trap":0.34,"grade":"hard","rate":0.4,"par":110,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S7","camp":2,"n":7,"name":"Cloud Line","type":"twist","lid":"fortress","diff":"hard","seed":"MJL|S7|3","trap":0.33,"grade":"normal","rate":0.5,"par":105,"shuffles":"inf","undo":true,"ta":0,"fog":1},
-{"id":"S8","camp":2,"n":8,"name":"Grand Cross","type":"shaped","lid":"bigcross","diff":"hard","seed":"MJL|S8|3","trap":0.58,"grade":"hard","rate":0.3,"par":110,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S9","camp":2,"n":9,"name":"Pinnacle","type":"std","lid":"pinnacle","diff":"expert","seed":"MJL|S9|2","trap":0.5,"grade":"hard","rate":0.45,"par":115,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S10","camp":2,"n":10,"name":"Gordian","type":"puzzle","lid":"citadel","diff":"expert","seed":"MJL|S10|p4","trap":0.6,"grade":"hard","rate":0.2,"gone":"zDAc4DPcgAfGEHHGnHvJstb3","par":60,"shuffles":0,"undo":true,"ta":0,"fog":0},
-{"id":"S11","camp":2,"n":11,"name":"Twin Peaks","type":"std","lid":"islands","diff":"hard","seed":"MJL|S11|7","trap":0.5,"grade":"hard","rate":0.25,"par":110,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S12","camp":2,"n":12,"name":"Great Heart","type":"shaped","lid":"bigheart","diff":"expert","seed":"MJL|S12|0","trap":0.69,"grade":"expert","rate":0,"par":120,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S13","camp":2,"n":13,"name":"Thin Air","type":"std","lid":"pinnacle","diff":"expert","seed":"MJL|S13|0","trap":0.69,"grade":"expert","rate":0,"par":125,"shuffles":"inf","undo":true,"ta":0,"fog":0},
-{"id":"S14","camp":2,"n":14,"name":"Whiteout","type":"twist","lid":"cascade","diff":"hard","seed":"MJL|S14|2","trap":0.25,"grade":"normal","rate":0.5,"par":100,"shuffles":0,"undo":true,"ta":0,"fog":1},
-{"id":"S15","camp":2,"n":15,"name":"The Turtle","type":"finale","lid":"turtle","diff":"expert","seed":"MJL|S15|1","trap":0.77,"grade":"expert","rate":0.2,"par":120,"shuffles":"inf","undo":true,"ta":0,"fog":0}];
-// Daily: weekday (Monday first) → [size, grade]; lists of [layout index, seed number, trap×100]
+const LEVELS=[{"id":"G1","camp":0,"n":1,"name":"First Bloom","type":"std","lid":"terrace","diff":"easy","seed":"MJL|G1|0","trap":0,"grade":"easy","rate":0.85,"par":140,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G2","camp":0,"n":2,"name":"Stepping Stones","type":"std","lid":"steps","diff":"easy","seed":"MJL|G2|0","trap":0,"grade":"easy","rate":0.95,"par":125,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G3","camp":0,"n":3,"name":"Paper Lantern","type":"std","lid":"lantern","diff":"easy","seed":"MJL|G3|0","trap":0,"grade":"easy","rate":1,"par":120,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G4","camp":0,"n":4,"name":"Heart","type":"shaped","lid":"heart","diff":"easy","seed":"MJL|G4|2","trap":0,"grade":"easy","rate":0.75,"par":130,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G5","camp":0,"n":5,"name":"Morning Dew","type":"std","lid":"pebble","diff":"easy","seed":"MJL|G5|1","trap":0,"grade":"easy","rate":0.95,"par":125,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G6","camp":0,"n":6,"name":"Brick Path","type":"std","lid":"brickwork","diff":"easy","seed":"MJL|G6|0","trap":0,"grade":"easy","rate":1,"par":120,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G7","camp":0,"n":7,"name":"Against the Clock","type":"twist","lid":"terrace","diff":"easy","seed":"MJL|G7|0","trap":0,"grade":"easy","rate":0.95,"par":135,"shuffles":"inf","undo":true,"ta":1,"fog":0},
+{"id":"G8","camp":0,"n":8,"name":"Diamond","type":"shaped","lid":"diamond","diff":"easy","seed":"MJL|G8|1","trap":0,"grade":"easy","rate":1,"par":115,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G9","camp":0,"n":9,"name":"Courtyard Gate","type":"std","lid":"courtyard","diff":"normal","seed":"MJL|G9|2","trap":0,"grade":"easy","rate":0.95,"par":225,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G10","camp":0,"n":10,"name":"Halfway","type":"puzzle","lid":"lantern","diff":"easy","seed":"MJL|G10|p0","trap":0.6,"grade":"hard","rate":0.35,"gone":"33HcAgzBfnQe","par":100,"shuffles":0,"undo":true,"ta":0,"fog":0},
+{"id":"G11","camp":0,"n":11,"name":"Open Fan","type":"std","lid":"fan","diff":"normal","seed":"MJL|G11|3","trap":0.33,"grade":"normal","rate":0.65,"par":200,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G12","camp":0,"n":12,"name":"Ring","type":"shaped","lid":"ring","diff":"normal","seed":"MJL|G12|13","trap":0.33,"grade":"normal","rate":0.65,"par":225,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G13","camp":0,"n":13,"name":"Arbour","type":"std","lid":"arches","diff":"normal","seed":"MJL|G13|2","trap":0.25,"grade":"normal","rate":0.5,"par":245,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"G14","camp":0,"n":14,"name":"No Second Chances","type":"twist","lid":"stagger","diff":"normal","seed":"MJL|G14|6","trap":0,"grade":"easy","rate":0.85,"par":225,"shuffles":0,"undo":true,"ta":0,"fog":0},
+{"id":"G15","camp":0,"n":15,"name":"The Bridge","type":"finale","lid":"bridge","diff":"normal","seed":"MJL|G15|0","trap":0.09,"grade":"normal","rate":0.5,"par":235,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T1","camp":1,"n":1,"name":"Quiet Hall","type":"std","lid":"courtyard","diff":"normal","seed":"MJL|T1|3","trap":0.33,"grade":"normal","rate":0.7,"par":210,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T2","camp":1,"n":2,"name":"Temple Fan","type":"std","lid":"fan","diff":"normal","seed":"MJL|T2|4","trap":0.41,"grade":"normal","rate":0.6,"par":240,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T3","camp":1,"n":3,"name":"Cloister","type":"std","lid":"arches","diff":"normal","seed":"MJL|T3|0","trap":0.09,"grade":"normal","rate":0.5,"par":240,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T4","camp":1,"n":4,"name":"Cross","type":"shaped","lid":"cross","diff":"normal","seed":"MJL|T4|13","trap":0.33,"grade":"normal","rate":0.6,"par":235,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T5","camp":1,"n":5,"name":"Bell Tower","type":"std","lid":"stagger","diff":"normal","seed":"MJL|T5|2","trap":0.25,"grade":"normal","rate":0.55,"par":235,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T6","camp":1,"n":6,"name":"Long Bridge","type":"std","lid":"bridge","diff":"normal","seed":"MJL|T6|5","trap":0.09,"grade":"normal","rate":0.65,"par":210,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T7","camp":1,"n":7,"name":"No Going Back","type":"twist","lid":"arches","diff":"normal","seed":"MJL|T7|4","trap":0.41,"grade":"normal","rate":0.7,"par":220,"shuffles":"inf","undo":false,"ta":0,"fog":0},
+{"id":"T8","camp":1,"n":8,"name":"Hourglass","type":"shaped","lid":"hourglass","diff":"normal","seed":"MJL|T8|1","trap":0.17,"grade":"normal","rate":0.65,"par":235,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T9","camp":1,"n":9,"name":"Gatehouse","type":"std","lid":"fortress","diff":"hard","seed":"MJL|T9|0","trap":0.09,"grade":"normal","rate":0.7,"par":355,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T10","camp":1,"n":10,"name":"Deadlock","type":"puzzle","lid":"hourglass","diff":"normal","seed":"MJL|T10|p0","trap":0.6,"grade":"hard","rate":0.25,"gone":"BHYYwYCAAcAeM_f-__","par":165,"shuffles":0,"undo":true,"ta":0,"fog":0},
+{"id":"T11","camp":1,"n":11,"name":"Cascade","type":"std","lid":"cascade","diff":"hard","seed":"MJL|T11|7","trap":0.25,"grade":"normal","rate":0.6,"par":350,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T12","camp":1,"n":12,"name":"Twin Islands","type":"shaped","lid":"islands","diff":"hard","seed":"MJL|T12|2","trap":0.5,"grade":"hard","rate":0.3,"par":380,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T13","camp":1,"n":13,"name":"Mosaic Floor","type":"std","lid":"mosaic","diff":"hard","seed":"MJL|T13|5","trap":0.34,"grade":"hard","rate":0.25,"par":385,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"T14","camp":1,"n":14,"name":"Incense Clock","type":"twist","lid":"courtyard","diff":"normal","seed":"MJL|T14|3","trap":0.33,"grade":"normal","rate":0.65,"par":230,"shuffles":"inf","undo":true,"ta":1,"fog":0},
+{"id":"T15","camp":1,"n":15,"name":"Temple Spire","type":"finale","lid":"spire","diff":"hard","seed":"MJL|T15|5","trap":0.34,"grade":"hard","rate":0.4,"par":360,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S1","camp":2,"n":1,"name":"High Pass","type":"std","lid":"fortress","diff":"hard","seed":"MJL|S1|0","trap":0.34,"grade":"hard","rate":0.3,"par":390,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S2","camp":2,"n":2,"name":"Scree","type":"std","lid":"mosaic","diff":"hard","seed":"MJL|S2|0","trap":0.34,"grade":"hard","rate":0.35,"par":350,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S3","camp":2,"n":3,"name":"Waterfall","type":"std","lid":"cascade","diff":"hard","seed":"MJL|S3|0","trap":0.34,"grade":"hard","rate":0.35,"par":345,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S4","camp":2,"n":4,"name":"Great Ring","type":"shaped","lid":"bigring","diff":"hard","seed":"MJL|S4|1","trap":0.42,"grade":"hard","rate":0.25,"par":360,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S5","camp":2,"n":5,"name":"Needle","type":"std","lid":"spire","diff":"hard","seed":"MJL|S5|5","trap":0.34,"grade":"hard","rate":0.4,"par":380,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S6","camp":2,"n":6,"name":"Citadel","type":"std","lid":"citadel","diff":"expert","seed":"MJL|S6|0","trap":0.34,"grade":"hard","rate":0.4,"par":370,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S7","camp":2,"n":7,"name":"Cloud Line","type":"twist","lid":"fortress","diff":"hard","seed":"MJL|S7|3","trap":0.33,"grade":"normal","rate":0.5,"par":450,"shuffles":"inf","undo":true,"ta":0,"fog":1},
+{"id":"S8","camp":2,"n":8,"name":"Grand Cross","type":"shaped","lid":"bigcross","diff":"hard","seed":"MJL|S8|3","trap":0.58,"grade":"hard","rate":0.3,"par":355,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S9","camp":2,"n":9,"name":"Pinnacle","type":"std","lid":"pinnacle","diff":"expert","seed":"MJL|S9|2","trap":0.5,"grade":"hard","rate":0.45,"par":355,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S10","camp":2,"n":10,"name":"Gordian","type":"puzzle","lid":"citadel","diff":"expert","seed":"MJL|S10|p4","trap":0.6,"grade":"hard","rate":0.2,"gone":"zDAc4DPcgAfGEHHGnHvJstb3","par":300,"shuffles":0,"undo":true,"ta":0,"fog":0},
+{"id":"S11","camp":2,"n":11,"name":"Twin Peaks","type":"std","lid":"islands","diff":"hard","seed":"MJL|S11|7","trap":0.5,"grade":"hard","rate":0.25,"par":360,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S12","camp":2,"n":12,"name":"Great Heart","type":"shaped","lid":"bigheart","diff":"expert","seed":"MJL|S12|0","trap":0.69,"grade":"expert","rate":0,"par":410,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S13","camp":2,"n":13,"name":"Thin Air","type":"std","lid":"pinnacle","diff":"expert","seed":"MJL|S13|0","trap":0.69,"grade":"expert","rate":0,"par":375,"shuffles":"inf","undo":true,"ta":0,"fog":0},
+{"id":"S14","camp":2,"n":14,"name":"Whiteout","type":"twist","lid":"cascade","diff":"hard","seed":"MJL|S14|2","trap":0.25,"grade":"normal","rate":0.5,"par":475,"shuffles":0,"undo":true,"ta":0,"fog":1},
+{"id":"S15","camp":2,"n":15,"name":"The Turtle","type":"finale","lid":"turtle","diff":"expert","seed":"MJL|S15|1","trap":0.77,"grade":"expert","rate":0.2,"par":410,"shuffles":"inf","undo":true,"ta":0,"fog":0}];
+// Daily: weekday (Monday first) → [size, grade]; lists of [layout index, seed number, trap×100, par seconds]
 const DAILY_DAYS=[["easy","easy"],["normal","easy"],["normal","normal"],["hard","normal"],["hard","hard"],["hard","hard"],["expert","expert"]];
-const DAILY_LISTS={"easy|easy":[[0,0,0],[1,1,0],[2,2,0],[3,3,0],[6,6,0],[0,7,0],[1,8,0],[4,11,0],[0,14,0],[1,15,0],[2,16,0],[4,18,0],[5,19,0],[0,21,0],[1,22,0],[4,25,0],[6,27,0],[0,28,0],[2,30,0],[3,31,0],[4,32,0],[5,33,0],[0,35,0],[2,37,0],[3,38,0],[4,39,0],[5,40,0],[2,44,0],[3,45,0],[4,46,0],[0,49,0],[1,50,0],[2,51,0],[3,52,0],[4,53,0],[2,58,0],[3,59,0],[4,60,0],[5,61,0],[0,63,0],[1,64,0],[3,66,0],[5,68,0],[0,70,0],[2,72,0],[3,73,0],[4,74,0],[5,75,0],[6,76,0],[0,77,0],[3,80,0],[1,85,0],[4,88,0],[1,92,0],[2,93,0],[3,94,0],[4,95,0],[0,98,0],[1,99,0],[2,100,0]],"normal|easy":[[7,0,0],[8,1,0],[12,5,0],[8,9,0],[9,10,0],[10,11,0],[11,12,0],[14,15,0],[9,18,0],[11,20,0],[13,22,0],[7,24,0],[8,25,0],[11,28,0],[12,29,0],[13,30,0],[7,32,0],[11,36,0],[12,37,0],[13,38,0],[14,39,0],[11,44,0],[12,45,0],[13,46,0],[7,48,0],[8,49,0],[11,52,0],[12,53,0],[8,57,0],[9,58,0],[12,61,0],[13,62,0],[14,63,0],[7,64,0],[8,65,0],[12,69,0],[14,71,0],[7,72,0],[8,73,0],[12,77,0],[7,80,0],[8,81,0],[9,82,0],[11,84,0],[13,86,0],[14,87,0],[9,90,0],[12,93,0],[13,94,0],[8,97,0],[9,98,0],[11,100,0],[7,104,0],[8,105,0],[9,106,0],[10,107,0],[11,108,0],[12,109,0],[14,111,0],[9,114,0]],"normal|normal":[[9,2,25],[12,5,25],[12,13,25],[14,15,25],[7,16,25],[9,18,25],[12,21,25],[11,28,25],[13,30,25],[14,31,25],[8,33,25],[7,40,25],[11,44,25],[11,52,25],[14,63,25],[10,67,25],[12,77,25],[8,81,25],[11,84,25],[9,90,25],[8,97,25],[11,100,25],[14,103,25],[9,106,25],[7,112,25],[12,117,25],[10,123,25],[12,125,25],[8,137,25],[11,148,25],[14,151,25],[11,156,25],[14,159,25],[9,162,25],[12,165,25],[13,166,25],[14,167,25],[8,169,25],[13,174,25],[13,182,25],[14,183,25],[11,188,25],[7,192,25],[8,193,25],[11,196,25],[8,201,25],[13,206,25],[9,210,25],[13,214,25],[14,215,25],[13,222,25],[14,223,25],[11,228,25],[12,229,25],[14,231,25],[8,233,25],[12,237,25],[8,241,25],[7,248,25],[14,255,25]],"hard|normal":[[17,9,25],[19,25,25],[18,31,25],[17,37,25],[20,40,25],[21,41,25],[15,56,25],[17,58,25],[19,74,25],[15,91,25],[18,94,25],[19,95,25],[20,96,25],[19,102,25],[17,114,25],[19,116,25],[17,121,25],[18,129,25],[17,142,25],[21,146,25],[16,148,25],[15,154,25],[17,163,25],[15,168,25],[17,170,25],[15,182,25],[17,184,25],[17,191,25],[18,192,25],[19,200,25],[20,236,25],[20,243,25],[19,249,25],[18,255,25],[21,265,25],[19,270,25],[17,275,25],[18,276,25],[21,279,25],[15,280,25],[17,289,25],[21,293,25],[17,296,25],[18,297,25],[17,303,25],[18,304,25],[17,310,25],[19,312,25],[15,315,25],[17,317,25],[15,336,25],[21,363,25],[20,383,25],[20,390,25],[17,394,25],[20,397,25],[17,401,25],[20,404,25],[15,413,25],[20,418,25]],"hard|hard":[[17,2,50],[18,17,50],[19,25,50],[19,32,50],[21,34,50],[18,38,50],[20,47,50],[17,51,50],[21,55,50],[16,57,50],[19,60,50],[17,65,50],[15,70,50],[17,72,50],[20,75,50],[18,101,50],[21,104,50],[15,105,50],[16,106,50],[17,107,50],[20,110,50],[18,122,50],[20,124,50],[15,126,50],[20,138,50],[17,142,50],[18,164,50],[15,168,50],[19,172,50],[16,183,50],[19,186,50],[20,187,50],[15,189,50],[20,194,50],[15,196,50],[15,203,50],[17,212,50],[19,214,50],[17,226,50],[18,227,50],[19,228,50],[15,231,50],[19,235,50],[21,251,50],[19,256,50],[17,268,50],[18,283,50],[15,287,50],[20,299,50],[15,308,50],[19,312,50],[20,313,50],[15,315,50],[18,318,50],[20,320,50],[16,323,50],[15,329,50],[17,331,50],[18,339,50],[17,345,50]],"expert|expert":[[22,0,85],[23,1,85],[24,2,85],[25,3,85],[22,4,85],[23,5,85],[24,6,85],[25,7,85],[22,8,85],[23,9,85],[24,10,85],[25,11,85],[22,12,85],[23,13,85],[24,14,85],[25,15,85],[22,16,85],[23,17,85],[24,18,85],[25,19,85],[22,20,85],[23,21,85],[25,23,85],[22,24,85],[23,25,85],[24,26,85],[25,27,85],[23,29,85],[25,31,85],[22,32,85],[23,33,85],[24,34,85],[25,35,85],[22,36,85],[23,37,85],[24,38,85],[25,39,85],[22,40,85],[23,41,85],[24,42,85],[25,43,85],[23,45,85],[24,46,85],[25,47,85],[22,48,85],[23,49,85],[24,50,85],[25,51,85],[23,53,85],[24,54,85],[23,57,85],[24,58,85],[25,59,85],[23,61,85],[24,62,85],[25,63,85],[22,64,85],[23,65,85],[24,66,85],[25,67,85]]};
+const DAILY_LISTS={"easy|easy":[[0,0,0,125],[1,1,0,125],[2,2,0,130],[3,3,0,120],[6,6,0,130],[0,7,0,120],[1,8,0,125],[4,11,0,125],[0,14,0,130],[1,15,0,125],[2,16,0,130],[4,18,0,120],[5,19,0,120],[0,21,0,120],[1,22,0,145],[4,25,0,125],[6,27,0,125],[0,28,0,120],[2,30,0,120],[3,31,0,125],[4,32,0,130],[5,33,0,135],[0,35,0,135],[2,37,0,120],[3,38,0,125],[4,39,0,125],[5,40,0,130],[2,44,0,135],[3,45,0,130],[4,46,0,125],[0,49,0,125],[1,50,0,125],[2,51,0,120],[3,52,0,130],[4,53,0,120],[2,58,0,130],[3,59,0,120],[4,60,0,125],[5,61,0,125],[0,63,0,135],[1,64,0,125],[3,66,0,125],[5,68,0,125],[0,70,0,135],[2,72,0,130],[3,73,0,130],[4,74,0,140],[5,75,0,120],[6,76,0,125],[0,77,0,135],[3,80,0,120],[1,85,0,125],[4,88,0,120],[1,92,0,125],[2,93,0,130],[3,94,0,130],[4,95,0,130],[0,98,0,130],[1,99,0,120],[2,100,0,135]],"normal|easy":[[7,0,0,230],[8,1,0,205],[12,5,0,215],[8,9,0,235],[9,10,0,215],[10,11,0,235],[11,12,0,225],[14,15,0,230],[9,18,0,215],[11,20,0,220],[13,22,0,220],[7,24,0,220],[8,25,0,210],[11,28,0,205],[12,29,0,225],[13,30,0,200],[7,32,0,245],[11,36,0,230],[12,37,0,230],[13,38,0,225],[14,39,0,220],[11,44,0,210],[12,45,0,210],[13,46,0,210],[7,48,0,225],[8,49,0,220],[11,52,0,230],[12,53,0,220],[8,57,0,225],[9,58,0,225],[12,61,0,210],[13,62,0,240],[14,63,0,210],[7,64,0,205],[8,65,0,230],[12,69,0,210],[14,71,0,200],[7,72,0,225],[8,73,0,215],[12,77,0,210],[7,80,0,210],[8,81,0,210],[9,82,0,230],[11,84,0,220],[13,86,0,210],[14,87,0,215],[9,90,0,235],[12,93,0,225],[13,94,0,205],[8,97,0,200],[9,98,0,210],[11,100,0,210],[7,104,0,215],[8,105,0,220],[9,106,0,220],[10,107,0,200],[11,108,0,210],[12,109,0,220],[14,111,0,215],[9,114,0,210]],"normal|normal":[[9,2,25,230],[12,5,25,220],[12,13,25,215],[14,15,25,235],[7,16,25,225],[9,18,25,220],[12,21,25,210],[11,28,25,235],[13,30,25,215],[14,31,25,220],[8,33,25,215],[7,40,25,230],[11,44,25,230],[11,52,25,210],[14,63,25,225],[10,67,25,220],[12,77,25,215],[8,81,25,225],[11,84,25,215],[9,90,25,240],[8,97,25,220],[11,100,25,225],[14,103,25,225],[9,106,25,250],[7,112,25,230],[12,117,25,215],[10,123,25,210],[12,125,25,210],[8,137,25,215],[11,148,25,225],[14,151,25,235],[11,156,25,225],[14,159,25,210],[9,162,25,230],[12,165,25,220],[13,166,25,210],[14,167,25,215],[8,169,25,220],[13,174,25,205],[13,182,25,225],[14,183,25,235],[11,188,25,230],[7,192,25,230],[8,193,25,220],[11,196,25,215],[8,201,25,210],[13,206,25,230],[9,210,25,240],[13,214,25,215],[14,215,25,230],[13,222,25,230],[14,223,25,215],[11,228,25,215],[12,229,25,240],[14,231,25,210],[8,233,25,225],[12,237,25,225],[8,241,25,230],[7,248,25,225],[14,255,25,210]],"hard|normal":[[17,9,25,345],[19,25,25,455],[18,31,25,350],[17,37,25,375],[20,40,25,370],[21,41,25,375],[15,56,25,350],[17,58,25,370],[19,74,25,385],[15,91,25,375],[18,94,25,335],[19,95,25,365],[20,96,25,365],[19,102,25,385],[17,114,25,360],[19,116,25,380],[17,121,25,375],[18,129,25,335],[17,142,25,355],[21,146,25,400],[16,148,25,395],[15,154,25,350],[17,163,25,375],[15,168,25,365],[17,170,25,365],[15,182,25,400],[17,184,25,380],[17,191,25,390],[18,192,25,405],[19,200,25,375],[20,236,25,360],[20,243,25,355],[19,249,25,385],[18,255,25,370],[21,265,25,395],[19,270,25,385],[17,275,25,370],[18,276,25,330],[21,279,25,420],[15,280,25,385],[17,289,25,365],[21,293,25,380],[17,296,25,380],[18,297,25,345],[17,303,25,380],[18,304,25,370],[17,310,25,350],[19,312,25,360],[15,315,25,370],[17,317,25,390],[15,336,25,360],[21,363,25,385],[20,383,25,375],[20,390,25,360],[17,394,25,385],[20,397,25,335],[17,401,25,365],[20,404,25,375],[15,413,25,370],[20,418,25,360]],"hard|hard":[[17,2,50,385],[18,17,50,380],[19,25,50,370],[19,32,50,400],[21,34,50,365],[18,38,50,380],[20,47,50,355],[17,51,50,370],[21,55,50,415],[16,57,50,385],[19,60,50,380],[17,65,50,400],[15,70,50,360],[17,72,50,375],[20,75,50,360],[18,101,50,365],[21,104,50,400],[15,105,50,375],[16,106,50,390],[17,107,50,380],[20,110,50,365],[18,122,50,360],[20,124,50,375],[15,126,50,375],[20,138,50,365],[17,142,50,405],[18,164,50,370],[15,168,50,385],[19,172,50,385],[16,183,50,380],[19,186,50,400],[20,187,50,380],[15,189,50,415],[20,194,50,355],[15,196,50,415],[15,203,50,405],[17,212,50,360],[19,214,50,385],[17,226,50,395],[18,227,50,380],[19,228,50,405],[15,231,50,350],[19,235,50,375],[21,251,50,385],[19,256,50,375],[17,268,50,395],[18,283,50,385],[15,287,50,365],[20,299,50,355],[15,308,50,365],[19,312,50,355],[20,313,50,375],[15,315,50,365],[18,318,50,355],[20,320,50,380],[16,323,50,345],[15,329,50,405],[17,331,50,385],[18,339,50,360],[17,345,50,375]],"expert|expert":[[22,0,85,370],[23,1,85,385],[24,2,85,395],[25,3,85,385],[22,4,85,375],[23,5,85,360],[24,6,85,400],[25,7,85,385],[22,8,85,385],[23,9,85,410],[24,10,85,420],[25,11,85,360],[22,12,85,405],[23,13,85,375],[24,14,85,375],[25,15,85,385],[22,16,85,400],[23,17,85,370],[24,18,85,405],[25,19,85,395],[22,20,85,390],[23,21,85,415],[25,23,85,400],[22,24,85,355],[23,25,85,400],[24,26,85,415],[25,27,85,370],[23,29,85,395],[25,31,85,360],[22,32,85,395],[23,33,85,355],[24,34,85,395],[25,35,85,390],[22,36,85,365],[23,37,85,390],[24,38,85,365],[25,39,85,420],[22,40,85,390],[23,41,85,380],[24,42,85,410],[25,43,85,400],[23,45,85,385],[24,46,85,365],[25,47,85,400],[22,48,85,405],[23,49,85,375],[24,50,85,385],[25,51,85,400],[23,53,85,415],[24,54,85,365],[23,57,85,380],[24,58,85,380],[25,59,85,405],[23,61,85,375],[24,62,85,390],[25,63,85,380],[22,64,85,395],[23,65,85,380],[24,66,85,385],[25,67,85,380]]};
 
 // ===================== Mahjong core =====================
 // Save, XP and levels, stars, records, hints, the campaign, the Daily, achievements, cosmetics, backup and the
 // Arcade contract. No DOM: storage is passed in, so Node tests can run it.
-const VERSION='0.1.0', GAME_ID='mahjong', KEY='mahjong.v1', SUMKEY='arcade.summary.mahjong', ARCADE_KEY='arcade.v1';
+const VERSION='0.1.1', GAME_ID='mahjong', KEY='mahjong.v1', SUMKEY='arcade.summary.mahjong', ARCADE_KEY='arcade.v1';
 const MAXL=10, LVXP=[0,50,150,300,525,825,1225,1725,2375,3175]; // Sweep's first 10 steps: 50,100,150,225,300,400,500,650,800
 const levelOf=xp=>{ let l=1; while(l<MAXL&&xp>=LVXP[l]) l++; return l; };
 const SHARED=['appearance','motion','sfx','music','haptics','fullscreen','cb','lefty','lang'];
@@ -872,7 +922,7 @@ const dayNum=date=>{ const [y,m,d]=date.split('-').map(Number); return Math.roun
 const weekdayOf=date=>(new Date(dayNum(date)*864e5).getUTCDay()+6)%7; // Monday 0 … Sunday 6
 function dailyBoard(date){ const [diff,grade]=DAILY_DAYS[weekdayOf(date)], list=DAILY_LISTS[diff+'|'+grade];
   const r=seedRng('MJD1|'+date), e=list[Math.floor(r()*list.length)], L=LAYOUTS[e[0]];
-  return {lid:L.id,diff,grade,seed:`MJD|${diff}|${grade}|${e[1]}`,trap:e[2]/100,par:parTime(L,grade),shuffles:'inf',undo:true,ta:false,fog:false}; }
+  return {lid:L.id,diff,grade,seed:`MJD|${diff}|${grade}|${e[1]}`,trap:e[2]/100,par:e[3],shuffles:'inf',undo:true,ta:false,fog:false}; }
 function dailyFor(S,date){ if(S.daily.date!==date) S.daily={date,scored:false,stars:0,time:0,assisted:false,run:null}; return S.daily; }
 function dailyResult(S,date,st,today){ const d=dailyFor(S,date); if(d.scored) return null; const cfg=dailyBoard(date), stars=winStars(st,cfg.par), n=starCount(stars);
   d.scored=true; d.run=null; d.stars=n; d.time=st.t; d.assisted=assisted(st); d.won=st.won;
@@ -1244,7 +1294,8 @@ I18N_ROWS.push(
 ["Retry", "Reintentar", "Réessayer", "Nochmal", "Tentar de novo"],
 ["Next level", "Siguiente nivel", "Niveau suivant", "Nächstes Level", "Próximo nível"],
 ["Play again", "Jugar otra vez", "Rejouer", "Nochmal spielen", "Jogar de novo"],
-["Again", "Otra vez", "Encore", "Nochmal", "De novo"]);
+["Again", "Otra vez", "Encore", "Nochmal", "De novo"],
+["Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.","Los tiempos objetivo ahora están pensados para jugadores normales, así que la mayoría te da bastante más tiempo. Conservas las estrellas y los récords que ya tienes.","Les temps à battre sont désormais pensés pour les joueurs de tous les jours : la plupart vous laissent nettement plus de temps. Vous gardez vos étoiles et vos records.","Die Zielzeiten sind jetzt auf Alltagsspieler ausgelegt, die meisten lassen dir deutlich mehr Zeit. Deine Sterne und Rekorde bleiben erhalten.","Os tempos-alvo agora são pensados para jogadores comuns, então a maioria dá bem mais tempo. Você mantém as estrelas e os recordes que já tem."]);
 
 </script>
 <script>
@@ -1260,7 +1311,8 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-11-25',n:['First playable demo: Classic at four difficulties with Time Attack and Fog, a 45-level campaign in three parts, and the Daily.','Every board can be won: boards are built backwards from a winning order, and every Shuffle is too.','Hints that keep the board winnable and a "still winnable?" warning, both checked by a solver.','Our own tile art in five face sets, plus a High-contrast set with corner labels.','XP levels, hints, records, 37 achievements and 38 cosmetics. Original music: Still Water and Lantern Walk.']}];
+const CHANGES=[{v:'0.1.1',d:'2026-12-22',n:['Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.']},
+ {v:'0.1.0',d:'2026-11-25',n:['First playable demo: Classic at four difficulties with Time Attack and Fog, a 45-level campaign in three parts, and the Daily.','Every board can be won: boards are built backwards from a winning order, and every Shuffle is too.','Hints that keep the board winnable and a "still winnable?" warning, both checked by a solver.','Our own tile art in five face sets, plus a High-contrast set with corner labels.','XP levels, hints, records, 37 achievements and 38 cosmetics. Original music: Still Water and Lantern Walk.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -1541,8 +1593,9 @@ function startClassic(){ const c=S.setup;
   if(S.run&&S.run.mode==='classic'&&S.run.st.moves>0&&!S.run.st.over){ addRecords(S,Object.assign(cloneState(S.run.st),{won:false})); S.run=null; persist(); } // an abandoned game counts as a loss
   $('#findBox').innerHTML=`<div class="finding"><div class="spin"></div><span>Finding a ${GRADE_NAMES[c.diff].toLowerCase()} board…</span></div>`; $('#clGo').disabled=true;
   findBoard(c.diff,c.layout==='random'?null:c.layout,b=>{ if(!b||!sheetOn) return; const L=layoutById(b.lid);
-    const cfg={lid:b.lid,diff:c.diff,seed:b.seed,trap:b.trap,shuffles:c.shuffles,undo:true,ta:!!c.ta,fog:!!c.fog,grade:b.grade,par:parTime(L,b.grade)};
-    startGame({mode:'classic'},newGame(cfg,b.g)); }); }
+    const cfg={lid:b.lid,diff:c.diff,seed:b.seed,trap:b.trap,shuffles:c.shuffles,undo:true,ta:!!c.ta,fog:!!c.fog,grade:b.grade}, job=findJob;
+    sliced(estimateParGen(L,b.g.faces,new Array(L.n).fill(0),b.seed,{fog:cfg.fog,shuffles:cfg.shuffles!==0}),par=>{ if(findJob!==job||!sheetOn) return;
+      cfg.par=par; cfg.parV=2; startGame({mode:'classic'},newGame(cfg,b.g)); },job); }); }
 
 // ===================== CAMPAIGN =====================
 function openCamp(c){ if(c!=null) S.campTab=c; else { const nl=nextLevel(); S.campTab=nl?nl.camp:S.campTab||0; } renderCamp(); show('camp'); }
@@ -1725,9 +1778,16 @@ async function openBackup(){ if(G) saveGame(); const code=await backupCode();
 // ===================== GAME =====================
 // G: {mode, lid (campaign level), date, st, ref (a winning line to guide the solver), cam:{s,tx,ty}, fit, job…}
 let G=null;
+// Par for a game. Levels and Dailies read their stored par; a Classic game saved before v0.1.1 (no parV) gets the new one.
+function gamePar(g){ const cfg=g.st.cfg;
+  if(g.mode==='campaign') return levelById(g.lid).par;
+  if(g.mode==='daily'||g.mode==='practice') return dailyBoard(g.date).par;
+  if(cfg.parV!==2){ const L=layoutById(cfg.lid), b=generate(L,cfg.diff,cfg.seed,cfg.trap); // the board as dealt, before any shuffle
+    cfg.par=b?estimatePar(L,b.faces,new Array(L.n).fill(0),cfg.seed,{fog:cfg.fog,shuffles:cfg.shuffles!==0}):parTime(L,cfg.grade); cfg.parV=2; }
+  return cfg.par; }
 function startGame(meta,st){ stopJob(); findJob=null;
   G=Object.assign({st,ref:st.order||null,cam:{s:1,tx:0,ty:0},fit:true,hint:null,warn:false,last:0},meta);
-  G.par=st.cfg.par||parTime(layoutOf(st),st.cfg.grade);
+  G.par=gamePar(G);
   saveGame(); show('game'); applyLook(); closeSheet(); fitBoard(true); render(); updateBar(); afterChange(true);
   if(!G.ref) checkWinnable(); }
 function runOf(g){ return {mode:g.mode,lid:g.lid,date:g.date,st:g.st}; }

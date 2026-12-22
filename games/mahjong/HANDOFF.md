@@ -94,7 +94,7 @@ Tile width at fit-to-screen, 360 px wide: Easy 41–53 px, Normal 33–41 px (ta
 - **Shuffle:** the same reverse build on the remaining positions, with the remaining faces paired by match group; its build order becomes the new winning line.
 - **Solver:** depth-first with a 53-bit Zobrist table, "all remaining tiles of a kind are free → take them all" as a forced move, a dead-end proof (the last two or four of a kind stacked on each other), ordering by tiles freed and new matches created, and 6 restarts with a little noise. The key addition: it is **guided by a known winning line** (the generator's order, then each successful solve, then the shuffle's order), so positions reached by sensible play solve in a few dozen nodes (average ~450 along random play). It yields every 150 nodes; slices stay under 8 ms.
 - **Grading:** the blind bot sees face-up tiles only (in Fog, free tiles), counts removed tiles, takes all 4 of a kind when it can, else pairs that free the most tiles, else random. 20 plays without shuffles.
-- **Par time:** 1.1 s per pair × grade factor (1, 1.1, 1.2, 1.3) × depth factor (1 + 0.05 per layer over 2), rounded up to 5 s. Easy boards come out at 40–45 s, Normal 70–75 s, Hard 1:45–1:50, Expert about 2:00.
+- **Par time** (v0.1.1): a model of a steady human player (`PARM` and `estimatePar` in `solver.js`) plays the board with the blind bot's choices and times each pair as a person would: spotting, scanning the free tiles, tapping, thinking. Par is the median of 9 runs × 1.1, rounded up to 5 s: Easy about 2:05, Normal 3:45, Hard 6:15, Expert 6:25. Level and Daily pars are stored in `levels.js`; `node tools/par.js` re-stamps them without changing the boards. Classic works its par out when a game starts.
 
 ## Campaign (from `tools/grade.js`)
 Every level's seed was graded to its target; the tests check that the bot (with shuffles where allowed, retrying where not) clears all 45.
@@ -129,7 +129,7 @@ Grades: Garden mostly Easy, Normal from 11; Temple Normal, Hard at 12/13/15; Sum
 - `node tests/layout.js` — **186 checks**: no sideways scroll at 360 and 390 px in English and German on every screen, sheet, banner and results; German shows no untranslated text; tiles ≥ 30 px on every Easy and Normal layout at 360 px; every face in every set (and High-contrast, on light and dark bodies) renders distinctly at 30×40 px; double-tap and pinch zoom on a Hard layout; taps hit the right tile when zoomed; blocked taps; a pair by touch; Android back opens the pause menu; save after every move, reload, Continue resumes exactly; standalone CSP and no outside requests; the Arcade build contract (button, shared settings, keys, `#game-settings`).
 
 ## Open items for playtesting
-- **Par time looks tight.** The kickoff's 1.1 s per pair gives 45 s for an Easy board; a casual player will often miss the second star. One constant in `parTime()` (engine.js) changes it; `tools/grade.js` re-stamps the campaign pars.
+- **Par time** was too tight in v0.1.0 (45 s for an Easy board); fixed in v0.1.1.
 - **Not yet tried on a real phone.** Pinch, pan and tap accuracy on Hard and Expert need the Galaxy S20 FE. The Turtle is the tallest board (about 30 px tiles at fit on a 360 px phone).
 - **Layout looks are generated** from masks; most read well, but Fortress and Pinnacle could use a hand pass.
 - **Expert campaign levels** S12, S13 and The Turtle are hard for the bot without shuffles (0–20%). They're winnable and the bot clears them with shuffles; worth a feel check.

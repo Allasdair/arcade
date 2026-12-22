@@ -9,9 +9,9 @@
 //   service workers can't touch at all.
 // - Self-repair: if a cache goes missing (cleared by the browser or another app on this site), it's
 //   refilled the next time the app is opened online.
-const BUILD='61f24dc1';
+const BUILD='614a5f1e';
 const PARTS={
- "arcade-shell-c8ce4d0f85": [
+ "arcade-shell-0f37a32fec": [
   "index.html",
   "fonts.css",
   "manifest.webmanifest",
@@ -29,7 +29,7 @@ const PARTS={
   "net.js",
   "qrscan.js"
  ],
- "arcade-sweep-3f52f9da01": [
+ "arcade-sweep-bd33ab73a7": [
   "sweep/index.html"
  ],
  "arcade-shipfight-1269f1119d": [
@@ -41,38 +41,41 @@ const PARTS={
  "arcade-t2048-31a5171bc7": [
   "t2048/index.html"
  ],
- "arcade-linefall-27b959bb39": [
+ "arcade-linefall-415b5f846e": [
   "linefall/index.html"
  ],
- "arcade-drift-30750cfbd5": [
+ "arcade-drift-b598a37b29": [
   "drift/index.html"
  ],
  "arcade-tilecraft-43a1c3dc83": [
   "tilecraft/index.html"
  ],
- "arcade-solitaire-d4f56d1ccc": [
+ "arcade-solitaire-168a7cf286": [
   "solitaire/index.html"
  ],
- "arcade-mahjong-15658e9662": [
+ "arcade-mahjong-3068ea66a1": [
   "mahjong/index.html"
  ],
- "arcade-sudoku-7fc3776d0e": [
+ "arcade-sudoku-897ab6bde4": [
   "sudoku/index.html"
  ],
- "arcade-chess-0347c06aae": [
+ "arcade-chess-f3093ebc7a": [
   "chess/index.html"
  ],
- "arcade-quintessence-26c69b5e03": [
+ "arcade-quintessence-25830ef23b": [
   "quintessence/index.html"
  ],
- "arcade-starling-5f270abb54": [
+ "arcade-starling-f7dd1d008f": [
   "starling/index.html"
  ],
- "arcade-spellsight-db9cb7ce1f": [
+ "arcade-spellsight-c2ba4fe3e4": [
   "spellsight/index.html"
  ],
- "arcade-forage-85ce10cdcf": [
+ "arcade-forage-d5b9e2bb3c": [
   "forage/index.html"
+ ],
+ "arcade-nonograms-c7e8af2252": [
+  "nonograms/index.html"
  ]
 };            // {cacheName: [files relative to this script]}
 const PREFIX='arcade-';
