@@ -138,9 +138,11 @@ button.card:active{transform:scale(.98)}
 .logo{text-align:left;color:var(--bezInk);font-weight:800;font-size:15px;letter-spacing:.22em;margin:10px 6px 0;opacity:.85}
 .logo i{font-style:normal;font-weight:500;letter-spacing:.12em;font-size:9px;opacity:.65;margin-left:6px}
 #zone{flex:1;min-height:150px;position:relative;touch-action:none;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;align-items:center;padding:4px 4px 0;-webkit-user-select:none;user-select:none}
-#zone.lefty .dpad{order:2}#zone.lefty .ab{order:1}
+#zone.lefty .dpad{order:2}#zone.lefty .ab{order:1}#zone .pills{order:3}
 .dpad{justify-self:center;display:grid;grid-template:repeat(3,var(--b)) / repeat(3,var(--b));--b:52px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25));touch-action:none}
-#zone.lg .dpad,#zone.lg .ab{--b:62px}
+#zone.lg .dpad,#zone.lg .ab{--b:min(60px,15vw)}
+#zone.lg .ab{gap:10px}
+#zone.lg:not(.stick){grid-template-columns:auto auto;justify-content:space-around}
 .dpad>*{background:var(--btn);color:#e8c08a;display:grid;place-items:center;touch-action:none;pointer-events:none}
 .dpad svg{width:22px;height:22px;fill:currentColor;stroke:none}
 .dpad .u{grid-area:1/2;border-radius:8px 8px 0 0}.dpad .l{grid-area:2/1;border-radius:8px 0 0 8px}.dpad .r{grid-area:2/3;border-radius:0 8px 8px 0}.dpad .d{grid-area:3/2;border-radius:0 0 8px 8px}
@@ -533,7 +535,7 @@ function openLevel(L){ const c=campOf(S,L.id), ty=levelTypes(L);
    ${goalRows(levelGoals(L),c.s)}
    ${c.best?`<div class="sub" style="margin:6px 0 0"><span>${TF('Best: {0}',fmtNum(c.best))}</span></div>`:''}
    <div class="btns"><button class="ghost" data-close>Close</button><button class="primary" id="goLv">Play</button></div>`);
-  $$('#sheet canvas[data-u]').forEach(x=>{ const g=x.getContext('2d'); g.translate(48,44); g.scale(2.1,2.1); drawUnitArt(g,x.dataset.u,look('army'),{hp:TYPES[x.dataset.u].hp,sh:1,open:1}); });
+  $$('#sheet canvas[data-u]').forEach(x=>{ const g=x.getContext('2d'); g.translate(48,46); g.scale(1.9,1.9); drawUnitArt(g,x.dataset.u,look('army'),{hp:TYPES[x.dataset.u].hp,sh:1,open:1}); });
   $('#goLv').onclick=()=>{ closeSheet(); confirmReplace(()=>startGame({mode:'campaign',lid:L.id})); }; }
 
 // ===================== DAILY MUSTER =====================
@@ -649,7 +651,7 @@ function openHowto(){ const U={S:'The rank and file. Fires corks straight down.'
   <h3>Controls</h3><p>Settings has three layouts. Keyboard: arrow keys or A and D move, Space fires, X or Shift repairs, C loads the special shell, P or Esc pauses.</p>
   <h3>Lives and stars</h3><p>You lose a life when a shot hits you or a toy reaches your shelf. You get an extra life every 20,000 points, up to 5. Stars: clear the level, lose no life, and keep your walls standing.</p></div>
   <div class="btns"><button class="primary" data-close>Got it</button></div>`);
-  $$('#sheet canvas[data-u]').forEach(x=>{ const g=x.getContext('2d'); g.translate(48,44); g.scale(2.1,2.1); drawUnitArt(g,x.dataset.u,look('army'),{hp:TYPES[x.dataset.u].hp,sh:1,open:1}); }); S.howto=true; persist(); }
+  $$('#sheet canvas[data-u]').forEach(x=>{ const g=x.getContext('2d'); g.translate(48,46); g.scale(1.9,1.9); drawUnitArt(g,x.dataset.u,look('army'),{hp:TYPES[x.dataset.u].hp,sh:1,open:1}); }); S.howto=true; persist(); }
 function openLang(){ const curL=S.lang||'auto';
   openSheet(`<h2>Language</h2><div class="sub">The game restarts in the chosen language. Your progress is kept.</div><div class="box">${LANGS.map(([k,n])=>`<button class="srow" data-lang="${k}"><span data-raw>${k==='auto'?T('Automatic'):n}</span><span>${k===curL?'✓':''}</span></button>`).join('')}</div>
    <div class="sub" style="font-size:12px">Translations are machine-assisted. If something reads oddly, tell the developer.</div><div class="btns"><button class="ghost" data-close>Close</button></div>`);
@@ -758,7 +760,7 @@ function drawCannon(c,id,x,y,o){ o=o||{}; c.save(); c.translate(x,y); const k=o.
   c.restore(); }
 
 // ---------- walls ----------
-function wallColor(id,c,r,i){ if(id==='books'){ const q=['#8c2f39','#2f5d8c','#3d7a4a','#a8762c','#5b3f8c','#2f7f86'][(((c/2)|0)+i*2)%6]; return r===2||r===6?mix(q,'#ffe0a0',.55):q; } if(id==='sand') return mix('#e2bd78','#c08f48',((c*7+r*13)%5)/5); if(id==='dominoes'){ const x=c%3, y=r%4; return (x===1&&(y===1||y===3))?'#ffffff':(x===2&&c<11)?'#4a4a58':'#20202a'; } return ['#e2504a','#f2c14e','#3b7ddb','#4bb36a'][(((c/3)|0)+((r/2)|0)*2+((r/4)|0)+i)%4]; }
+function wallColor(id,c,r,i){ if(id==='books'){ const q=['#8c2f39','#2f5d8c','#3d7a4a','#a8762c','#5b3f8c','#2f7f86'][(((c/2)|0)+i*2)%6]; return r===2||r===6?mix(q,'#ffe0a0',.55):q; } if(id==='sand') return mix('#e2bd78','#c08f48',((c*7+r*13)%5)/5); if(id==='dominoes'){ const x=c%3, y=r%4; return (x===1&&(y===1||y===3))?'#ffffff':(x===2&&c<11)?'#7a7a92':'#3a3a4c'; } return ['#e2504a','#f2c14e','#3b7ddb','#4bb36a'][(((c/3)|0)+((r/2)|0)*2+((r/4)|0)+i)%4]; }
 function drawWalls(c,st,id){ st.walls.forEach((w,i)=>{ for(let r=0;r<WR;r++) for(let k=0;k<WC;k++){ if(!(w.r[r]&(1<<(WC-1-k)))) continue; const x=w.x+k*CELL, y=WALL_Y+r*CELL, up=r===0||!(w.r[r-1]&(1<<(WC-1-k))); c.fillStyle=wallColor(id,k,r,i); c.fillRect(x,y,CELL+.4,CELL+.4); if(id==='blocks'){ if(k%3===2||r%2===1){ c.fillStyle='rgba(0,0,0,.18)'; if(k%3===2) c.fillRect(x+CELL-1,y,1,CELL); if(r%2===1) c.fillRect(x,y+CELL-1,CELL,1); } } else if(id==='books'&&k%2===1){ c.fillStyle='rgba(0,0,0,.3)'; c.fillRect(x+CELL-1,y,1,CELL); } if(up){ c.fillStyle='rgba(255,255,255,.4)'; c.fillRect(x,y,CELL+.4,1.6); } } });
   if(st.rep){ const w=st.walls[st.rep.w]; c.strokeStyle='#9df0c0'; c.lineWidth=2; c.setLineDash([6,5]); c.strokeRect(w.x-4,WALL_Y-4,WALL_W+8,WR*CELL+8); c.setLineDash([]); } }
 
