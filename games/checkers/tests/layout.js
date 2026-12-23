@@ -53,7 +53,7 @@ const PSETS_LIST=['classic','flat','cap','pixel','glass','marble','marked'], CRO
       ['home with run',()=>{ leaveGame(); }]];
     for(const [name,fn] of screens){ await p.evaluate(`(${typeof fn==='string'?fn:fn.toString()})()`); await p.waitForTimeout(/game|level|analysis|play/.test(name)?200:90); await noSide(p,`${tag} ${name}`); }
     if(lang==='de'){ await p.evaluate(()=>openAnalysis('t1')); await p.waitForFunction(()=>S.anq.find(e=>e.id==='t1').done,null,{timeout:20000}); await p.evaluate(()=>{ for(let i=1;i<=6;i++) goPly(i); }); await p.waitForTimeout(150);
-      const miss=await p.evaluate(()=>[...window.__i18nMiss].filter(t=>!/^[\d\s·:/+★☆%–—.,()?!×x#\-…½]+$/.test(t))); miss.forEach(m=>missAll.add(m)); ok(!miss.length,`German: untranslated text (${miss.length}): ${miss.slice(0,12).join(' | ')}`); }
+      const miss=await p.evaluate(()=>[...window.__i18nMiss].filter(t=>!/^[\d\s·:/+★☆%–—.,()?!×x#\-…½]+$/.test(t)&&!/· [0-9A-Z]{6}$/.test(t))); miss.forEach(m=>missAll.add(m)); ok(!miss.length,`German: untranslated text (${miss.length}): ${miss.slice(0,12).join(' | ')}`); }
     ok(!p.errs.length,`${tag}: no page errors ${p.errs.join('; ')}`); await p.context().close(); }));
   // ---- every level tip, achievement, cosmetic, toast, result and twist has a row in every language ----
   if(want('screens-de')){ const p=await page(360,'de'); const r=await p.evaluate(()=>{ const miss=[], have=new Set(I18N_ROWS.filter(r=>r.length===5&&r.every(Boolean)).map(r=>r[0])), chk=t=>{ if(t&&!have.has(t)&&/[A-Za-z]{3}/.test(t)&&!known(T(t))) miss.push(t); };

@@ -38,6 +38,8 @@ if(MODE==='mine'||MODE==='small'){ const SM=MODE==='small'; const seed=process.a
 
 if(MODE==='pack'){ let all=[]; for(const f of process.argv.slice(3)) all.push(...JSON.parse(fs.readFileSync(f)));
   const r=X.rngFor('pack|1'), shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  // rescues are checked again with the finished endgame table: the line holds the draw and every other move loses
+  X.egEnsure(); all=all.filter(z=>{ if(z.k!=='save') return true; const p=X.fromFEN(z.fen); return z.line.every((id,i)=>{ const keep=X.legalMoves(p).every(m=>{ if(i%2) return true; X.makeMove(p,m); const e=X.egLook(p); X.unmakeMove(p); return !!e&&(m.id===id?e.win===null:e.win===true); }); X.makeMove(p,X.byId(p,id)); return keep; }); });
   // rescues: drop a tail of moves that were forced anyway
   for(const z of all) if(z.k==='save'){ const p=X.fromFEN(z.fen); let last=0; z.line.forEach((id,i)=>{ const ms=X.legalMoves(p); if(i%2===0&&ms.length>1) last=i; X.makeMove(p,X.byId(p,id,ms)); }); z.line=z.line.slice(0,last+1); z.n=(last+2)/2; }
   all=all.filter(z=>z.legal>=3||(z.legal>=2&&(z.choice>=2||z.k==='save'))); if(all.some(z=>z.n!==Math.round(z.n))) throw new Error('n');

@@ -84,7 +84,7 @@ function gameStars(won,assisted,acc){ return [won?1:0,won&&!assisted?1:0,won&&ac
 // characters: 0 empty, 1 dark man, 2 dark king, 3 light man, 4 light king). Rescues add their line, one character a move
 // (its place in the list of legal moves); every other solution is worked out by the solver.
 const PUZ_BANDS=[['easy','Easy',0,PUZ_CUTS[0]-1],['normal','Normal',PUZ_CUTS[0],PUZ_CUTS[1]-1],['hard','Hard',PUZ_CUTS[1],PUZ_CUTS[2]-1],['expert','Expert',PUZ_CUTS[2],63]];
-const PUZ_THEME_UI=[['shot','Shot'],['crown','Crown'],['trap','Trap'],['end','Endgame'],['save','Rescue']];
+const PUZ_THEME_UI=[['shot','Shot'],['crown','Crowning'],['trap','Trap'],['end','Endgame'],['save','Rescue']];
 const puzId=e=>{ const h=cyrb128(e); return ((h[0]^h[1])>>>0).toString(36).slice(0,6).toUpperCase(); };
 function encodePuzzle(z){ const p=fromFEN(z.fen); let s=B64U[GOAL_KINDS.indexOf(z.k)*2+p.side]+B64U[z.n*4+(z.g||0)]+B64U[z.score];
   for(let a=0;a<32;a+=5){ let v=0; for(let i=Math.min(31,a+4);i>=a;i--) v=v*5+pieceAt(p,i); s+=a===30?B64U[v]:B64U[v>>6]+B64U[v&63]; }
@@ -152,7 +152,7 @@ function campaignAccStar(S,Lv,acc){ if(!accLevel(Lv)||acc==null||acc<ACC_STAR) r
 // ---------- Daily ----------
 // CKD1|YYYY-MM-DD: every weekday has its own kind of puzzle and its own shuffled list, used one a week in order, so
 // nothing repeats until a list runs out. The lists are kept apart from Classic. Everyone gets the same puzzle.
-const DAILY_KIND=['Expert: a long shot, or a rescue','Shot in 2 moves','Crown','Shot in 3 moves','Trap','Endgame','Shot in 4 moves']; // index = getDay(): Sunday … Saturday
+const DAILY_KIND=['Expert: a long shot, or a rescue','Shot in 2 moves','Crowning','Shot in 3 moves','Trap','Endgame','Shot in 4 moves']; // index = getDay(): Sunday … Saturday
 const weekdayOf=date=>{ const [y,m,d]=date.split('-').map(Number); return new Date(Date.UTC(y,m-1,d)).getUTCDay(); };
 const dayNum=date=>{ const [y,m,d]=date.split('-').map(Number); return Math.round(Date.UTC(y,m-1,d)/864e5); };
 const DAY0=dayNum('2026-12-20'); // a Sunday: week 0

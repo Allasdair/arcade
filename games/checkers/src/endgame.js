@@ -33,7 +33,8 @@ function* egBuild(tick){ const t0=performance.now(), ply=127; // borrows the las
                 nxt[ne]=head[to]; src[ne]=id; head[to]=ne++; c++; continue; }
               const v=egProbe(op2,me2,k2,side^1); if(v<=0){ c+=100; continue; } // a draw: this side can never be lost
               if(v&1) best=Math.min(best,v-1); else mx[id]=Math.max(mx[id],v-1); }
-            if(best<255) push(best+1,id); cnt[id]=Math.min(250,c); if(!c&&best===255) push(mx[id]+1,id); } } }
+            if(best<255){ push(best+1,id); c+=100; } // it can win by leaving this table, so it is never lost
+            cnt[id]=Math.min(250,c); if(!c&&best===255) push(mx[id]+1,id); } } }
       if(tick&&tick()) yield 0; }
     for(let d=0;d<bucket.length;d++){ const B=bucket[d]; if(!B) continue;
       for(let j=0;j<B.length;j++){ const id=B[j]; if(T[id]) continue; T[id]=d+1; // an even d is a loss for the side to move

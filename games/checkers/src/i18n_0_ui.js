@@ -1,7 +1,7 @@
 // Translations. Each row: [English (the key, as it appears on screen), Español, Français, Deutsch, Português (Brasil)].
 // {0}, {1}… stand for numbers, names or other text; captured parts are translated too if they match a row.
 // Machine-assisted: native-speaker corrections only need the row edited. Level, achievement and cosmetic names stay English.
-// This file: the shared screens (rows shared with Solitaire and Sudoku). i18n_1_game.js: Sudoku's own text.
+// This file: the shared screens (rows shared with Solitaire and Sudoku). i18n_1_game.js: Checkers' own text; i18n_2_why.js: objectives and reasons.
 const I18N_LANGS=['en','es','fr','de','pt'];
 const I18N_ROWS=[];
 I18N_ROWS.push(
@@ -99,8 +99,8 @@ I18N_ROWS.push(
 ["General","General","Général","Allgemein","Geral"],
 ["Appearance","Apariencia","Apparence","Darstellung","Aparência"],
 ["Auto","Auto","Auto","Auto","Auto"],
-["Light","Claro","Clair","Hell","Claro"],
-["Dark","Oscuro","Sombre","Dunkel","Escuro"],
+
+
 ["Animations","Animaciones","Animations","Animationen","Animações"],
 ["Sound effects","Efectos de sonido","Effets sonores","Soundeffekte","Efeitos sonoros"],
 ["Music and ambience","Música y ambiente","Musique et ambiance","Musik und Atmosphäre","Música e ambiente"],

@@ -179,10 +179,11 @@ function* hintGen(p){ return yield* thinkGen(p,{depth:15,time:700,hard:1500}); }
 
 // ---------- post-game analysis ----------
 // Every position is searched to one fixed depth. Win chance from the mover's view: W(cp) = 100/(1+e^(−cp/WIN_K)). A move's
-// loss L = W(best) − W(after). Move accuracy = 100·e^(−L/ACC_K); a player's accuracy is the mean over their moves, with
-// forced moves (only one legal) left out. ACC_K is set so that an ordinary player who has just beaten a level gets 75%
+// loss L = W(best) − W(after). Move accuracy = 100·e^(−L/ACC_K); a player's accuracy is the mean over their moves, leaving
+// out forced moves (only one legal), a drawn opening, and moves made when the game was already decided (a win chance above
+// 95% or below 5%), which would lift every winner's score. ACC_K is set so that an ordinary player who has just beaten a level gets 75%
 // about half the time (tools/accuracy.js).
-const AN_DEPTH=9, WIN_K=110, ACC_K=30, CX_AN=mkCtx(16);
+const AN_DEPTH=9, WIN_K=110, ACC_K=3.5, DECIDED=95, CX_AN=mkCtx(16);
 const winPct=cp=>cp>=MATE_IN?100:cp<=-MATE_IN?0:100/(1+Math.exp(-cp/WIN_K));
 const moveAcc=L=>100*Math.exp(-Math.max(0,L)/ACC_K);
 const classify=(L,isBest)=>isBest||L<=1.5?'best':L<=6?'good':L<=14?'inaccuracy':L<=28?'mistake':'blunder';
@@ -195,12 +196,12 @@ function* analyseGen(g,state,o){ o=o||{}; state.evals=state.evals||[]; const p=p
       if(!e.f&&typeof solveGen==='function'&&!g.give&&i<g.moves.length&&g.moves[i]!==e.m&&r.score>=70){ const sv=runGen(solveGen(p,{k:'shot',g:1},3)); if(sv.n) e.shot=sv.n; } }
     state.evals.push(e); if(i<g.moves.length) makeMove(p,byId(p,g.moves[i])); yield {i,n:g.moves.length+1}; }
   return analysisSummary(g,state); }
-function analysisSummary(g,state){ const raw=state.evals, first=fromFEN(g.start).side, ev=raw.map(e=>Object.assign({},e)), out=[], acc=[[],[]];
+function analysisSummary(g,state){ const raw=state.evals, first=fromFEN(g.start).side, ev=raw.map(e=>Object.assign({},e)), out=[], acc=[[],[]], every=[[],[]];
   for(let i=ev.length-1;i>=0;i--) if(ev[i].s==null) ev[i].s=i+1<ev.length?-ev[i+1].s:0; // a forced move is worth what it leads to
   const q=fromFEN(g.start,g.give);
   for(let i=0;i<g.moves.length;i++){ const side=(first+i)&1, before=ev[i].s, after=-ev[i+1].s, best=ev[i].m===g.moves[i]||after>=before-4, L=best?0:Math.max(0,winPct(before)-winPct(after));
     let cls=ev[i].f?'forced':g.open>=0&&i<3?'open':classify(L,best); if(cls!=='open'&&ev[i].shot&&L>6){ const m=byId(q,g.moves[i]), sv=runGen(solveGen(q,{k:'shot',g:1},3,m)); if(!sv.n) cls='missed'; }
-    makeMove(q,byId(q,g.moves[i])); out.push({cls,loss:Math.round(L*10)/10,best:ev[i].m,before,after,side}); if(!ev[i].f&&cls!=='open') acc[side].push(moveAcc(L)); }
+    makeMove(q,byId(q,g.moves[i])); out.push({cls,loss:Math.round(L*10)/10,best:ev[i].m,before,after,side}); if(!ev[i].f&&cls!=='open'){ const w=winPct(before); every[side].push(moveAcc(L)); if(w<=DECIDED&&w>=100-DECIDED) acc[side].push(moveAcc(L)); } }
   const mean=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:null;
   const graph=ev.map((e,i)=>{ const w=((first+i)&1)?-e.s:e.s; return Math.max(-500,Math.min(500,w)); }); // from Dark's view
-  return {moves:out,acc:[mean(acc[0]),mean(acc[1])],graph}; }
+  return {moves:out,acc:[0,1].map(c=>mean(acc[c].length?acc[c]:every[c])),graph}; }

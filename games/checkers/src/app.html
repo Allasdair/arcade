@@ -1031,8 +1031,8 @@ function openHowto(){ openSheet(`<div class="howto"><h2>How to play</h2>
   <h3>Play the computer</h3><p>Eight strengths, from Pebble (gentle and careless) to Titan (as strong as our engine gets). ★ win · ★ no assists (hints and takebacks are assists) · ★ accuracy 75% or more. With perfect play Checkers is a draw, so a draw against Sage or Titan is a fine result.</p>
   <h3>Three-move opening</h3><p>The first three moves are drawn at random from openings our engine rates as fair, so every game starts differently.</p>
   <h3>Giveaway</h3><p>The same rules with the goal reversed: you win by losing all your pieces or having no move.</p>
-  <h3>Accuracy</h3><p>After a game the engine reviews every move and labels it best, good, inaccuracy, mistake, blunder or missed shot. Your accuracy is the average, and forced moves don't count.</p>
-  <h3>Puzzles</h3><p>Shot: give up pieces and come out ahead. Crown: force a king. Trap: leave them with no move. Endgame: win a small ending. Rescue: find the only moves that save the draw. ★ solved · ★ first try · ★ no hints. A first hint shows the piece to move, a second shows the move and why.</p>
+  <h3>Accuracy</h3><p>After a game the engine reviews every move and labels it best, good, inaccuracy, mistake, blunder or missed shot. Your accuracy is the average. Forced moves, and moves after the game is decided, don't count.</p>
+  <h3>Puzzles</h3><p>Shot: give up pieces and come out ahead. Crowning: force a king. Trap: leave them with no move. Endgame: win a small ending. Rescue: find the only moves that save the draw. ★ solved · ★ first try · ★ no hints. A first hint shows the piece to move, a second shows the move and why.</p>
   <h3>Campaign techniques</h3><h3 style="font-size:13px">The two-for-one</h3>${techDiagram('twoforone')}<h3 style="font-size:13px">The opposition</h3>${techDiagram('opposition')}<h3 style="font-size:13px">The breakthrough</h3>${techDiagram('breakthrough')}
   <h3>Daily</h3><p>The same puzzle for everyone, with its own kind each weekday. One scored attempt, then unlimited practice.</p>
   <h3>2-Player</h3><p>Pass-and-play on one device, or share codes: each move makes a code to send; paste the reply to continue. Codes aren't secret, so it's friendly play.</p></div>
@@ -1135,7 +1135,7 @@ function layoutBoard(){ if(!G) return; const main=$('#main'), land=innerWidth>=i
   main.classList.toggle('land',land); main.style.flexDirection=land?(P.lefty?'row-reverse':'row'):'column';
   if(land){ $('#side').prepend($('#pbTop')); $('#side').insertBefore($('#pbBot'),$('#mlist')); } else { $('#bcol').prepend($('#pbTop')); $('#bcol').append($('#pbBot')); } // on its side, the player bars join the list
   let size; if(land){ size=Math.min(main.clientHeight-10,innerWidth-Math.min(320,innerWidth*.38)-40); }
-  else { size=Math.min(main.clientWidth,640,main.clientHeight-2*44-12-(isPuzzle()?158:128)); }
+  else { size=Math.min(main.clientWidth,640,main.clientHeight-2*44-12-(G.review?262:isPuzzle()?158:128)); }
   size=Math.max(200,size); const cs=Math.floor(size/8), bw=cs*8; LY={cs,bw};
   const w=$('#boardWrap'); w.style.width=bw+'px'; w.style.height=bw+'px'; w.style.setProperty('--cs',cs+'px'); $('#bcol').style.width=bw+'px'; $('#bcol').style.justifyContent=land?'center':''; }
 addEventListener('resize',()=>{ if(G&&cur==='game'){ layoutBoard(); render(); } });
