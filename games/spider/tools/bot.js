@@ -17,4 +17,5 @@ module.exports=X=>{ const {rankOf,suitOf}=X;
       while(X.dealCheck(st)==='empty'){ const f=X.legalMoves(st).filter(m=>!m.deal&&!st.cols[m.to].length).sort((a,b)=>rankOf(st.cols[b.i][b.j])-rankOf(st.cols[a.i][a.j]))[0]; if(!f) return false; X.move(st,f.i,f.j,f.to); }
       if(!X.deal(st)) return false; }
     return st.won; };
-  return (n,cfg,tries)=>{ let w=0; for(let k=0;k<tries;k++) if(tryOnce(X.newGame(n,cfg),X.rngFor('bot'+n+'|'+k))) w++; return w; }; };
+  // from: a game to carry on from, instead of the start of the deal
+  return (n,cfg,tries,from)=>{ let w=0; for(let k=0;k<tries;k++) if(tryOnce(from?X.cloneSt(from):X.newGame(n,cfg),X.rngFor('bot'+n+'|'+k))) w++; return w; }; };

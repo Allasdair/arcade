@@ -606,7 +606,7 @@ function renderCamp(){ const t=S.campTab, open=campOpen(S,t), ts=totalStars(S);
 const twistText=L=>L.undo===0?'No undo':L.undo!=null?L.undo+' undos':L.moveLimit?L.moveLimit+' move limit':'';
 function levelTag(L){ const x=[LEN_NAMES[L.len],GRADE_NAMES[L.grade]]; if(L.open) x.push('Open deck'); if(L.type==='puzzle') x.push('Puzzle'); if(L.type==='final') x.push('Finale'); const tw=twistText(L); if(tw) x.push(tw); return x.join(' · '); }
 const TIPS={std:'Put cards on their own suit when you can, and work towards an empty column.',open:'Every card in the columns is face up, so you can plan further ahead.',
- twist:'This level has an extra rule. Read it before you start.',puzzle:'A game already in progress, with every card dealt. Use your empty space with care: most ways on from here don\'t work out.',final:'The last deal of this campaign. Take your time: the clock only matters for one star.',
+ twist:'This level has an extra rule. Read it before you start.',puzzle:'A game already in progress, with every card dealt. You have one empty column, so use it with care.',final:'The last deal of this campaign. Take your time: the clock only matters for one star.',
  1:'Any card can go on a card one higher, whatever its suit. But only cards of one suit move together, so build in one suit when you can.',2:'Empty a column early. An empty column can hold anything, which makes it the most useful space on the table.',
  3:'Tidy up before you deal. Ten new cards will land on top of everything, and every column needs a card before you can deal.'};
 function openLevel(L){ const c=campOf(S,L.id);

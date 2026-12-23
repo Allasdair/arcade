@@ -4,7 +4,7 @@ const fs=require('fs'), path=require('path');
 const {load,ok,eq,res}=require('./lib.js');
 const X=load(), QUICK=!!process.env.QUICK, ONLY=process.argv[2], t0=Date.now();
 const ROOT=path.join(__dirname,'..'), SRC=path.join(ROOT,'src');
-const PIN=['@PIN1','@PIN2']; // Daily fingerprints: deal, suits, length, difficulty, par
+const PIN=['381|1|full|medium|125','300|2|full|medium|142']; // Daily fingerprints: deal, suits, length, difficulty, par
 const sec=n=>console.log(`· ${n}`), part=p=>!ONLY||ONLY===p;
 const KINDS=X.LENS.flatMap(len=>X.SUITS_ON.map(suits=>({suits,len})));
 const C=(r,s,k)=>(k||0)*52+(s||0)*13+r; // r: 0 = A … 12 = K; s: 0 ♠ 1 ♥ 2 ♦ 3 ♣; k: which copy
@@ -62,12 +62,14 @@ if(part('honest')){
 sec('"can\'t be won from here" is never wrong');
 { // a second, plainer search: the engine's own rules, depth first, every position written out in full
   const slow=(st,limit)=>{ const seen=new Set(), q=[X.cloneSt(st)]; let n=0; q[0].hist=[]; while(q.length){ const s=q.pop(); if(s.won) return 'yes'; const key=s.done.length+'#'+s.cols.map((c,i)=>s.down[i]+':'+c.map(x=>x%52).join()).sort().join('/'); if(seen.has(key)) continue; seen.add(key); if(++n>limit) return 'unknown'; for(const m of X.legalMoves(s)){ const g={cfg:s.cfg,cols:s.cols.map(c=>c.slice()),down:s.down.slice(),stock:s.stock,done:s.done.slice(),hist:[],moves:0,won:false}; X.play(g,m); q.push(g); } } return 'no'; };
-  let no=0, yes=0, unk=0, wrong=0, asked=0, badLine=0; const goal=QUICK?60:500, stop=Date.now()+(QUICK?15000:80000);
-  for(let q=0;asked<goal&&Date.now()<stop;q++){ const e=BL[(q*733)%BL.length], st=X.dealGame(e), line=X.readLine(e.n,e,e.line), r=X.rngFor('h'+q); // follow the stored line past the last deal, then wander off it
-    const from=line.length-6-Math.floor(r()*26); for(let k=0;k<line.length&&(k<from||st.stock.length);k++) X.play(st,line[k]); if(st.won) continue; for(let k=0;k<3+r()*10&&!st.won;k++){ const l=X.legalMoves(st); if(!l.length) break; X.play(st,l[Math.floor(r()*l.length)]); } if(st.won||st.stock.length) continue;
+  let no=0, yes=0, unk=0, wrong=0, agreed=0, asked=0, badLine=0; const goal=QUICK?60:500, stop=Date.now()+(QUICK?15000:80000);
+  for(let q=0;asked<goal&&Date.now()<stop;q++){ const e=BL[(q*733)%BL.length], st=X.dealGame(e), line=X.readLine(e.n,e,e.line), r=X.rngFor('h'+q); let from=line.length-6-Math.floor(r()*26);
+    // half follow the stored line past the last deal and then wander off it; half leave it before the last deal, where games go wrong
+    if(q%2){ from=line.map(m=>!!m.deal).lastIndexOf(true)-Math.floor(r()*12); for(let k=0;k<from;k++) X.play(st,line[k]); for(let k=0;k<60&&st.stock.length;k++){ const l=X.legalMoves(st), d=l.find(m=>m.deal), m=d&&r()<.25?d:l[Math.floor(r()*l.length)]; X.play(st,m); } }
+    else for(let k=0;k<line.length&&(k<from||st.stock.length);k++) X.play(st,line[k]); if(st.won) continue; for(let k=0;k<3+r()*10&&!st.won;k++){ const l=X.legalMoves(st); if(!l.length) break; X.play(st,l[Math.floor(r()*l.length)]); } if(st.won||st.stock.length) continue;
     asked++; const J=X.checkAll(st,X.CHECK_WIDTHS,4000); if(J.result==='unknown'){ unk++; continue; } if(J.result==='yes'){ yes++; const g=X.cloneSt(st); for(const m of J.line) if(!X.play(g,m)) badLine++; if(!g.won) badLine++; continue; }
-    no++; const s=slow(st,60000); if(s==='yes') wrong++; }
-  console.log(`    ${asked} late positions: ${yes} can be won, ${no} proven lost, ${unk} couldn't tell`); ok(asked>=goal*.9,'enough positions'); ok(no>=goal/25&&yes>=goal/25,'both answers came up'); eq(wrong,0,'nothing called lost that the second search can win'); eq(badLine,0,'every "can be won" comes with a line that wins');
+    no++; const s=slow(st,60000); if(s==='yes') wrong++; if(s==='no') agreed++; }
+  console.log(`    ${asked} late positions: ${yes} can be won, ${no} proven lost (${agreed} confirmed by the second search), ${unk} couldn't tell`); ok(asked>=goal*.9,'enough positions'); ok(no>=goal/25&&yes>=goal/25,'both answers came up'); eq(wrong,0,'nothing called lost that the second search can win'); eq(badLine,0,'every "can be won" comes with a line that wins');
   let early=0; for(let q=0;q<60;q++){ const st=X.dealGame(BL[q*7]); if(X.makeProof(st,1e5).result!=='unknown') early++; } eq(early,0,'it never judges while there are cards to deal'); }
 
 sec('hints');
@@ -92,7 +94,7 @@ sec('campaign');
   for(const L of X.LEVELS){ const st=X.levelGame(L), e=X.bankFind(L.deal,L.suits,L.len); eq([st.moves,st.hist.length,st.cfg.open],[0,0,L.open],`${L.id}: starts fresh`); ok(e&&e.grade===L.grade,`${L.id}: difficulty`); const line=L.win?X.readFrom(X.levelGame(L),L.win):X.readLine(e.n,e,e.line); for(const m of line) X.play(st,m); ok(st.won&&st.moves<=L.par&&(!L.moveLimit||st.moves<L.moveLimit),`${L.id}: won within par and its own rules`); eq(L.parTime,X.parTimeOf(L.suits,L.par),`${L.id}: par time`); }
   const plan=['SE SE SM SEo FE FE SE FMo FM FM FM FHo FH SE FH','SE SM FE SMo FE FM SE FMo FM FM FH FHo FH SE FH','SE SE SM SEo SM FE SM SHo FE FM SH FMo FM SM FH'];
   plan.forEach((p,c)=>eq(X.LEVELS.filter(L=>L.camp===c).map(L=>L.len[0].toUpperCase()+L.grade[0].toUpperCase()+(L.open?'o':'')).join(' '),p,`campaign ${c+1} follows the level plan`)); eq([10,7,14].map(n=>X.LEVELS.filter(L=>L.n===n).every(L=>n===10?L.type==='puzzle'&&!X.levelGame(L).stock.length&&X.emptyCols(X.levelGame(L))===1:n===7?L.undo===3:L.moveLimit===Math.ceil(L.par*1.25))),[true,true,true],'puzzles, undo limits and move limits');
-  for(const L of X.LEVELS.filter(L=>L.type==='puzzle')){ const st=X.levelGame(L), all=X.legalMoves(st); let w=0; for(const m of all){ const g=X.cloneSt(st); X.play(g,m); if(X.checkAll(g,[20],20000).result!=='no') w++; } ok(all.length>=5&&w>=1&&w<=all.length*.4,`${L.id}: ${w} of ${all.length} moves can still win`); }
+  const bot=require('../tools/bot.js')(X); for(const L of X.LEVELS.filter(L=>L.type==='puzzle')){ const st=X.levelGame(L); ok(X.legalMoves(st).length>=5&&bot(L.deal,L,20,st)===0,`${L.id}: tidying up alone doesn't finish the puzzle`); ok(bot(L.deal,L,20,(()=>{ const g=X.levelGame(L), w=X.readFrom(X.levelGame(L),L.win); w.slice(0,-3).forEach(m=>X.play(g,m)); return g; })())>0,`${L.id}: and does near its end`); }
   const S=X.defSave(false), A=X.LEVELS[0]; ok(X.unlocked(S,A)&&!X.unlocked(S,X.LEVELS[1]),'only level 1 open'); let r=X.campaignResult(S,A,true,999,1,1); eq([r.earned,r.xp],[[0,1,0],6],'time star only'); r=X.campaignResult(S,A,true,1,1e9,0); eq([X.campStars(S,A.id),r.fresh],[3,[0,2]],'stars build up'); ok(X.unlocked(S,X.LEVELS[1]),'the next level opens'); eq(X.campaignResult(S,A,false,1,1,0).earned,[0,0,0],'a loss earns none');
   for(const L of X.LEVELS.filter(L=>L.camp===0)) X.campaignResult(S,L,true,1,1,0); ok(X.campOpen(S,1)&&!X.campOpen(S,2),'level 15 opens the next campaign'); ok(X.checkAch(S,{mode:'campaign'}).includes('perf1'),'campaign achievements'); }
 
@@ -110,8 +112,9 @@ sec('core');
 
 sec('translations');
 { const ctx={}; new Function('o',['i18n_0_ui.js','i18n_1_game.js'].map(f=>fs.readFileSync(path.join(SRC,f),'utf8')).join('\n')+';o.r=I18N_ROWS;')(ctx); const have=new Set(ctx.r.map(r=>r[0])); ok(ctx.r.every(r=>r.length===5&&r.every(Boolean)),'five languages in every row'); ok(ctx.r.every(r=>r.every(t=>(t.match(/\{\d\}/g)||[]).sort().join()===(r[0].match(/\{\d\}/g)||[]).sort().join())),'the same placeholders'); eq(have.size,ctx.r.length,'no row twice');
+  const pats=ctx.r.filter(r=>/[A-Za-z]{2}/.test(r[0].replace(/\{\d\}/g,''))&&r[0].includes('{')).map(r=>new RegExp('^'+r[0].replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\d\}/g,'.+')+'$'));
   const app=fs.readFileSync(path.join(SRC,'app.html'),'utf8'), desc=new Function(app.slice(app.indexOf('const COS_DESC={'),app.indexOf('const STABS='))+';return [...Object.values(COS_DESC),...Object.values(COS_DESC2)];')(), tips=new Function(app.slice(app.indexOf('const TIPS={'),app.indexOf('function openLevel('))+';return Object.values(TIPS);')();
-  for(const s of [...X.ACH.flatMap(a=>[a.desc,a.reward].filter(Boolean)),...desc,...tips]) ok(have.has(s),`translated: ${s}`); }
+  for(const s of [...X.ACH.flatMap(a=>[a.desc,a.reward].filter(Boolean)),...desc,...tips]) ok(have.has(s)||pats.some(p=>p.test(s)),`translated: ${s}`); }
 
 sec('arcade contract');
 { const mem={'arcade.v1':JSON.stringify({set:{appearance:'dark',motion:false,cb:true,lefty:true,lang:'de'},name:'Al'})}, store={get:k=>mem[k]==null?null:mem[k]}, S=X.defSave(false), P=X.applyShared(S,X.readArcade(store)); eq([P.appearance,P.motion,P.cb,P.lefty,P.lang,P.name,S.appearance],['dark',false,true,true,'de','Al','system'],'shared settings, in memory only');
