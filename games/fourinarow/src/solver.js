@@ -94,11 +94,13 @@ function mkSearcher(grid,ttBits){
       const j=sp*8+IX[sp], s=sp+1; ML[s]=ML[sp]^AL[sp]; MH[s]=MH[sp]^AH[sp]; AL[s]=AL[sp]|VL[j]; AH[s]=AH[sp]|VH[j]; LO[s]=-HI[sp]; HI[s]=-LO[sp]; DL[s]=DL[sp]===FULL?FULL:DL[sp]-1; sp=s; entering=true; }
     return true; }
   function pop(){ if(sp===0) active=false; else sp--; }
+  /* the best column found when this position was last searched, or -1 */
+  function bestCol(p){ const kl=p.meL+p.maL|0, kh=p.meH+p.maH|0, t=slot(kl,kh); return TF[t]&&K1[t]===kl&&K2[t]===kh?(TF[t]>>2)-1:-1; }
   /* can the side to move complete four right now? */
   function nowWins(p){ wins(p.meL,p.meH,p.maL,p.maH); return !!((OL&(p.maL+BOTL|0)&BRDL)|(OH&(p.maH+BOTH|0)&BRDH)); }
   /* empty spaces that complete four for a side, as cell indexes */
   function threats(p,side){ const own=side===(p.n&1); wins(own?p.meL:p.meL^p.maL,own?p.meH:p.meH^p.maH,p.maL,p.maH); const o=[]; for(let c=0;c<W;c++) for(let r=0;r<H;r++) if((c<LOC?OL:OH)>>>((c%LOC)*S+r)&1) o.push(r*W+c); return o; }
-  return {grid,W,H,CELLS,ORD,start,run,result:()=>ret,clear,nowWins,threats}; }
+  return {grid,W,H,CELLS,ORD,start,run,result:()=>ret,clear,bestCol,nowWins,threats}; }
 
 // one searcher for playing and one for the background analysis, for the grid in use
 const SEARCHERS={};

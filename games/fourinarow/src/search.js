@@ -36,22 +36,23 @@ function* limitedMove(Z,p,L,rnd){ const w=winCols(p); if(w.length) return w[0]; 
 // ---------- Titan's ready replies ----------
 // Some positions 8 to 11 discs into a game take many seconds to solve, so Titan's own replies up to there are stored
 // (src/replies.js, made by tools/build_replies.c and tools/pack_replies.js). No position is stored: this walks through
-// every game Titan can get into, in a fixed order, and reads one reply for each. The three texts hold the sets of equally
+// every game Titan can get into, in a fixed order, fewest discs first, and reads one reply for each. The three texts hold the sets of equally
 // good columns while there are up to 3 discs, one column for each position with 4 to 10, and with 11 only the slow ones.
 // Forced discs (completing or blocking four) aren't stored.
 const posNum=k=>k[1]*268435456+k[0];
 const posKey=p=>posNum([p.meL+p.maL|0,p.meH+p.maH|0]);
 // calls ask(position, key) for each position where a reply is needed, and gets the set of columns back (0 = none stored)
-function* replyWalk(ask){ let k=0; for(let seat=0;seat<2;seat++){ let L=[newPos('standard')]; for(let n=0;n<=11;n++){ const N=[], seen=new Set(), titan=(n&1)===seat;
-    for(const p of L){ if(!(++k%150)) yield 0; let set=127; if(titan){ if(winCols(p).length) continue; const b=winCols(p,1-sideOf(p)); set=b.length?1<<b[0]:ask(p,posNum(bookKey(p))); }
+function* replyWalk(ask){ let k=0; const L=[[newPos('standard')],[newPos('standard')]]; for(let n=0;n<=11;n++){ for(let seat=0;seat<2;seat++){ const N=[], seen=new Set(), titan=(n&1)===seat;
+    for(const p of L[seat]){ if(!(++k%50)&&now()>=SR.slice) yield 0; let set=127; if(titan){ if(winCols(p).length) continue; const b=winCols(p,1-sideOf(p)); set=b.length?1<<b[0]:ask(p,posNum(bookKey(p))); }
       if(n===11) continue; for(const c of openCols(p)){ if(!(set>>c&1)||winsNow(p,c)) continue; drop(p,c); const key=posNum(bookKey(p)); if(!seen.has(key)){ seen.add(key); N.push(posKey(p)===key?clonePos(p):mirrorPos(p)); } lift(p,c); } }
-    L=N; } } }
+    L[seat]=N; } yield n+1; } }
+// read as far as the game needs: REPLIES.upto = every position with fewer discs is in
 let REPLIES=null;
-function* openReplies(){ if(REPLIES||typeof REPLY_BOOK==='undefined') return; const [A,B,C]=REPLY_BOOK, M=new Map(), at=ch=>P64.indexOf(ch); let a=0, b=0, c=0, gap=-1;
-  const next=()=>{ gap=0; for(;;){ if(c>=C.length){ gap=Infinity; return; } const v=at(C[c])*64+at(C[c+1]); c+=2; if(v===4095){ gap+=585; continue; } gap+=Math.floor(v/7); M.last=v%7; return; } };
-  yield* replyWalk((p,key)=>{ let s=0; if(p.n<4){ s=at(A[a])*64+at(A[a+1]); a+=2; } else if(p.n<11){ const v=at(B[b>>1]); s=1<<(b&1?v&7:v>>3); b++; } else { if(gap<0) next(); if(gap===0){ s=1<<M.last; next(); } else gap--; } if(s) M.set(key,s); return s; });
-  REPLIES=M; }
-function readyReply(p,rnd){ if(!REPLIES||p.grid!=='standard'||p.n>11) return null; const key=posNum(bookKey(p)), s=REPLIES.get(key); if(!s) return null; const o=[0,1,2,3,4,5,6].filter(c=>s>>c&1), c=o[Math.floor((rnd?rnd():0)*o.length)]; return posKey(p)===key?c:6-c; }
+function* openReplies(n){ if(typeof REPLY_BOOK==='undefined') return; if(!REPLIES){ const [A,B,C]=REPLY_BOOK, M=new Map(), at=ch=>P64.indexOf(ch); let a=0, b=0, c=0, gap=-1, col=0;
+    const next=()=>{ gap=0; for(;;){ if(c>=C.length){ gap=Infinity; return; } const v=at(C[c])*64+at(C[c+1]); c+=2; if(v===4095){ gap+=585; continue; } gap+=Math.floor(v/7); col=v%7; return; } };
+    M.upto=0; M.walk=replyWalk((p,key)=>{ let s=0; if(p.n<4){ s=at(A[a])*64+at(A[a+1]); a+=2; } else if(p.n<11){ const v=at(B[b>>1]); s=1<<(b&1?v&7:v>>3); b++; } else { if(gap<0) next(); if(gap===0){ s=1<<col; next(); } else gap--; } if(s) M.set(key,s); return s; }); REPLIES=M; }
+  while(REPLIES.upto<=n){ const r=REPLIES.walk.next(); if(r.done) REPLIES.upto=99; else if(r.value) REPLIES.upto=r.value; else yield 0; } }
+function readyReply(p,rnd){ if(!REPLIES||REPLIES.upto<=p.n||p.grid!=='standard'||p.n>11) return null; const key=posNum(bookKey(p)), s=REPLIES.get(key); if(!s) return null; const o=[0,1,2,3,4,5,6].filter(c=>s>>c&1), c=o[Math.floor((rnd?rnd():0)*o.length)]; return posKey(p)===key?c:6-c; }
 
 // ---------- Titan ----------
 // Keeps the true result on Small and Standard, always. Among columns with the same result it wins as fast as it can; when
@@ -59,7 +60,7 @@ function readyReply(p,rnd){ if(!REPLIES||p.grid!=='standard'||p.n>11) return nul
 // a game, so there it settles for its ordinary search after `soft` ms.
 function* perfectMove(Z,p,rnd,soft){ const w=winCols(p); if(w.length) return w[0]; const oc=Z.ORD.filter(c=>canDrop(p,c)); if(oc.length===1) return oc[0];
   const b=winCols(p,1-sideOf(p)); if(b.length) return b[0]; const ready=readyReply(p,rnd); if(ready!=null) return ready;
-  const hard=SR.hard, best=yield* wdlGen(Z,p); if(best==null) return null; const same=[];
+  const hard=SR.hard, best=yield* wdlGen(Z,p); if(best==null) return null; const same=[], bc=Z.bestCol(p); if(oc.includes(bc)){ oc.splice(oc.indexOf(bc),1); oc.unshift(bc); }
   /* the result comes first, with no time limit of its own until one column is proven; the others only while time allows */
   const t0=now(); for(const c of oc){ if(best===-1){ same.push(c); continue; } if(same.length) SR.hard=Math.min(hard,t0+soft); drop(p,c); const v=yield* valueGenResult(Z,p); lift(p,c); if(v==null){ SR.stop=false; SR.hard=hard; if(now()>=hard) return same.length?same[0]:null; break; } if(-v===best) same.push(c); }
   SR.hard=hard; if(same.length===1) return same[0]; let pool=same;
@@ -70,7 +71,7 @@ function* perfectMove(Z,p,rnd,soft){ const w=winCols(p); if(w.length) return w[0
   const R=[]; for(const c of pool){ drop(p,c); const v=yield* valueGen(Z,p,-INF,INF,7); lift(p,c); if(v==null) break; R.push([c,-v]); }
   if(!R.length) return pool[0]; const m=Math.max(...R.map(x=>x[1])), top=R.filter(x=>x[1]>=m-6); return top[Math.floor((rnd?rnd():0)*top.length)][0]; }
 // while the other side thinks: solve what each of their replies would lead to, so the answer is mostly ready
-function* ponderGen(Z,p){ for(const c of Z.ORD){ if(!canDrop(p,c)) continue; drop(p,c); if(!gameStatus(p).over){ const b=yield* wdlGen(Z,p); if(b!=null&&b>=0&&!winCols(p).length) for(const x of Z.ORD){ if(!canDrop(p,x)) continue; drop(p,x); const v=yield* wdlGen(Z,p); lift(p,x); if(v==null||-v===b) break; } } lift(p,c); } }
+function* ponderGen(Z,p){ if(p.grid==='standard'&&p.n<12) yield* openReplies(11); for(const c of Z.ORD){ if(!canDrop(p,c)) continue; drop(p,c); if(!gameStatus(p).over){ const b=readyReply(p)!=null?null:yield* wdlGen(Z,p); if(b!=null&&b>=0&&!winCols(p).length) for(const x of Z.ORD){ if(!canDrop(p,x)) continue; drop(p,x); const v=yield* wdlGen(Z,p); lift(p,x); if(v==null||-v===b) break; } } lift(p,c); } }
 const valueGenResult=(Z,p)=>wdlGen(Z,p);
 // the columns that win soonest, or lose latest; null if that couldn't be proved in time
 function* racing(Z,p,cols,best){ if(best>0){ for(let end=p.n+3;end<=Z.CELLS;end+=2){ const hit=[]; for(const c of cols){ drop(p,c); const v=yield* valueGen(Z,p,end-WIN,end-WIN+1); lift(p,c); if(v==null) return null; if(v<=end-WIN) hit.push(c); } if(hit.length) return hit; } return null; }
@@ -81,14 +82,14 @@ function* trapping(Z,p,cols){ let top=[], bs=-1; for(const c of cols){ drop(p,c)
 function* deepMove(Z,p,rnd,time){ const w=winCols(p); if(w.length) return w[0]; let R=null; const t0=now(); SR.hard=Math.min(SR.hard,t0+time);
   for(let d=6;d<=Z.CELLS-p.n+1;d+=2){ const r=yield* rootValues(Z,p,d,null,30); if(!r||SR.stop){ break; } r.sort((a,b)=>b.v-a.v); R=r; if(r[0].v>WINV||r[0].v<-WINV||now()-t0>time*.45) break; }
   SR.stop=false; if(!R) return Z.ORD.find(c=>canDrop(p,c)); const top=R.filter(x=>x.v>=R[0].v-4&&(R[0].v<WINV||x.v===R[0].v)); return top[Math.floor((rnd?rnd():0)*top.length)].c; }
-function* computerMoveGen(Z,p,level,rnd,o){ const L=STRENGTHS[level]; o=o||{}; if(level===8&&p.grid==='standard'&&p.n<12) yield* openReplies(); freshSR(o.hard||12000);
+function* computerMoveGen(Z,p,level,rnd,o){ const L=STRENGTHS[level]; o=o||{}; if(level===8&&p.grid==='standard'&&p.n<12) yield* openReplies(p.n); freshSR(o.hard||12000);
   if(level<=3) return simpleMove(p,L,rnd);
   if(level<8) return yield* limitedMove(Z,p,L,rnd);
   if(exactGrid(p.grid)){ const c=yield* perfectMove(Z,p,rnd,o.soft||500); if(c!=null) return c; SR.stop=false; SR.hard=Infinity; }
   return yield* deepMove(Z,p,rnd,o.time||2000); }
 const computerMove=(Z,p,level,rnd,o)=>runGen(computerMoveGen(Z,p,level,rnd,o));
 // the hint: the best column, with nothing random about it. proven = its result is certain, not just what a search saw
-function* hintGen(Z,p){ if(p.grid==='standard'&&p.n<12) yield* openReplies(); freshSR(8000); if(exactGrid(p.grid)){ const c=yield* perfectMove(Z,p,null,700); if(c!=null) return {c,proven:true}; SR.stop=false; SR.hard=Infinity; } return {c:yield* deepMove(Z,p,null,1200),proven:false}; }
+function* hintGen(Z,p){ if(p.grid==='standard'&&p.n<12) yield* openReplies(p.n); freshSR(8000); if(exactGrid(p.grid)){ const c=yield* perfectMove(Z,p,null,700); if(c!=null) return {c,proven:true}; SR.stop=false; SR.hard=Infinity; } return {c:yield* deepMove(Z,p,null,1200),proven:false}; }
 
 // ---------- puzzles: the computer's replies ----------
 // after your disc: do you still win with at most k more discs? and the reply that holds out longest
@@ -106,7 +107,7 @@ function* analyseGen(Z,g,state){ state.ev=state.ev||[]; const wide=g.grid==='wid
   while(state.ev.length<g.moves.length){ const i=state.ev.length, p=posAt(g,i); let s=''; freshSR(0); if(wide) Z.clear();
     const r={}; for(const c of Z.ORD){ if(!canDrop(p,c)) continue; drop(p,c); let v; if(wide){ v=yield* valueGen(Z,p,-INF,INF,AN_WIDE); v=v>WINV?1:v<-WINV?-1:0; } else v=yield* wdlGen(Z,p); lift(p,c); r[c]=-v; }
     for(let c=0;c<p.w;c++) s+=r[c]==null?'.':'LDW'[r[c]+1]; const got=r[g.moves[i]], best=Math.max(...Object.values(r)); let far=0;
-    if(got<best&&best>0){ freshSR(4000); const v=yield* fastestGen(Z,p,1); if(v) far=winIn(v,p.n); SR.stop=false; }
+    if(got<best&&best>0){ freshSR(700); const v=yield* fastestGen(Z,p,1); if(v) far=winIn(v,p.n); SR.stop=false; }
     state.ev.push(far?s+far:s); yield {i:i+1,n:g.moves.length}; }
   return analysisSummary(g,state); }
 const LDW={L:-1,D:0,W:1};

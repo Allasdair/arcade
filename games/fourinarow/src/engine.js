@@ -30,7 +30,8 @@ function linesAt(p,c,r,who){ const v=who||cellAt(p,c,r), out=[]; if(!v||v<0) ret
   DIRS.forEach(([dc,dr],dir)=>{ const L=[[c,r]]; for(let k=1;cellAt(p,c+dc*k,r+dr*k)===v;k++) L.push([c+dc*k,r+dr*k]); for(let k=1;cellAt(p,c-dc*k,r-dr*k)===v;k++) L.unshift([c-dc*k,r-dr*k]);
     if(L.length>=4) out.push({dir,cells:L.map(([x,y])=>y*p.w+x)}); }); return out; }
 // would a disc of player v (1 or 2) landing on column c, row r complete four?
-const wouldWin=(p,c,r,v)=>linesAt(p,c,r,v).length>0;
+function wouldWin(p,c,r,v){ const {w,h,cells}=p; if(!v||v<0) return false;
+  for(let d=0;d<4;d++){ const dc=d===1?0:1, dr=d===0?0:d===3?-1:1; let n=1; for(let x=c+dc,y=r+dr;x<w&&y>=0&&y<h&&cells[y*w+x]===v;x+=dc,y+=dr) n++; for(let x=c-dc,y=r-dr;x>=0&&y>=0&&y<h&&cells[y*w+x]===v;x-=dc,y-=dr) n++; if(n>=4) return true; } return false; }
 const winsNow=(p,c,side)=>canDrop(p,c)&&wouldWin(p,c,p.hgt[c],1+(side==null?sideOf(p):side));
 // {over, winner: side | null, lines}
 function gameStatus(p){ if(p.last>=0){ const c=p.last%p.w, r=(p.last-c)/p.w, L=linesAt(p,c,r); if(L.length) return {over:true,winner:p.cells[p.last]-1,lines:L,reason:'four'}; }

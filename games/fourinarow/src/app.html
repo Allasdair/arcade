@@ -1046,7 +1046,7 @@ function cancelFg(){ for(const j of JOBS.filter(j=>j.fg||j.warm)) cancelJob(j); 
 function schedule(){ if(!jobRAF&&JOBS.length) jobRAF=requestAnimationFrame(jobTick); }
 function jobTick(){ jobRAF=0; const j=JOBS.find(x=>x.fg)||JOBS.find(x=>!x.warm)||JOBS[0]; if(!j) return; const t=performance.now();
   if(j.sr){ Object.assign(SR,j.sr); SR.hard=j.sr.hard+(t-j.last); } /* time spent waiting doesn't count against the job */
-  SR.slice=t+(j.fg?11:6.5); let r; try{ r=j.gen.next(); }catch(e){ console.error(e); cancelJob(j); schedule(); return; }
+  SR.slice=t+(j.fg||!G||G.over?11:6.5); let r; try{ r=j.gen.next(); }catch(e){ console.error(e); cancelJob(j); schedule(); return; }
   j.sr={stop:SR.stop,hard:SR.hard}; j.last=performance.now(); window.__slice=Math.max(window.__slice||0,j.last-t);
   if(r.done){ cancelJob(j); if(j.done) j.done(r.value); } else if(j.tick) j.tick(r.value);
   schedule(); }
