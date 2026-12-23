@@ -185,6 +185,7 @@ button.card:active{transform:scale(.98)}
 #main.land #side{width:min(320px,38vw);flex:none}
 #mlist{display:flex;gap:2px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;padding:4px 2px;flex:none;min-height:34px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
 #mlist::-webkit-scrollbar{display:none}
+@media(max-height:720px){ #main:not(.land) #banner:not([hidden])~#mlist{display:none} }
 #main.land #mlist{flex-wrap:wrap;overflow-y:auto;align-content:flex-start;flex:1;white-space:normal}
 #mlist .mn{opacity:.55;font-size:12px;padding:0 2px 0 6px;font-weight:700}
 #mlist button{padding:4px 6px;border-radius:8px;font-weight:600;font-size:14px;color:var(--gInk)}
@@ -531,7 +532,7 @@ const ICONS={play:'<svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="9" r="6
  help:'<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
  cont:'<svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>'};
 function nextLevel(){ for(const L of LEVELS) if(unlocked(S,L)&&!campCleared(S,L.id)) return L; return null; }
-const campName=L=>T(CAMPS[L.camp].name)+' '+L.n+' · '+L.name;
+const campName=L=>CAMPS[L.camp].name+' '+L.n+' · '+L.name;
 const WDN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const colourName=c=>c===DARK?'Dark':'Light';
 const CLOCK_OPTS=[['none','None'],['10','10 min'],['5','5 min']];
@@ -579,7 +580,7 @@ function openSetup(){ const c=Object.assign({},S.setup);
      <div class="opt"><div class="h"><span>Strength</span><span data-raw>${esc(L.name)}</span></div>${segHtml('level',[1,2,3,4,5,6,7,8].map(n=>[n,n]),c.level)}</div><div class="sub" style="font-size:12.5px;margin:-6px 2px 0">${esc(STRENGTH_DESC[c.level])}</div>
      <div class="opt"><div class="h"><span>Your colour</span><span>Dark moves first</span></div>${segHtml('colour',[['dark','Dark'],['light','Light'],['random','Random']],c.colour)}</div>
      ${optsHtml({size:c.size,goal:c.goal,open:c.open})}
-     ${c.goal==='few'||c.open==='shuffled'?`<div class="sub" style="font-size:12.5px">${c.goal==='few'?esc(T('The same moves, but the player with the fewest discs wins.'))+' ':''}${c.open==='shuffled'?esc(T('The first 8 moves are already played, and close to level.')):''}</div>`:''}
+     ${c.goal==='few'||c.open==='shuffled'?`<div class="sub" style="font-size:12.5px" data-raw>${c.goal==='few'?esc(T('The same moves, but the player with the fewest discs wins.'))+' ':''}${c.open==='shuffled'?esc(T('The first 8 moves are already played, and close to level.')):''}</div>`:''}
      <div class="opt"><div class="h">Clock</div>${segHtml('clock',CLOCK_OPTS,c.clock)}</div>
      <div class="btns"><button class="ghost" data-close>Close</button><button class="primary" id="goPlay">Play</button></div>`);
     $$('#sheet [data-seg]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const k=g.dataset.seg, top=$('#sheet').scrollTop; c[k]=k==='level'||k==='size'?+b.dataset.v:b.dataset.v; draw(); $('#sheet').scrollTop=top; }));
@@ -613,9 +614,9 @@ function puzzleRun(mode,pz,o){ const g=gameNew({start:pz.pos}), p=gameStart(g); 
 function openCamp(tab){ if(tab!=null) S.campTab=tab; else { const nl=nextLevel(); if(nl) S.campTab=nl.camp; } renderCamp(); show('camp'); }
 function renderCamp(){ const t=S.campTab, open=campOpen(S,t), ts=totalStars(S);
   let h=`<div class="top">${backBtn}<h2>Campaign</h2><span class="stars" style="font-weight:700">★ ${ts}/${LEVELS.length*3}</span></div>
-   <div class="tabs">${CAMPS.map((c,i)=>`<button data-ct="${i}" class="${i===t?'on':''}">${esc(c.name)}</button>`).join('')}</div>
+   <div class="tabs">${CAMPS.map((c,i)=>`<button data-ct="${i}" data-raw class="${i===t?'on':''}">${esc(c.name)}</button>`).join('')}</div>
    <div class="chips" style="margin-bottom:12px">${starUnlocks().map(u=>`<div class="chip${ts>=u.stars?' on':''}">★ ${u.stars} · ${esc(u.text)}</div>`).join('')}</div>`;
-  if(!open) h+=`<div class="box" style="padding:14px"><div class="srow"><div>Locked<div class="d">${esc(TF('Clear level 15 of {0} to open this campaign.',T(CAMPS[t-1].name)))}</div></div></div></div>`;
+  if(!open) h+=`<div class="box" style="padding:14px"><div class="srow"><div>Locked<div class="d">${esc(TF('Clear level 15 of {0} to open this campaign.',CAMPS[t-1].name))}</div></div></div></div>`;
   h+='<div class="lvpath">';
   for(const L of LEVELS.filter(L=>L.camp===t)){ const u=unlocked(S,L), c=campOf(S,L.id);
     h+=`<button class="card lvcard${c.s[0]?' fin':''}${u?'':' dim'}" data-lv="${L.id}"><div class="num">${L.n}</div><div class="grow"><div class="t" data-raw>${esc(L.name)}</div><div class="s">${esc(levelTag(L))}</div></div><div class="r">${starsHtml(campStars(S,L.id))}</div></button>`; }
@@ -631,7 +632,7 @@ function levelTag(L){ const x=[T(TYPE_NAME[L.type])];
   for(const t of L.twists||[]) x.push(T(TWISTS[t])); if(L.final) x.push(T('Finale'));
   return x.join(' · '); }
 function openLevel(L){ const c=campOf(S,L.id), labels=levelStarText(L);
-  openSheet(`<h2 data-raw>${esc(L.name)}</h2><div class="sub">${esc(T(CAMPS[L.camp].name)+' · '+TF('Level {0}',L.n))} · ${esc(levelTag(L))}</div>
+  openSheet(`<h2 data-raw>${esc(L.name)}</h2><div class="sub">${esc(CAMPS[L.camp].name+' · '+TF('Level {0}',L.n))} · ${esc(levelTag(L))}</div>
    <div class="sub">${esc(L.tip)}</div>
    ${L.type==='tech'?`<div class="howto">${techDiagram(L.tech)}</div>`:''}
    ${labels.map((lb,i)=>`<div class="goal${c.s[i]?' got':''}"><span class="st">★</span><span>${esc(T(lb))}</span></div>`).join('')}
@@ -862,7 +863,7 @@ function nearMsg(m){ const g=NEAR&&tpFind(S,NEAR.gid); if(!m||typeof m.k!=='stri
     if(G&&G.mode==='tp'&&G.gid===g.id&&!G.over){ hideBanner(); saveGame(); endGame(tpStatus(g)); } }
   // flag falls: only the host decides them, and only in a game with a clock
   else if(m.k==='over'&&!g.host&&g.clock&&!g.flag&&!g.end&&['1-0','0-1','1/2-1/2'].includes(m.result)){ g.flag=m.result; g.flagReason='time'; if(okLeft(m.left)) g.left=m.left.slice(); tpSave(S,g); persist();
-    if(G&&G.mode==='tp'&&G.gid===g.id&&!G.over){ if(okLeft(m.left)&&G.left) G.left=m.left.slice(); endGame({over:true,result:g.flag,reason:g.flagReason}); } } }
+    if(G&&G.mode==='tp'&&G.gid===g.id&&!G.over){ if(okLeft(m.left)&&G.left) G.left=m.left.slice(); endGame({over:true,result:g.flag,reason:g.flagReason,winner:g.flag==='1-0'?DARK:g.flag==='0-1'?LIGHT:null}); } } }
 function nearLost(){ const n=NEAR; NEAR=null; wakeOff(); const g=tpFind(S,n.gid);
   if(n.waitAccept){ closeSheet(); toast(ArcadeNet.ui.T('Connection lost')); return; }
   if(!g||!G||G.mode!=='tp'||G.gid!==g.id||G.over){ if(cur==='tp') renderTp(); return; }
@@ -1077,7 +1078,7 @@ const pre=()=>G.g.pre||0;
 const nm=s=>sqName(s,G.pos.n);
 function startGame(run){ cancelFg(); closeSheet(); $('#cover').classList.remove('on');
   G=Object.assign({},run,{clockOn:false,t0:0}); G.pos=posAt(G.g); G.steps=gameSteps(G.g); G.time=G.time||0;
-  viewPly=null; press=null; keyBuf=''; kbCur=-1; hideBanner(); $('#side').classList.remove('walk');
+  viewPly=null; press=null; keyBuf=''; kbCur=-1; hideBanner(); $('#review').hidden=true; $('#side').classList.remove('walk');
   const goal=isPuzzle()?goalText(G.pz,TF):G.g.few?T('The fewest discs wins'):''; $('#goalbar').hidden=!goal; $('#goalbar').textContent=isPuzzle()?TF('Objective: {0}',goal):goal;
   saveGame(); show('game'); buildBoard(); layoutBoard(); render();
   if(G.mode==='pp'&&G.g.moves.length>pre()&&!G.over) passCover();
@@ -1123,7 +1124,7 @@ function buildBoard(){ const n=boardN(), b=$('#board'); b.innerHTML=''; b.style.
 function layoutBoard(){ if(!G) return; const main=$('#main'), land=innerWidth>=innerHeight*1.15&&innerWidth>=560, n=boardN();
   main.classList.toggle('land',land); main.style.flexDirection=land?(P.lefty?'row-reverse':'row'):'column';
   let size; if(land){ size=Math.min(main.clientHeight-2*46-26,innerWidth-Math.min(320,innerWidth*.38)-40); }
-  else { size=Math.min(main.clientWidth,640,main.clientHeight-2*46-28-(G.review?190:isPuzzle()?150:120)); }
+  else { size=Math.min(main.clientWidth,640,main.clientHeight-2*46-28-(G.review?262:isPuzzle()?158:128)); }
   size=Math.max(200,size); const cs=Math.floor(size/n), bw=cs*n; LY={cs,bw};
   const w=$('#boardWrap'); w.style.width=bw+'px'; w.style.height=bw+'px'; w.style.setProperty('--cs',cs+'px'); $('#bcol').style.width=bw+'px'; }
 addEventListener('resize',()=>{ if(G&&cur==='game'){ layoutBoard(); render(); } });
@@ -1158,7 +1159,7 @@ const CLS_COL={best:'#2f9e6a',good:'#7fb069',inaccuracy:'#e8b923',mistake:'#e889
 const CLS_SYM={best:'★',good:'✓',inaccuracy:'?!',mistake:'?',blunder:'??',forced:'□',opening:'·'};
 function drawMarks(){ $$('#boardWrap .mark').forEach(e=>e.remove()); if(!G.review||!G.ann||!viewPly) return; const a=G.ann.moves[viewPly-1]; if(!a||!CLS_COL[a.cls]) return; const [x,y]=sqXY(G.g.moves[viewPly-1]);
   const d=document.createElement('div'); d.className='mark'; d.style.background=CLS_COL[a.cls]; d.style.left=Math.min(LY.bw-LY.cs*.36,x+LY.cs*.66)+'px'; d.style.top=(y-LY.cs*.04)+'px'; d.textContent=CLS_SYM[a.cls]; $('#boardWrap').appendChild(d); }
-function drawBalance(){ const b=$('#bal'); b.hidden=!S.prefs.balance; if(b.hidden) return; const p=viewPos(), d=discs(p,DARK), l=discs(p,LIGHT); b.firstElementChild.style.width=(100*d/Math.max(1,d+l))+'%'; }
+function drawBalance(){ const b=$('#bal'); b.hidden=!S.prefs.balance||!!G.review; if(b.hidden) return; const p=viewPos(), d=discs(p,DARK), l=discs(p,LIGHT); b.firstElementChild.style.width=(100*d/Math.max(1,d+l))+'%'; }
 // player bars: the opponent above the board, you below (pass-and-play: Light above, Dark below)
 const botSide=()=>G.me==null?DARK:G.me;
 function barInfo(c){ const loc=G.mode==='pp', tg=(G.mode==='tp'||loc)?tpFind(S,G.gid):null, col=T(colourName(c));
@@ -1343,7 +1344,7 @@ function showPuzzleResults(res,again){ if(!G) return; const pz=G.pz, m=G.mode, L
   if(G.streak!=null) h+=`<div class="sub" style="margin-top:8px"><b>${esc(TF('Streak: {0}',G.streak+(res.solved&&!G.wrong?1:0)))}</b> · ${esc(TF('Best: {0}',S.rec.puzBest))}</div>`;
   if(m==='practice') h+=`<div class="sub">Practice doesn't score.</div>`;
   h+=whyHtml();
-  h+=xpHtml(res); if(res.camp&&res.camp.finished) h+=`<div class="sub"><b>${esc(TF('{0} complete!',T(CAMPS[L.camp].name)))}</b></div>`;
+  h+=xpHtml(res); if(res.camp&&res.camp.finished) h+=`<div class="sub"><b>${esc(TF('{0} complete!',CAMPS[L.camp].name))}</b></div>`;
   h+=achHtml(res.ach);
   const next=m==='campaign'?LEVELS[LEVELS.indexOf(L)+1]:null, cont=G.streak!=null&&res.solved&&!G.wrong;
   h+=`<div class="btns"><button class="ghost" id="rHome">Home</button>${m==='puzzle'?`<button class="primary" id="rNext">${esc(T(G.streak!=null&&!cont?'New streak':'Next puzzle'))}</button>`:''}
@@ -1393,7 +1394,7 @@ function showResults(res){ if(!G) return; const m=G.mode, L=G.lid?levelById(G.li
   const ntg=m==='tp'?tpFind(S,G.gid):null, nlive=isNear(ntg)&&nearLive(ntg.id);
   if(m==='tp'||m==='pp') h+=`<div class="sub">${esc(T(m==='pp'?'Pass-and-play counts nothing.':isNear(ntg)?'Nearby wins count toward the Rivals achievements.':'Share-code wins count toward the Rivals achievements.'))}</div>`;
   if(nlive&&!NEAR.conn.peer.friend) h+=`<div class="btns"><button class="ghost" id="rFr" style="color:var(--ink)" data-raw>${esc(TF('Add {0} as a friend',ntg.names[1-ntg.me]||T('your friend')))}</button></div>`;
-  h+=xpHtml(res); if(res.camp&&res.camp.finished) h+=`<div class="sub"><b>${esc(TF('{0} complete!',T(CAMPS[L.camp].name)))}</b></div>`;
+  h+=xpHtml(res); if(res.camp&&res.camp.finished) h+=`<div class="sub"><b>${esc(TF('{0} complete!',CAMPS[L.camp].name))}</b></div>`;
   if(res.recs&&res.recs.length) h+=`<div class="sub" data-raw>${esc(TF('New record: {0}',res.recs.map(T).join(', ')))}</div>`;
   h+=achHtml(res.ach); const next=m==='campaign'?LEVELS[LEVELS.indexOf(L)+1]:null;
   h+=`<div class="btns">${G.g.moves.length-pre()>=2?'<button class="ghost" id="rAn">Analysis</button>':''}<button class="ghost" id="rHome">Home</button>

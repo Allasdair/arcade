@@ -1,7 +1,7 @@
 // Translations. Each row: [English (the key, as it appears on screen), Español, Français, Deutsch, Português (Brasil)].
 // {0}, {1}… stand for numbers, names or other text; captured parts are translated too if they match a row.
 // Machine-assisted: native-speaker corrections only need the row edited. Level, achievement and cosmetic names stay English.
-// This file: the shared screens (rows shared with Solitaire and Sudoku). i18n_1_game.js: Sudoku's own text.
+// This file: the shared screens (rows shared with Solitaire and Sudoku). i18n_1_reversi.js: Reversi's own text.
 const I18N_LANGS=['en','es','fr','de','pt'];
 const I18N_ROWS=[];
 I18N_ROWS.push(
