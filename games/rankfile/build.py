@@ -24,7 +24,8 @@ os.makedirs(os.path.join(dist,'rankfile'),exist_ok=True)
 arcade=html.replace('<!--FONTS-->',CSP+'\n<link rel="stylesheet" href="../fonts.css">\n<script>window.__ARCADE__=1</script>')
 open(os.path.join(dist,'rankfile','index.html'),'w',encoding='utf-8').write(arcade)
 open(os.path.join(dist,'standalone.html'),'w',encoding='utf-8').write(html.replace('<!--FONTS-->',CSP+'\n'+inline))
-open(os.path.join(dist,'demo.html'),'w',encoding='utf-8').write(html.replace('<!--FONTS-->',inline))
+ABOUT='<meta name="claude:search" content="Playable demo of Rank &amp; File, a fixed-shooter arcade game on a red handheld console. A clockwork toy army marches down the shelves of a closed toy shop; you move a small cannon, fire one shell at a time, and clear whole files or ranks for bonuses. Has campaigns, endless Classic, a daily level and boss fights.">'
+open(os.path.join(dist,'demo.html'),'w',encoding='utf-8').write(html.replace('<!--FONTS-->',ABOUT+'\n'+inline))
 for f in ['rankfile/index.html','standalone.html','demo.html']:
     t=open(os.path.join(dist,f),encoding='utf-8').read()
     assert 'googleapis' not in t and 'http://' not in t.replace('http://www.w3.org','') , f
