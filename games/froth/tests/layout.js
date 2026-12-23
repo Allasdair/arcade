@@ -48,6 +48,10 @@ const srv=http.createServer((q,r)=>{ const f=path.join(DIST,decodeURIComponent(q
     ok(!p.errs.length,`${tag}: no page errors ${p.errs.join('; ')}`); ok(!p.reqs.length,`${tag}: no outside requests ${p.reqs.join(' ')}`); await p.context().close(); }
 
   async function input(){ const p=await page(360,740,'en');
+    // every music track plays its whole eight bars: each melody note and bass line sounds once a loop
+    const mus=await p.evaluate(()=>{ audio(); const out=[], keep=SG; for(const it of COS.track){ const g=SONGS[it.id], o={id:it.id,err:'',mel:0,want:0,known:!!g}; out.push(o); if(!g) continue; SG=g; const sd=60/g.bpm/4, t0=AU.ctx.currentTime+5; let made=0; const C=AU.ctx, was=C.createOscillator; C.createOscillator=function(){ made++; return was.call(C); };
+        try{ for(let s=0;s<g.len*8;s++){ const b=made; musicStep(s,t0+s*sd,sd); if(g.mel[Math.floor(s/g.len)].some(n=>n[0]===s%g.len)){ o.want++; if(made>b) o.mel++; } } if(!(g.len>0)) o.err='no bar length'; }catch(e){ o.err=e.message; } delete C.createOscillator; } SG=keep; return out; });
+    for(const m of mus) ok(m.known&&!m.err&&m.want>0&&m.mel===m.want,`music: ${m.id} plays through (${m.mel} of ${m.want} melody steps) ${m.err}`);
     // grayscale: every pair of cells must differ in every style, on a light and a dark board
     const gs=await p.evaluate(()=>{ const out=[], cells=[1,2,3,4,5,6,7].map(f=>bub(f)).concat([ICE,FIZZ,CREAM,CAP,SYRUP,FRUIT,CORK]), n=48;
       for(const bg of ['#f3e6d0','#1d2a3a']) for(const skin of COS.skin.map(c=>c.id).concat(['hc'])){ const im=cells.map(cell=>{ const c=document.createElement('canvas'); c.width=c.height=n; const g=c.getContext('2d'); g.fillStyle=bg; g.fillRect(0,0,n,n); drawBubble(g,cell,n,skin==='hc'?'soda':skin,skin==='hc'); const d=g.getImageData(0,0,n,n).data, y=[]; for(let i=0;i<d.length;i+=4) y.push(.299*d[i]+.587*d[i+1]+.114*d[i+2]); return y; });

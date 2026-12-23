@@ -74,7 +74,7 @@ Classic, six bot runs each (stopped at 400 shots): Easy lasts 215 to 400+ shots,
 
 ## Tests
 - `node tests/run.js` (about 30 s): 329 checks. Flight, matches, every special bubble, all 45 stored solutions, all 728 Dailies, trick shots, hints, saves, the Arcade contract, translations.
-- `python3 build.py && node tests/layout.js` (about 30 s): 276 checks in Chrome. Every screen at 360 and 390 px in English and German, home in five languages, small, wide and landscape screens, greyscale, touch, mouse and keyboard, Android back, reload, the Arcade build, same results in Chrome and Node. Drawing a frame takes 0.4 ms at the 90th percentile on the test computer.
+- `python3 build.py && node tests/layout.js` (about 30 s): 279 checks in Chrome. Every music track plays through. Every screen at 360 and 390 px in English and German, home in five languages, small, wide and landscape screens, greyscale, touch, mouse and keyboard, Android back, reload, the Arcade build, same results in Chrome and Node. Drawing a frame takes 0.4 ms at the 90th percentile on the test computer.
 - `node tests/sim.js`: how long Classic lasts for the person bot.
 - **Not tested:** a real phone (aiming on the Galaxy S20 FE above all), sound by ear, native speakers' review of the translations, the Arcade's own import, flow, offline and text-fit tests.
 
