@@ -144,6 +144,11 @@ function pvLine(p,first,n){ const out=[], q=clonePos(p); let m=first;
   while(m&&out.length<n){ out.push(m); makeMove(q,m); const i=q.hl&CX.mask; if(CX.K[i]!==q.hh||!CX.F[i]) break; const c=genList(q.b[q.side],q.b[q.side^1],q.k,q.side,126), j=CX.M[i]; if(j>=c) break; const o=126*LM+j; m=legalMoves(q).find(x=>x.f===L_F[o]&&x.t===L_T[o]&&x.c===L_C[o]); }
   return out; }
 
+// Searches share the move lists and the path arrays. When the page switches from an unfinished search to another one, it
+// keeps a copy of the first one's, and puts it back before that search goes on.
+const saveScratch=()=>[L_F,L_T,L_C,L_S,PH,PHH,HF].map(a=>a.slice());
+const loadScratch=s=>{ [L_F,L_T,L_C,L_S,PH,PHH,HF].forEach((a,i)=>a.set(s[i])); };
+
 // ---------- the 8 strengths ----------
 // Weaker levels use depth caps, evaluation noise and a set chance to play any legal move (tools/calibrate.js). No rating
 // numbers: there is nothing honest to anchor them to.
@@ -152,8 +157,8 @@ const STRENGTHS=[null,
  {name:'Twig',depth:2,qlim:0,noise:85,blunder:.32},
  {name:'Lantern',depth:3,qlim:2,noise:75,blunder:.20},
  {name:'Brook',depth:5,qlim:99,noise:56,blunder:.12},
- {name:'Falcon',depth:7,qlim:99,noise:36,blunder:.05},
- {name:'Tower',depth:9,qlim:99,noise:14,blunder:.01,egt:1},
+ {name:'Falcon',depth:7,qlim:99,noise:46,blunder:.07},
+ {name:'Tower',depth:9,qlim:99,noise:30,blunder:.03,egt:1},
  {name:'Sage',time:1000,qlim:99,noise:5,blunder:0,egt:1},
  {name:'Titan',time:2000,qlim:99,noise:0,blunder:0,egt:1}];
 const gauss=r=>{ let u=0; for(let i=0;i<4;i++) u+=r(); return (u-2)*1.7; };
@@ -187,15 +192,15 @@ function* analyseGen(g,state,o){ o=o||{}; state.evals=state.evals||[]; const p=p
     if(st.over) e={s:st.winner==null?0:st.winner===p.side?MATE:-MATE,m:'',over:1};
     else { const keep=CX; CX=CX_AN; const r=yield* thinkGen(p,{depth:o.depth||AN_DEPTH,hard:60000,fresh:true,all:false}); CX=keep; e={s:r.forced?null:r.score,m:r.move.id,f:r.forced?1:0};
       // a shot that was there: proved with the puzzle solver, only where the move played looks wrong (labelled below)
-      if(!e.f&&typeof solveGen==='function'&&!g.give&&i<g.moves.length&&g.moves[i]!==e.m&&r.score>=70){ const sv=yield* solveGen(p,{k:'shot',g:1},3); if(sv.n) e.shot=sv.n; } }
+      if(!e.f&&typeof solveGen==='function'&&!g.give&&i<g.moves.length&&g.moves[i]!==e.m&&r.score>=70){ const sv=runGen(solveGen(p,{k:'shot',g:1},3)); if(sv.n) e.shot=sv.n; } }
     state.evals.push(e); if(i<g.moves.length) makeMove(p,byId(p,g.moves[i])); yield {i,n:g.moves.length+1}; }
   return analysisSummary(g,state); }
 function analysisSummary(g,state){ const raw=state.evals, first=fromFEN(g.start).side, ev=raw.map(e=>Object.assign({},e)), out=[], acc=[[],[]];
   for(let i=ev.length-1;i>=0;i--) if(ev[i].s==null) ev[i].s=i+1<ev.length?-ev[i+1].s:0; // a forced move is worth what it leads to
   const q=fromFEN(g.start,g.give);
   for(let i=0;i<g.moves.length;i++){ const side=(first+i)&1, before=ev[i].s, after=-ev[i+1].s, best=ev[i].m===g.moves[i]||after>=before-4, L=best?0:Math.max(0,winPct(before)-winPct(after));
-    let cls=ev[i].f?'forced':classify(L,best); if(ev[i].shot&&L>6){ const m=byId(q,g.moves[i]), sv=runGen(solveGen(q,{k:'shot',g:1},3,m)); if(!sv.n) cls='missed'; }
-    makeMove(q,byId(q,g.moves[i])); out.push({cls,loss:Math.round(L*10)/10,best:ev[i].m,before,after,side}); if(!ev[i].f) acc[side].push(moveAcc(L)); }
+    let cls=ev[i].f?'forced':g.open>=0&&i<3?'open':classify(L,best); if(cls!=='open'&&ev[i].shot&&L>6){ const m=byId(q,g.moves[i]), sv=runGen(solveGen(q,{k:'shot',g:1},3,m)); if(!sv.n) cls='missed'; }
+    makeMove(q,byId(q,g.moves[i])); out.push({cls,loss:Math.round(L*10)/10,best:ev[i].m,before,after,side}); if(!ev[i].f&&cls!=='open') acc[side].push(moveAcc(L)); }
   const mean=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:null;
   const graph=ev.map((e,i)=>{ const w=((first+i)&1)?-e.s:e.s; return Math.max(-500,Math.min(500,w)); }); // from Dark's view
   return {moves:out,acc:[mean(acc[0]),mean(acc[1])],graph}; }

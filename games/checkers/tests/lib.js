@@ -14,7 +14,7 @@ function load(files){ const ctx={console,Math,JSON,Date,Object,Array,String,Numb
       else if(want&&d===0&&/[A-Za-z_$]/.test(c)){ const id=/^[A-Za-z_$][\w$]*/.exec(line.slice(i))[0]; if(line.slice(i+id.length).trimStart()[0]==='=') ids.push(id); want=false; i+=id.length; continue; }
       i++; } }
   code+='\n;globalThis.__X={'+[...new Set(ids)].join(',')+'};';
-  vm.runInContext(code,ctx,{filename:'chess'}); return ctx.__X; }
+  vm.runInContext(code,ctx,{filename:'checkers'}); return ctx.__X; }
 let pass=0, fail=0; const fails=[];
 function ok(c,msg){ if(c) pass++; else { fail++; fails.push(msg); if(fails.length<=40) console.log('  FAIL: '+msg); } }
 function eq(a,b,msg){ ok(JSON.stringify(a)===JSON.stringify(b),msg+` (got ${JSON.stringify(a)}, want ${JSON.stringify(b)})`); }
