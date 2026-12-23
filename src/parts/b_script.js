@@ -3,29 +3,31 @@
 // play-time stats, Arcade milestones and themes, and the overview. Each game owns its own save, XP, levels and unlocks.
 // The Arcade only ever reads a game's summary record, `arcade.summary.<id>`, which the game writes.
 // Storage keys are prefixed with the game's id so nothing collides.
-const VERSION='0.22', AKEY='arcade.v1';
+const VERSION='0.23', AKEY='arcade.v1';
 const GAME_BUILDS=/*GAME_BUILDS*/{}; // filled in by build.py: a hash of each game's page, for "Updated" badges
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-// Games registry. A game is a folder with its own index.html; `prefix` is every storage key it may use.
+// Games registry. A game is a folder with its own index.html; `prefix` is every storage key it may use;
+// `type` is the filter it sits under on the home screen (one of TYPES).
+const TYPES=['Action','Puzzle','Board','Cards','Words'];
 const GAMES=[
-  {id:'sweep',name:'Sweep',desc:'No-guess minesweeper',path:'sweep/index.html',prefix:'sweep.',art:'sweep'},
-  {id:'shipfight',name:'Ship Fight',desc:'Naval battle vs AI',path:'shipfight/index.html',prefix:'shipfight.',art:'ship'},
-  {id:'snake',name:'Snake',desc:'Classic snake, 7 arenas',path:'snake/index.html',prefix:'snake.',art:'snake'},
-  {id:'t2048',name:'2048',desc:'Slide, merge, reach 2048',path:'t2048/index.html',prefix:'t2048.',art:'tiles'},
-  {id:'linefall',name:'Linefall',desc:'Stack, clear, keep it falling',path:'linefall/index.html',prefix:'linefall.',art:'linefall'},
-  {id:'drift',name:'Drift',desc:'Thrust, shoot, clear the field',path:'drift/index.html',prefix:'drift.',art:'drift'},
-  {id:'tilecraft',name:'Tilecraft',desc:'Craft words, outscore the rest',path:'tilecraft/index.html',prefix:'tilecraft.',art:'tilecraft'},
-  {id:'solitaire',name:'Solitaire',desc:'Every deal winnable',path:'solitaire/index.html',prefix:'solitaire.',art:'solitaire'},
-  {id:'mahjong',name:'Mahjong',desc:'Match pairs, clear the stack',path:'mahjong/index.html',prefix:'mahjong.',art:'mahjong'},
-  {id:'sudoku',name:'Sudoku',desc:'Pure logic, never a guess',path:'sudoku/index.html',prefix:'sudoku.',art:'sudoku'},
-  {id:'chess',name:'Chess',desc:'Play, solve, improve',path:'chess/index.html',prefix:'chess.',art:'chess',nearby:true},
-  {id:'quintessence',name:'Quintessence',desc:'Match the elements, master the storm',path:'quintessence/index.html',prefix:'quintessence.',art:'quintessence'},
-  {id:'starling',name:'Starling',desc:'Break the swarm, fight your way home',path:'starling/index.html',prefix:'starling.',art:'starling'},
-  {id:'spellsight',name:'Spellsight',desc:'Uncover the hidden word, cast the spell',path:'spellsight/index.html',prefix:'spellsight.',art:'spellsight'},
-  {id:'forage',name:'Forage',desc:'Trace the stones, gather words',path:'forage/index.html',prefix:'forage.',art:'forage'},
-  {id:'nonograms',name:'Nonograms',desc:'Solve the grid, reveal the picture',path:'nonograms/index.html',prefix:'nonograms.',art:'nonograms'},
+  {id:'sweep',type:'Puzzle',name:'Sweep',desc:'No-guess minesweeper',path:'sweep/index.html',prefix:'sweep.',art:'sweep'},
+  {id:'shipfight',type:'Board',name:'Ship Fight',desc:'Naval battle vs AI',path:'shipfight/index.html',prefix:'shipfight.',art:'ship'},
+  {id:'snake',type:'Action',name:'Snake',desc:'Classic snake, 7 arenas',path:'snake/index.html',prefix:'snake.',art:'snake'},
+  {id:'t2048',type:'Puzzle',name:'2048',desc:'Slide, merge, reach 2048',path:'t2048/index.html',prefix:'t2048.',art:'tiles'},
+  {id:'linefall',type:'Action',name:'Linefall',desc:'Stack, clear, keep it falling',path:'linefall/index.html',prefix:'linefall.',art:'linefall'},
+  {id:'drift',type:'Action',name:'Drift',desc:'Thrust, shoot, clear the field',path:'drift/index.html',prefix:'drift.',art:'drift'},
+  {id:'tilecraft',type:'Words',name:'Tilecraft',desc:'Craft words, outscore the rest',path:'tilecraft/index.html',prefix:'tilecraft.',art:'tilecraft'},
+  {id:'solitaire',type:'Cards',name:'Solitaire',desc:'Every deal winnable',path:'solitaire/index.html',prefix:'solitaire.',art:'solitaire'},
+  {id:'mahjong',type:'Cards',name:'Mahjong',desc:'Match pairs, clear the stack',path:'mahjong/index.html',prefix:'mahjong.',art:'mahjong'},
+  {id:'sudoku',type:'Puzzle',name:'Sudoku',desc:'Pure logic, never a guess',path:'sudoku/index.html',prefix:'sudoku.',art:'sudoku'},
+  {id:'chess',type:'Board',name:'Chess',desc:'Play, solve, improve',path:'chess/index.html',prefix:'chess.',art:'chess',nearby:true},
+  {id:'quintessence',type:'Puzzle',name:'Quintessence',desc:'Match the elements, master the storm',path:'quintessence/index.html',prefix:'quintessence.',art:'quintessence'},
+  {id:'starling',type:'Action',name:'Starling',desc:'Break the swarm, fight your way home',path:'starling/index.html',prefix:'starling.',art:'starling'},
+  {id:'spellsight',type:'Words',name:'Spellsight',desc:'Uncover the hidden word, cast the spell',path:'spellsight/index.html',prefix:'spellsight.',art:'spellsight'},
+  {id:'forage',type:'Words',name:'Forage',desc:'Trace the stones, gather words',path:'forage/index.html',prefix:'forage.',art:'forage'},
+  {id:'nonograms',type:'Puzzle',name:'Nonograms',desc:'Solve the grid, reveal the picture',path:'nonograms/index.html',prefix:'nonograms.',art:'nonograms'},
 ];
 const LIVE=GAMES.filter(g=>!g.soon), gameById=id=>GAMES.find(g=>g.id===id);
 
@@ -42,6 +44,7 @@ const NET_CHANGES=[
     'Backup now includes your friend code and friends']]];
 // What's new in the Arcade itself, newest first. Returning players see the entries since their last visit once.
 const CHANGES=[
+  ['0.23',['A tidier home: smaller game tiles, and a tap shows just Action, Puzzle, Board, Cards or Words','On a computer, the home screen fits more games in each row']],
   ['0.22',['New game: Nonograms','A Cat avatar to unlock by playing Nonograms','Solitaire: Hint no longer says a deal can\'t be won when it still can']],
   ['0.21',['Time targets are now set for everyday players in nine games, so most give you noticeably more time. Stars and records you already have are kept']],
   ['0.20',['Chess: the Daily shows its objective when you press Play','Chess: puzzles explain why each move is the best one, and you can step through it on the board']],
@@ -197,6 +200,14 @@ function badge(g){ if(!A.known.includes(g.id)) return 'New';
   return ''; }
 function sortedGames(){ const fav=g=>A.fav.includes(g.id)?0:1;
   return [...LIVE].sort((a,b)=>fav(a)-fav(b)||(A.sort==='az'?a.name.localeCompare(b.name,lang()):(lastPlayed(b.id)-lastPlayed(a.id))||LIVE.indexOf(a)-LIVE.indexOf(b))); }
+// The chosen type lasts until the Arcade is closed, so coming back from a game keeps it.
+let gameType='All'; try{ const v=sessionStorage.getItem('arcade.type'); if(TYPES.includes(v)) gameType=v; }catch(e){}
+function setType(v){ gameType=v; try{ sessionStorage.setItem('arcade.type',v); }catch(e){}
+  buzz(8); const box=$('#home .scroll'), bar=$('#types'), left=bar.scrollLeft;
+  // scrolled down the list? start the new one from its top, just under the types
+  const top=$('#games').offsetTop-bar.offsetHeight-2, y=Math.min(box.scrollTop,top);
+  renderHome(); box.scrollTop=y; bar.scrollLeft=left;
+  const b=$('#types .on'); b.focus({preventScroll:true}); b.scrollIntoView({block:'nearest',inline:'nearest'}); }
 function renderIdCard(){ const T=totals(), av=avatarById(A.avatar), pct=T.all?Math.round(T.got/T.all*100):0;
   $('#idCard').innerHTML=`${avatarSvg(av,58)}<div class="grow"><div class="t">${A.name?esc(A.name):t('Pick a username')}</div>
     <div class="bar"><i style="width:${pct}%"></i></div>
@@ -208,14 +219,15 @@ function renderHome(){ const T=totals(); translateStatic(); renderIdCard();
   if($('#nbGo')){ $('#nbGo').onclick=openBackup; $('#nbLater').onclick=()=>{ A.bk.later=Date.now(); persist(); renderHome(); }; }
   $('#sortSeg').innerHTML=[['recent','Recent'],['az','A–Z']].map(([k,n])=>`<button data-sort="${k}" class="${A.sort===k?'on':''}">${t(n)}</button>`).join('');
   $$('[data-sort]').forEach(b=>b.onclick=()=>{ A.sort=b.dataset.sort; persist(); renderHome(); });
-  $('#games').innerHTML=sortedGames().map(g=>{ const s=summary(g.id), tag=badge(g), fv=A.fav.includes(g.id);
+  $('#types').innerHTML=['All',...TYPES].map(k=>`<button data-type="${k}" class="${gameType===k?'on':''}" aria-pressed="${gameType===k}">${t(k)}</button>`).join('');
+  $$('[data-type]').forEach(b=>b.onclick=()=>setType(b.dataset.type));
+  $('#games').innerHTML=sortedGames().filter(g=>gameType==='All'||g.type===gameType).map(g=>{ const s=summary(g.id), tag=badge(g), fv=A.fav.includes(g.id);
     let ft;
     if(s){ const span=s.xpNext?s.xpNext-s.xpLevel:1, p=s.xpNext?Math.round((s.xp-s.xpLevel)/span*100):100;
       ft=`<span class="lv">${t('Lv {0}',s.level)}</span><div class="bar"><i style="width:${p}%"></i></div>`; }
-    else ft=hasSave(g)?t('Open once to sync'):t('Not played yet');
-    const lp=lastPlayed(g.id), sub=lp?t('Played {0}',ago(lp)):t(g.desc);
-    return `<div class="game" role="button" tabindex="0" data-g="${g.id}">${tag?`<span class="tag">${t(tag)}</span>`:''}<button class="fav ${fv?'on':''}" data-fav="${g.id}" aria-label="${t('Favourite')}">${icon('star')}</button>
-      <div class="art">${art(g.art)}</div><div class="nm">${g.name}</div><div class="ds">${sub}</div><div class="ft">${ft}</div></div>`; }).join('');
+    else ft=hasSave(g)?t('Played'):t('Not played');
+    return `<div class="game" role="button" tabindex="0" data-g="${g.id}" title="${esc(t(g.desc))}">${tag?`<span class="tag">${t(tag)}</span>`:''}<button class="fav ${fv?'on':''}" data-fav="${g.id}" aria-label="${t('Favourite')}">${icon('star')}</button>
+      <div class="art">${art(g.art)}</div><div class="nm">${esc(g.name)}</div><div class="ft">${ft}</div></div>`; }).join('');
   persist();
   $$('.game[data-g]').forEach(b=>b.onclick=e=>{ if(e.target.closest('[data-fav]')) return; launch(gameById(b.dataset.g)); });
   $$('[data-fav]').forEach(b=>b.onclick=()=>{ const id=b.dataset.fav, i=A.fav.indexOf(id); i<0?A.fav.push(id):A.fav.splice(i,1); buzz(8); persist(); renderHome(); });

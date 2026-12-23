@@ -24,9 +24,7 @@ T = {
 'Back up': ['Hacer copia', 'Sauvegarder', 'Sichern', 'Fazer backup'],
 'Later': ['Más tarde', 'Plus tard', 'Später', 'Mais tarde'],
 'Lv {0}': ['Nv {0}', 'Niv {0}', 'Lv {0}', 'Nv {0}'],
-'Open once to sync': ['Ábrelo una vez para sincronizar', 'Ouvre-le une fois pour synchroniser', 'Einmal öffnen zum Abgleichen', 'Abra uma vez para sincronizar'],
 'Not played yet': ['Sin jugar todavía', 'Pas encore joué', 'Noch nicht gespielt', 'Ainda não jogado'],
-'Played {0}': ['Jugado {0}', 'Joué {0}', 'Gespielt {0}', 'Jogado {0}'],
 'Favourite': ['Favorito', 'Favori', 'Favorit', 'Favorito'],
 'Coming soon': ['Próximamente', 'Bientôt', 'Demnächst', 'Em breve'],
 'Change avatar': ['Cambiar avatar', "Changer d'avatar", 'Avatar ändern', 'Mudar avatar'],
@@ -224,7 +222,6 @@ T = {
 'Full screen (hide phone bars)': ['Pantalla completa (ocultar barras)', 'Plein écran (masquer les barres)', 'Vollbild (Leisten ausblenden)', 'Tela cheia (ocultar barras)'],
 'Colourblind-safe colours': ['Colores aptos para daltonismo', 'Couleurs adaptées au daltonisme', 'Farbenblind-freundliche Farben', 'Cores para daltonismo'],
 'Left-handed controls': ['Controles para zurdos', 'Commandes pour gauchers', 'Linkshänder-Steuerung', 'Controles para canhotos'],
-'Ad-free games. Nothing to buy, nothing tracked.': ['Juegos sin anuncios. Nada que comprar, nada de rastreo.', 'Des jeux sans pub. Rien à acheter, aucun suivi.', 'Werbefreie Spiele. Nichts zu kaufen, kein Tracking.', 'Jogos sem anúncios. Nada para comprar, nada rastreado.'],
 'Games': ['Juegos', 'Jeux', 'Spiele', 'Jogos'],
 'Settings': ['Ajustes', 'Réglages', 'Einstellungen', 'Ajustes'],
 "These settings apply to every game. Each game's own options are under Game settings.": ['Estos ajustes se aplican a todos los juegos. Las opciones de cada juego están en Ajustes de los juegos.', 'Ces réglages valent pour tous les jeux. Les options propres à chaque jeu sont dans Réglages des jeux.', 'Diese Einstellungen gelten für alle Spiele. Die Optionen der einzelnen Spiele findest du unter Spieleinstellungen.', 'Estes ajustes valem para todos os jogos. As opções de cada jogo ficam em Ajustes dos jogos.'],
@@ -307,6 +304,17 @@ T = {
 '{0} friend': ['{0} amigo', '{0} ami', '{0} Freund', '{0} amigo'],
 '{0} friends': ['{0} amigos', '{0} amis', '{0} Freunde', '{0} amigos'],
 '{0} is verified': ['{0} está verificado', '{0} est vérifié', '{0} ist bestätigt', '{0} está verificado'],
+# game types on the home screen
+'All': ['Todos', 'Tous', 'Alle', 'Todos'],
+'Action': ['Acción', 'Action', 'Action', 'Ação'],
+'Puzzle': ['Lógica', 'Logique', 'Rätsel', 'Lógica'],
+'Board': ['Mesa', 'Plateau', 'Brett', 'Mesa'],
+'Cards': ['Cartas', 'Cartes', 'Karten', 'Cartas'],
+'Words': ['Palabras', 'Mots', 'Wörter', 'Palavras'],
+'Played': ['Jugado', 'Joué', 'Gespielt', 'Jogado'],
+'Not played': ['Sin jugar', 'Pas joué', 'Ungespielt', 'Não jogado'],
+'A tidier home: smaller game tiles, and a tap shows just Action, Puzzle, Board, Cards or Words': ['Un inicio más ordenado: fichas de juego más pequeñas y, con un toque, solo Acción, Lógica, Mesa, Cartas o Palabras', 'Un accueil mieux rangé : des vignettes plus petites et, en un geste, seulement Action, Logique, Plateau, Cartes ou Mots', 'Eine aufgeräumtere Startseite: kleinere Spielkacheln, und ein Tipp zeigt nur Action, Rätsel, Brett, Karten oder Wörter', 'Uma tela inicial mais organizada: blocos de jogo menores e, com um toque, só Ação, Lógica, Mesa, Cartas ou Palavras'],
+'On a computer, the home screen fits more games in each row': ['En un ordenador, la pantalla de inicio muestra más juegos por fila', "Sur ordinateur, l'accueil affiche plus de jeux par ligne", 'Am Computer zeigt die Startseite mehr Spiele pro Reihe', 'No computador, a tela inicial mostra mais jogos por linha'],
 }
 LANGS = ['es', 'fr', 'de', 'pt']
 

@@ -53,7 +53,7 @@ docs/                 built site — don't edit by hand
   ```
 
 ## Adding a game
-Follow the Arcade integration checklist (the game ships a folder with `src/`, `build.py` and `tests/`, an Arcade build with `window.__ARCADE__=1`, and the summary record). Then add it to `GAMES` in `src/parts/b_script.js` (and an avatar in `AVATARS`), to the game list and cache parts in `build.py`, and to `tests/games_flow.py` and `tests/offline_test.py`.
+Follow the Arcade integration checklist (the game ships a folder with `src/`, `build.py` and `tests/`, an Arcade build with `window.__ARCADE__=1`, and the summary record). Then add it to `GAMES` in `src/parts/b_script.js`, with the `type` that says which home-screen filter it sits under (and an avatar in `AVATARS`), to the game list and cache parts in `build.py`, and to `tests/games_flow.py` and `tests/offline_test.py`.
 
 The **import check** in `build.py` runs on every game: it makes sure leaving for the Arcade replaces the page in history and that `#game-settings` opens the game's settings, fixes either if missing and says so, and stops the build if it can't tell.
 

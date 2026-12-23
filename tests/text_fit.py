@@ -46,7 +46,8 @@ SCAN = r"""(withSheets) => {
     // 1. overflow: outside its box, outside the screen, or clipped by an ancestor
     const lim = b ? b.getBoundingClientRect() : {left: 0, right: W};
     const L = Math.min(...rects.map(q => q.left)), R = Math.max(...rects.map(q => q.right));
-    let over = L < Math.max(lim.left, 0) - 1 || R > Math.min(lim.right, W) + 1;
+    const slides = el.closest('.types'); // a row that scrolls sideways may run past the screen edge
+    let over = L < Math.max(lim.left, slides ? -1e4 : 0) - 1 || R > Math.min(lim.right, slides ? 1e4 : W) + 1;
     for (let e = el; e && e !== document.body && !over; e = e.parentElement) { const s = getComputedStyle(e);
       if (/(hidden|clip)/.test(s.overflowX + s.overflow) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0) over = true;
       if (e === b) break; }
