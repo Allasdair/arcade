@@ -65,13 +65,15 @@ function* computerMoveGen(Z,p,level,rnd,o){ const L=STRENGTHS[level]; o=o||{}; f
   if(exactGrid(p.grid)){ const c=yield* perfectMove(Z,p,rnd,o.soft||900); if(c!=null) return c; SR.stop=false; SR.hard=Infinity; }
   return yield* deepMove(Z,p,rnd,o.time||2000); }
 const computerMove=(Z,p,level,rnd,o)=>runGen(computerMoveGen(Z,p,level,rnd,o));
-// the hint: the best column, with nothing random about it
-function* hintGen(Z,p){ freshSR(8000); if(exactGrid(p.grid)){ const c=yield* perfectMove(Z,p,null,700); if(c!=null) return c; SR.stop=false; SR.hard=Infinity; } return yield* deepMove(Z,p,null,1200); }
+// the hint: the best column, with nothing random about it. proven = its result is certain, not just what a search saw
+function* hintGen(Z,p){ freshSR(8000); if(exactGrid(p.grid)){ const c=yield* perfectMove(Z,p,null,700); if(c!=null) return {c,proven:true}; SR.stop=false; SR.hard=Infinity; } return {c:yield* deepMove(Z,p,null,1200),proven:false}; }
 
 // ---------- puzzles: the computer's replies ----------
 // after your disc: do you still win with at most k more discs? and the reply that holds out longest
 function* stillWins(Z,p,k){ const st=gameStatus(p); if(st.over) return st.winner!=null; if(k<=0) return false; freshSR(0); const end=p.n+2*k, v=yield* valueGen(Z,p,end-WIN,end-WIN+1); return v<=end-WIN; }
 function* defendGen(Z,p){ freshSR(0); const oc=Z.ORD.filter(c=>canDrop(p,c)), b=winCols(p,1-sideOf(p)), w=winCols(p); if(w.length) return w[0]; if(b.length) return b[0]; const r=yield* racing(Z,p,oc,-1); return (r||oc)[0]; }
+// a column that solves the puzzle from here (step = discs dropped since its start)
+function* solveCol(Z,p,pz,step){ if(pz.sol) return pz.sol[step]; const left=pz.n-(step>>1)-1; for(const c of Z.ORD){ if(!canDrop(p,c)) continue; drop(p,c); const ok=yield* stillWins(Z,p,left); lift(p,c); if(ok) return c; } return null; }
 
 // ---------- the review of a finished game ----------
 // Each position is judged by its true result, column by column (on Wide, by what a search 9 discs deep can see). A choice

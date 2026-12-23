@@ -20,11 +20,15 @@ function explainMove(p,c,o){ o=o||{}; const me=sideOf(p), op=1-me, F=[], add=(k,
   const bad=theirs.length?[]:oc.filter(x=>x!==c&&feeds(p,x)); if(bad.length&&!F.some(f=>f.k==='double')) add(bad.length>1?'avoidMany':'avoid',bad.length>1?bad.map(x=>x+1).join(', '):bad[0]+1);
   if(o.keeps&&o.keeps.length===1&&oc.length>1&&!theirs.length) add(o.best>0?'onlyWin':'onlyHold');
   if(!F.length&&o.left>0) add('forces',o.left); if(!F.length) add('calm'); return F; }
+// what is already known about a puzzle's column: how many discs a forced win still takes, or that every other column fails
+const puzOpt=(pz,step,c)=>pz.sol?{keeps:[c],best:0}:{left:pz.n-(step>>1)-1};
+// every disc the solver of a puzzle dropped, with its facts
+function explainLine(g,pz){ const out=[]; for(let i=0;i<g.moves.length;i+=2) out.push({ply:i,c:g.moves[i],F:explainMove(posAt(g,i),g.moves[i],puzOpt(pz,i,g.moves[i]))}); return out; }
 const EXPLAIN_TEXT={four:'It completes four in a row.',fours:'It completes two lines with one disc.',block:'It blocks their four.',blockOne:'It blocks one of their fours.',
  double:'It makes two threats at once, in columns {0} and {1}. They can only block one.',stacked:'It makes two winning spaces in column {0}, one on top of the other. Blocking the first opens the second.',
  threat:'It threatens four in column {0}, so they have to answer there.',noSafe:'Every drop they have left lets you complete four.',later:'It prepares a winning space in column {0}, row {1}, for later.',
  denies:'If they dropped here instead, they would have two threats at once.',avoid:'Column {0} would lose: they complete four on top of it.',avoidMany:'Columns {0} would lose: they complete four on top.',
- onlyWin:'It is the only column that still wins in time.',onlyHold:'It is the only column that doesn\'t lose.',forces:'It keeps a forced win: at most {0} more of your discs.',calm:'It keeps your best possible result.'};
+ onlyWin:'It is the only column that still wins in time.',onlyHold:'It is the only column that doesn\'t lose.',forces:'It keeps a forced win: at most {0} more of your discs.',calm:'It keeps your best possible result.',guess:'It looks best as far as the search can see.'};
 const factText=(f,TF)=>TF(EXPLAIN_TEXT[f.k],...f.a);
 const factsText=(F,TF)=>F.slice(0,3).map(f=>factText(f,TF)).join(' ');
 // ---------- what a puzzle asks for ----------
