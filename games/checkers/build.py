@@ -26,7 +26,7 @@ arcade=html.replace('<!--FONTS-->',CSP+'\n<link rel="stylesheet" href="../fonts.
 open(os.path.join(dist,'checkers','index.html'),'w',encoding='utf-8').write(arcade)
 standalone=html.replace('<!--FONTS-->',CSP+'\n'+inline)
 open(os.path.join(dist,'standalone.html'),'w',encoding='utf-8').write(standalone)
-open(os.path.join(dist,'demo.html'),'w',encoding='utf-8').write(html.replace('<!--FONTS-->',inline))
+open(os.path.join(dist,'demo.html'),'w',encoding='utf-8').write(html.replace('<!--FONTS-->',inline).replace('</title>','</title>\n<meta name="claude:search" content="Checkers (American rules, called Draughts in the UK), a board game for one or two players. Play the computer at 8 strengths, solve puzzles, work through a 45-level campaign or play the Daily. Wooden board with dark and light pieces, made for phones first.">',1))
 for f in ['checkers/index.html','standalone.html','demo.html']:
     t=open(os.path.join(dist,f),encoding='utf-8').read()
     assert 'googleapis' not in t and 'http://' not in t.replace('http://www.w3.org',''), f

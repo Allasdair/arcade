@@ -159,8 +159,8 @@ const STRENGTHS=[null,
  {name:'Brook',depth:5,qlim:99,noise:56,blunder:.12},
  {name:'Falcon',depth:7,qlim:99,noise:46,blunder:.07},
  {name:'Tower',depth:9,qlim:99,noise:30,blunder:.03,egt:1},
- {name:'Sage',time:1000,qlim:99,noise:5,blunder:0,egt:1},
- {name:'Titan',time:2000,qlim:99,noise:0,blunder:0,egt:1}];
+ {name:'Sage',time:700,qlim:99,noise:10,blunder:0,egt:1},
+ {name:'Titan',time:1500,qlim:99,noise:0,blunder:0,egt:1}];
 const gauss=r=>{ let u=0; for(let i=0;i<4;i++) u+=r(); return (u-2)*1.7; };
 // The computer's move. Weak levels pick among root scores with noise; every level varies its first moves among near-equal ones.
 function* computerMoveGen(p,level,rnd,o){ const L=STRENGTHS[level]; o=o||{}; const ply=p.ply+(o.ply0||0), early=ply<6&&!p.give, all=L.noise>0||L.blunder>0||early, tm=o.time!=null?o.time:L.time||0;
@@ -183,7 +183,7 @@ function* hintGen(p){ return yield* thinkGen(p,{depth:15,time:700,hard:1500}); }
 // out forced moves (only one legal), a drawn opening, and moves made when the game was already decided (a win chance above
 // 95% or below 5%), which would lift every winner's score. ACC_K is set so that an ordinary player who has just beaten a level gets 75%
 // about half the time (tools/accuracy.js).
-const AN_DEPTH=9, WIN_K=110, ACC_K=3.5, DECIDED=95, CX_AN=mkCtx(16);
+const AN_DEPTH=9, WIN_K=110, ACC_K=3, DECIDED=95, CX_AN=mkCtx(16);
 const winPct=cp=>cp>=MATE_IN?100:cp<=-MATE_IN?0:100/(1+Math.exp(-cp/WIN_K));
 const moveAcc=L=>100*Math.exp(-Math.max(0,L)/ACC_K);
 const classify=(L,isBest)=>isBest||L<=1.5?'best':L<=6?'good':L<=14?'inaccuracy':L<=28?'mistake':'blunder';
