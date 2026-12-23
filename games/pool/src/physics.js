@@ -109,7 +109,7 @@ function simulate(tb,balls,shot,opt={}){
       for(const o of b)if(!o.out){o.x+=o.vx*bt;o.y+=o.vy*bt}
       rem-=bt;if(!kind)break;
       const now=t+H-rem,a=b[A];
-      if(kind===1){const v=B===0?bounce(a,-1,0,1):B===1?bounce(a,1,0,1):B===2?bounce(a,0,-1,1):bounce(a,0,1,1);if(v)ev.push({t:now,k:'rail',a:a.n,v});mark(A,now)}
+      if(kind===1){const v=B===0?bounce(a,-1,0,1):B===1?bounce(a,1,0,1):B===2?bounce(a,0,-1,1):bounce(a,0,1,1);if(v)ev.push({t:now,k:'rail',a:a.n,v,x:a.x,y:a.y});mark(A,now)}
       else if(kind===2){const o=b[B];let nx=o.x-a.x,ny=o.y-a.y;const d=Math.sqrt(nx*nx+ny*ny);nx/=d;ny/=d;
         const v=(a.vx-o.vx)*nx+(a.vy-o.vy)*ny,k=v*(1+T.ballE)/2;a.vx-=k*nx;a.vy-=k*ny;o.vx+=k*nx;o.vy+=k*ny;
         ev.push({t:now,k:'hit',a:a.n,b:o.n,v});mark(A,now);mark(B,now);
@@ -140,4 +140,3 @@ function rack(tb,rnd){
 }
 return {R,dir,table,simulate,speed,free,rack};
 })();
-if(typeof module!=='undefined')module.exports={Physics,TUNE};
