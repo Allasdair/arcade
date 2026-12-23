@@ -7,8 +7,8 @@ const STRENGTHS=[null,
  {name:'Lantern',win:1,block:1,feed:.12,mid:1.5,threes:1},
  {name:'Brook',depth:4,noise:46,slip:.1},
  {name:'Falcon',depth:6,noise:20,slip:.025},
- {name:'Tower',depth:8,noise:17,slip:.02,parity:true},
- {name:'Sage',depth:12,noise:5,slip:.01,parity:true,late:22},
+ {name:'Tower',depth:8,noise:11,slip:.01,parity:true},
+ {name:'Sage',depth:12,noise:2,slip:.005,parity:true,late:22},
  {name:'Titan'}];
 const gauss=r=>{ let u=0; for(let i=0;i<4;i++) u+=r(); return (u-2)*1.7; };
 const pickW=(a,w,rnd)=>{ let t=0; for(const x of w) t+=x; let r=rnd()*t; for(let i=0;i<a.length;i++){ r-=w[i]; if(r<=0) return a[i]; } return a[a.length-1]; };
