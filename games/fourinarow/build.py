@@ -12,8 +12,10 @@ import os, re, base64
 root=os.path.dirname(os.path.abspath(__file__)); src=os.path.join(root,'src'); dist=os.path.join(root,'dist')
 rd=lambda *p: open(os.path.join(*p),encoding='utf-8').read()
 i18n=''.join(rd(src,f)+'\n' for f in sorted(os.listdir(src)) if f.startswith('i18n') and f.endswith('.js'))
-engine='\n'.join(rd(src,f) for f in [f for f in ['engine.js','book.js','solver.js','search.js','puzzles.js','levels.js','explain.js','codes.js','core.js'] if os.path.exists(os.path.join(src,f))])+'\n'+i18n
-html=rd(src,'app.html').replace('/*ENGINE*/',engine)
+engine='\n'.join(rd(src,f) for f in [f for f in ['engine.js','book.js','replies.js','solver.js','search.js','puzzles.js','levels.js','explain.js','codes.js','core.js'] if os.path.exists(os.path.join(src,f))])+'\n'+i18n
+# whole-line comments and indentation stay in src/ (none of the sources has a string or template that spans lines with either)
+slim=lambda t: '\n'.join(l for l in (x.strip() for x in t.split('\n')) if l and not l.startswith('//'))
+html=slim(rd(src,'app.html').replace('/*ENGINE*/',engine))
 assert html.count('<!--FONTS-->')==1 and '/*ENGINE*/' not in html
 ver=re.search(r"VERSION='([\d.]+)'",html).group(1)
 CSP='''<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">'''

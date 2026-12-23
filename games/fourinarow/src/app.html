@@ -1037,7 +1037,7 @@ async function openBackup(){ if(G) saveGame(); const code=await backupCode();
 </script>
 <script>
 // ===================== ENGINE JOBS =====================
-// One search at a time, in ~8 ms slices per frame: the foreground job (the computer's move, a hint, a puzzle check)
+// One search at a time, in slices of 7 to 12 ms per frame: the foreground job (the computer's move, a hint, a puzzle check)
 // first, then the background analysis. Each job keeps its own search state between slices.
 const JOBS=[]; let jobRAF=0;
 function runJob(gen,o){ const j={gen,fg:!!o.fg,warm:!!o.warm,done:o.done,tick:o.tick,sr:null,last:0}; JOBS.push(j); schedule(); return j; }
@@ -1046,7 +1046,7 @@ function cancelFg(){ for(const j of JOBS.filter(j=>j.fg||j.warm)) cancelJob(j); 
 function schedule(){ if(!jobRAF&&JOBS.length) jobRAF=requestAnimationFrame(jobTick); }
 function jobTick(){ jobRAF=0; const j=JOBS.find(x=>x.fg)||JOBS.find(x=>!x.warm)||JOBS[0]; if(!j) return; const t=performance.now();
   if(j.sr){ Object.assign(SR,j.sr); SR.hard=j.sr.hard+(t-j.last); } /* time spent waiting doesn't count against the job */
-  SR.slice=t+6.5; let r; try{ r=j.gen.next(); }catch(e){ console.error(e); cancelJob(j); schedule(); return; }
+  SR.slice=t+(j.fg?11:6.5); let r; try{ r=j.gen.next(); }catch(e){ console.error(e); cancelJob(j); schedule(); return; }
   j.sr={stop:SR.stop,hard:SR.hard}; j.last=performance.now(); window.__slice=Math.max(window.__slice||0,j.last-t);
   if(r.done){ cancelJob(j); if(j.done) j.done(r.value); } else if(j.tick) j.tick(r.value);
   schedule(); }
@@ -1209,7 +1209,7 @@ const myDiscs=()=>{ const n0=posAt(G.g,0).n, me=mySide(); return G.g.moves.filte
 function nextTurn(){ if(!G||G.over||G.review) return; if(isPuzzle()){ if(turnSeatNow()!==G.me&&!G.busy) puzzleReply(); return; }
   if(!vsComputer()) return; if(turnSeatNow()!==G.me){ aiTurn(); return; }
   /* while you think, Titan looks ahead, so its own moves come quickly even on a phone */
-  if(G.level===8&&exactGrid(G.g.grid)&&G.pos.n>0){ const q=clonePos(G.pos), Z=searcher(q.grid,'play'); runJob((function*(){ freshSR(15000); for(const c of Z.ORD) if(canDrop(q,c)){ drop(q,c); yield* wdlGen(Z,q); lift(q,c); } })(),{warm:true}); } }
+  if(G.level===8&&exactGrid(G.g.grid)&&G.pos.n>0){ const q=clonePos(G.pos), Z=searcher(q.grid,'play'); runJob((function*(){ freshSR(30000); yield* ponderGen(Z,q); })(),{warm:true}); } }
 // the computer's move, in slices, after a short pause (setting) so it doesn't feel instant and your disc has landed
 function aiTurn(){ if(G.thinking) return; const game=G, n=G.g.moves.length, lv=G.level, rnd=rngFor(G.id+'|'+n), q=clonePos(G.pos), delay=Math.max(G.landMs||0,S.prefs.delay?400+rnd()*400:0), t0=performance.now();
   G.thinking=true; drawBars(); runJob(computerMoveGen(searcher(q.grid,'play'),q,lv,rnd,{}),{fg:true,done:c=>{ const go=()=>{ if(G!==game||G.over||G.g.moves.length!==n) return; if(cur!=='game'){ G.thinking=false; return; } G.thinking=false; if(viewPly!=null) backToGame(); playMove(c); }; setTimeout(go,Math.max(0,delay-(performance.now()-t0))); }}); }
