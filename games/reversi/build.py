@@ -21,12 +21,13 @@ def font_face(fam,weight,f):
     b=base64.b64encode(open(os.path.join(root,'fonts',f),'rb').read()).decode()
     return f'@font-face{{font-family:{fam};font-style:normal;font-weight:{weight};font-display:swap;src:url(data:font/woff2;base64,{b}) format("woff2")}}'
 inline='<style>'+font_face('Inter','100 900','inter.woff2')+font_face('"JetBrains Mono"','700','jetbrains-mono-700.woff2')+'</style>'
+SEARCH='<meta name="claude:search" content="Reversi, the classic disc-flipping strategy board game, playable in the browser. Play the computer at eight strengths, solve endgame, corner, pass and rescue puzzles, a campaign, a daily puzzle and two-player games. Slate-blue board with dark and ivory discs.">'
 os.makedirs(os.path.join(dist,'reversi'),exist_ok=True)
 arcade=html.replace('<!--FONTS-->',CSP+'\n<link rel="stylesheet" href="../fonts.css">\n<script>window.__ARCADE__=1</script>')
 open(os.path.join(dist,'reversi','index.html'),'w',encoding='utf-8').write(arcade)
 standalone=html.replace('<!--FONTS-->',CSP+'\n'+inline)
 open(os.path.join(dist,'standalone.html'),'w',encoding='utf-8').write(standalone)
-open(os.path.join(dist,'demo.html'),'w',encoding='utf-8').write(html.replace('<!--FONTS-->',inline))
+open(os.path.join(dist,'demo.html'),'w',encoding='utf-8').write(html.replace('<!--FONTS-->',SEARCH+'\n'+inline))
 for f in ['reversi/index.html','standalone.html','demo.html']:
     t=open(os.path.join(dist,f),encoding='utf-8').read()
     assert 'googleapis' not in t and 'http://' not in t.replace('http://www.w3.org',''), f
