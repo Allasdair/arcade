@@ -198,6 +198,11 @@ button.card:active{transform:scale(.98)}
 .row3 .card .t{font-size:clamp(13.5px,4.2vw,15px)}
 @media (min-width:480px){.row3{grid-template-columns:1fr 1fr 1fr}.row3 .card:nth-child(3):last-child{grid-column:auto;flex-direction:column;align-items:flex-start}}
 .brand h1{font-size:clamp(30px,11.5vw,42px)}
+.btns{flex-wrap:wrap}.btns>*{flex:1 1 0;min-width:min-content;padding-left:10px;padding-right:10px}
+.tabs button{flex:1 1 auto;padding-left:4px;padding-right:4px}
+.kv div{padding-left:2px;padding-right:2px}.kv span{overflow-wrap:normal}
+@media (max-width:400px){.topseg{flex-wrap:wrap}.kv{gap:5px}.kv span{font-size:9px;letter-spacing:0}.tabs button{font-size:12px}}
+@media (max-width:345px){.kv span{font-size:8px}.tabs button{font-size:11px}}
 </style>
 </head>
 <body>
@@ -808,7 +813,7 @@ function puffs(x,y,n,col){ for(let i=0;i<n;i++) G.fx.parts.push({x:x+(Math.rando
 function wallBits(x,y,n){ const id=look('wall'); n=P.motion?n:2; for(let i=0;i<n;i++) G.fx.parts.push({x,y,vx:(Math.random()-.5)*3,vy:-Math.random()*2.4,g:.16,life:1,dec:1.5,col:wallColor(id,i*3,i,i),z:4,rot:Math.random()*6}); }
 // a toy bursts into springs, cogs and the key that wound it
 function springs(x,y,n){ if(!P.motion) n=1; for(let i=0;i<n;i++) G.fx.parts.push({x,y,vx:(Math.random()-.5)*4,vy:-1-Math.random()*2.6,g:.13,life:1,dec:1.2,col:'#dfe6f2',z:5,rot:Math.random()*6,kind:'spring'}); }
-function toyBits(x,y,k){ if(!G) return; const col=(UCOL[k]||['#ffffff'])[0], m=P.motion; springs(x,y,m?3:1); for(let i=0;i<(m?6:2);i++) G.fx.parts.push({x,y,vx:(Math.random()-.5)*5,vy:-Math.random()*3.4,g:.15,life:1,dec:1.1+Math.random()*.5,col,z:5+Math.random()*4,rot:Math.random()*6});
+function toyBits(x,y,k){ if(!G) return; const col=(UCOL[k]||['#ffffff'])[0], m=P.motion; springs(x,y,m?2:1); for(let i=0;i<(m?5:2);i++) G.fx.parts.push({x,y,vx:(Math.random()-.5)*5,vy:-Math.random()*3.4,g:.15,life:1,dec:1.1+Math.random()*.5,col,z:5+Math.random()*4,rot:Math.random()*6});
   for(let i=0;i<(m?2:1);i++) G.fx.parts.push({x,y,vx:(Math.random()-.5)*4,vy:-1-Math.random()*3,g:.14,life:1,dec:1,col:'#ffd66b',z:5,rot:0,kind:'cog'}); if(m) G.fx.parts.push({x,y,vx:(Math.random()-.5)*3,vy:-3,g:.12,life:1,dec:.9,col:'#ffd66b',z:6,rot:0,kind:'key'}); }
 function drawPart(c,p){ c.save(); c.translate(p.x,p.y); c.rotate(p.rot||0); c.fillStyle=c.strokeStyle=p.col; const z=p.z; if(p.round){ c.beginPath(); c.arc(0,0,z/2,0,7); c.fill(); } else if(p.kind==='spring'){ c.lineWidth=1.6; c.beginPath(); for(let i=0;i<6;i++) c.lineTo(i%2?3:-3,-6+i*2.4); c.stroke(); } else if(p.kind==='cog') cog(c,0,0,z,true); else if(p.kind==='key'){ c.lineWidth=2.2; c.beginPath(); c.arc(-3,-3,2.6,0,7); c.moveTo(5.6,-3); c.arc(3,-3,2.6,0,7); c.moveTo(0,-1); c.lineTo(0,7); c.stroke(); } else c.fillRect(-z/2,-z/3,z,z*.66); c.restore(); }
 
@@ -839,7 +844,7 @@ function draw(now){ if(!LY) resize(); const t0=performance.now(), st=G.st, c=ctx
   // your shelf, and the cannon on its rail
   const R=ROOMS[look('room')]; c.fillStyle=R.shelf; c.fillRect(0,CAN_Y+17,FW,FH-CAN_Y); c.fillStyle=R.shelfHi; c.fillRect(0,CAN_Y+17,FW,2.5); c.fillStyle='rgba(0,0,0,.22)'; c.fillRect(0,FH-6,FW,6); c.fillStyle='rgba(255,255,255,.14)'; c.fillRect(0,CAN_Y+13,FW,2);
   if(!can.dead){ const blink=can.prot>0&&Math.floor(now/90)%2; if(!blink){ c.fillStyle='rgba(4,4,16,.35)'; c.beginPath(); c.ellipse(can.x,CAN_Y+16,24,4,0,0,7); c.fill(); fx.recoil=Math.max(0,fx.recoil-dt*7); if(st.quick>0){ c.strokeStyle=`rgba(157,240,192,${st.quick<90?.25+.5*(Math.floor(now/100)%2):.75})`; c.lineWidth=3; c.beginPath(); c.arc(can.x,CAN_Y,29,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,st.quick/QUICK_T)); c.stroke(); } drawCannon(c,look('cannon'),can.x,CAN_Y,{loaded:loaded(st),recoil:fx.recoil,roll:can.x/8}); if(st.load){ shellIcon(c,st.load,can.x+24,CAN_Y-14,8); } } }
-  for(const p of fx.parts){ const k=dt*60; p.x+=p.vx*k; p.y+=p.vy*k; p.vy+=(p.g||0)*k; p.vx*=.985; if(p.rot!==undefined) p.rot+=dt*7; p.life-=dt*p.dec; if(p.life<=0) continue; c.globalAlpha=Math.min(1,p.life*1.6); if(p.kind||p.round||p.rot!==undefined) drawPart(c,p); else { c.fillStyle=p.col; c.fillRect(p.x-p.z/2,p.y-p.z/2,p.z,p.z); } } c.globalAlpha=1; fx.parts=fx.parts.filter(p=>p.life>0); if(fx.parts.length>420) fx.parts.splice(0,fx.parts.length-420);
+  for(const p of fx.parts){ const k=dt*60; p.x+=p.vx*k; p.y+=p.vy*k; p.vy+=(p.g||0)*k; p.vx*=.985; if(p.rot!==undefined) p.rot+=dt*7; p.life-=dt*p.dec; if(p.life<=0) continue; c.globalAlpha=Math.min(1,p.life*1.6); if(p.kind||p.round||p.rot!==undefined) drawPart(c,p); else { c.fillStyle=p.col; c.fillRect(p.x-p.z/2,p.y-p.z/2,p.z,p.z); } } c.globalAlpha=1; fx.parts=fx.parts.filter(p=>p.life>0); if(fx.parts.length>170) fx.parts.splice(0,fx.parts.length-170);
   for(const g of fx.rings){ g.r+=(g.max-g.r)*Math.min(1,dt*7); g.life-=dt*2; c.strokeStyle=g.col; c.globalAlpha=Math.max(0,g.life); c.lineWidth=4; c.beginPath(); c.arc(g.x,g.y,g.r,0,7); c.stroke(); } c.globalAlpha=1; fx.rings=fx.rings.filter(g=>g.life>0);
   c.textAlign='center'; c.lineJoin='round'; for(const p of fx.pops){ c.globalAlpha=Math.min(1,p.life*2.5); c.font='800 21px Inter,sans-serif'; c.lineWidth=5; c.strokeStyle='#0c0a18'; const y=p.y-(1.2-p.life)*26; c.strokeText(p.t,p.x,y); c.fillStyle=p.col; c.fillText(p.t,p.x,y); p.life-=dt*1.1; } c.globalAlpha=1; fx.pops=fx.pops.filter(p=>p.life>0); if(fx.pops.length>10) fx.pops.splice(0,fx.pops.length-10);
   lamp(c,st,now); hud(c,st,th,now,dt); c.restore();
@@ -927,6 +932,9 @@ const ptrUp=e=>{ if(SLD.id===e.pointerId||FIRE.has(e.pointerId)){ slideUp(e); re
   const b=PTR.get(e.pointerId); if(!b) return; PTR.delete(e.pointerId); b.classList.remove('down'); if(b.dataset.b==='A') send('r','fire'); };
 zone.addEventListener('pointerup',ptrUp); zone.addEventListener('pointercancel',ptrUp); zone.addEventListener('lostpointercapture',ptrUp);
 ['contextmenu','dblclick','gesturestart'].forEach(ev=>document.getElementById('game').addEventListener(ev,e=>e.preventDefault()));
+// a sheet can open under a finger that is still on the console (Start, or the run ending): that touch mustn't press the sheet's buttons
+let downOnZone=false; addEventListener('pointerdown',e=>{ downOnZone=!!(e.target.closest&&e.target.closest('#zone')); },true);
+addEventListener('click',e=>{ if(downOnZone&&e.detail>0&&sheetOn){ e.stopPropagation(); e.preventDefault(); } },true);
 // ---------- slider: one side moves the cannon with your thumb, the other fires (flick down repairs) ----------
 const SLD={id:null,x:0}, FIRE=new Map(), SLIDE_GAIN=1.7;
 function knob(x){ const k=$('#knob'); if(x==null){ k.style.display='none'; return; } const r=$('#steerPad').getBoundingClientRect(); k.style.display='block'; k.style.left=clamp(x-r.left,22,r.width-22)+'px'; k.style.top='50%'; }
