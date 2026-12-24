@@ -12,7 +12,7 @@ async def main():
         ctx=await br.new_context(viewport={'width':390,'height':844},device_scale_factor=2); pg=await ctx.new_page()
         pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.goto(U+'fonts.css')
-        await pg.evaluate("localStorage.setItem('arcade.v1',JSON.stringify({v:1,name:'Alasdair',askedName:true,avatar:'heart',seenVer:'0.12',set:{lang:'en'},known:['sweep','shipfight','snake','t2048','linefall','drift','tilecraft','solitaire','mahjong','sudoku','chess','quintessence','starling','spellsight','forage','nonograms']}))")
+        await pg.evaluate("localStorage.setItem('arcade.v1',JSON.stringify({v:1,name:'Alasdair',askedName:true,avatar:'heart',seenVer:'0.12',set:{lang:'en'},known:['sweep','shipfight','snake','t2048','linefall','drift','tilecraft','solitaire','mahjong','sudoku','chess','quintessence','starling','spellsight','forage','nonograms','gridlight','froth','gildedcrypt','keystone','safeacross','rankfile','freecell','spider','reversi','checkers','backgammon','fourinarow','pool']}))")
         # --- Tilecraft: Robin (rocket) started a game and made the first move; Alasdair pastes the code
         await pg.goto(U+'tilecraft/'); await pg.wait_for_timeout(900)
         code=await pg.evaluate("""(()=>{ const av=ArcadeAvatars.idx('rocket'), cfg=twoPlayerCfg({size:'medium',shape:'square',boardSeed:77,bagSeed:88,mods:{}},['Robin',''],[av,0]), st=newGame(cfg);

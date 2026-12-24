@@ -242,7 +242,8 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.2.0',d:'2026-12-22',n:['Ten campaigns, from Pluto home to the Sun: 233 levels and 46 flagship bosses.','Every world has its own enemies, one unit of its own, and its own look. Classic tours them all, and the Daily Mission flies a different world each day from 24 December.','The campaign starts fresh: its levels changed, so campaign stars and any campaign game in progress were reset. Your XP, hints, unlocks and Classic and Daily records are safe. Achievements for the old campaigns and retired bosses gave way to new ones.','Neptune is now 25 levels in one campaign. Pluto comes first: 8 short levels that teach the basics.']},
+const CHANGES=[{v:'0.2.1',d:'2026-12-24',n:['Letting go of Start no longer presses a button in the pause menu.']},
+ {v:'0.2.0',d:'2026-12-22',n:['Ten campaigns, from Pluto home to the Sun: 233 levels and 46 flagship bosses.','Every world has its own enemies, one unit of its own, and its own look. Classic tours them all, and the Daily Mission flies a different world each day from 24 December.','The campaign starts fresh: its levels changed, so campaign stars and any campaign game in progress were reset. Your XP, hints, unlocks and Classic and Daily records are safe. Achievements for the old campaigns and retired bosses gave way to new ones.','Neptune is now 25 levels in one campaign. Pluto comes first: 8 short levels that teach the basics.']},
  {v:'0.1.0',d:'2026-11-28',n:['First playable demo: a formation shooter set in the Neptune system.','Classic (endless stages with a difficulty and eight modifiers), three 15-level campaigns with nine moon bosses, and a Daily Mission with modifiers.','Enemies swoop in on curved paths, form up and peel off to dive. Seven enemy types, six power-ups, the Wingman and the Siren who wants it, and the Gauntlet bonus stage.','A handheld console with three control layouts (D-pad + A/B, D-pad only, Thumbstick), aimed auto-fire, roll, and keyboard.','XP levels, hints (Lifelines), 41 achievements and 34 cosmetics, and two original soundtracks plus Drift\'s Orbit.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -800,6 +801,9 @@ const ptrUp=e=>{ if(STK.id===e.pointerId||FIRE.has(e.pointerId)){ stickUp(e); re
   const b=PTR.get(e.pointerId); if(!b) return; PTR.delete(e.pointerId); b.classList.remove('down'); btnRelease(b.dataset.b); };
 zone.addEventListener('pointerup',ptrUp); zone.addEventListener('pointercancel',ptrUp); zone.addEventListener('lostpointercapture',ptrUp);
 ['contextmenu','dblclick','gesturestart'].forEach(ev=>document.getElementById('game').addEventListener(ev,e=>e.preventDefault()));
+// a sheet can open under a finger that is still on the console (Start, or the run ending): that touch mustn't press the sheet's buttons
+let downOnZone=false; addEventListener('pointerdown',e=>{ downOnZone=!!(e.target.closest&&e.target.closest('#zone')); },true);
+addEventListener('click',e=>{ if(downOnZone&&e.detail>0&&sheetOn){ e.stopPropagation(); e.preventDefault(); } },true);
 // ---------- thumbstick pad: left half, the ship follows your drag (relative); right half fires (double-tap rolls) ----------
 const STK={id:null,x:0,y:0}, FIRE=new Set(), STICK_GAIN=1.5;
 function knob(p){ const k=$('#knob'); if(!p){ k.style.display='none'; return; } const r=$('#steerPad').getBoundingClientRect(); k.style.display='block'; k.style.left=(p[0]-r.left)+'px'; k.style.top=(p[1]-r.top)+'px'; }

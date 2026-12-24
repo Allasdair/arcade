@@ -1,0 +1,15 @@
+{
+  "name": "keystone",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Keystone — Arcade Game Lab",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "node tests/run.js",
+    "layout": "node tests/layout.js",
+    "par": "node tools/par.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}

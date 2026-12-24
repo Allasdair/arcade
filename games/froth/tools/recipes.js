@@ -1,0 +1,53 @@
+// The 45 campaign levels. Edit a recipe here, then run: node tools/grade.js (or ONLY=c3,w7 node tools/grade.js)
+// want: about how many shots the person bot should need, used to choose between seeds. See buildBoard in src/engine.js.
+const C=['clear'], RS=['rescue'], U=['uncork'];
+const CAMPS=[
+ {id:'c',levels:[
+  ['First Pour',{fl:3,rows:4,blob:4,goals:C},9,'Match 3 or more of a flavour to pop them. Anything left hanging from nothing falls.'],
+  ['Two Scoops',{fl:3,rows:6,blob:3.5,goals:C},13,'Big drops score far more than pops. Look for what holds a whole clump up.'],
+  ['Cherry Rescue',{fl:3,rows:6,blob:3,fruit:2,goals:RS},11,'Fruit never pops. Clear what holds it and it drops into the glass.'],
+  ['Sweetheart',{fl:4,rows:9,shape:'heart',mirror:true,blob:5,goals:C},15,'Bounce off the side walls to reach behind the shape.'],
+  ['On the Rocks',{fl:4,rows:7,blob:3,ice:5,goals:C},17,'New: ice cubes match nothing. They only fall when nothing holds them.'],
+  ['Pop the Cork',{fl:4,rows:6,blob:3,cork:1,goals:U},11,'New: a cork comes out when you pop a bubble beside it.'],
+  ['No Second Choice',{fl:4,rows:6,blob:3.5,swap:false,goals:C},16,'No swap here: use the bubbles in the order they come.','noswap'],
+  ['Diamond Dish',{fl:4,rows:9,shape:'diamond',mirror:true,blob:4,fruit:3,goals:RS},14,'Work from the side: one cut near the top can drop everything below it.'],
+  ['Fizzy Business',{fl:4,rows:8,blob:2.6,fizz:4,goals:C},18,'New: Fizz goes off when a match pops beside it, and takes the ring around it too.'],
+  ['Off the Glass',{trick:3,goals:C},3,'Trick shots: three bubbles, in this order. At least one has to bounce.'],
+  ['Sinking Feeling',{fl:4,rows:6,blob:2.8,lights:5,goals:C},17,'Every shot that pops nothing lights a lamp. When all are lit, the ceiling sinks a row.'],
+  ['Sundae Best',{fl:4,rows:9,shape:'glass',mirror:true,blob:3.5,cork:1,ice:3,goals:U},14,'The stem is narrow: cut it and the base falls.'],
+  ['Five Flavours',{fl:5,rows:7,blob:2.8,goals:C},21,'More flavours, fewer matches. The swap matters more now.'],
+  ['Steady Hand',{fl:4,rows:7,blob:2.8,cork:2,goals:U},16,'The guide line is short: picture the rest of the path.','short'],
+  ['Counter Service',{fl:4,rows:14,blob:3.2,fruit:3,cork:2,goals:['rescue','uncork','clear'],tall:true},34,'A tall board: more rows come down as you clear the bottom.']]},
+ {id:'p',levels:[
+  ['Cream on Top',{fl:4,rows:7,blob:2.5,cream:5,goals:C},17,'New: cream counts as every flavour.'],
+  ['Double Dip',{fl:5,rows:7,blob:2.8,deal:.06,goals:C},20,'Now and then a cream bubble comes to the tap. Save it with a swap.'],
+  ['Fruit Salad',{fl:5,rows:8,blob:2.8,fruit:4,goals:RS},20,'Four to rescue. Follow each one up to what holds it.'],
+  ['Last Orders',{fl:5,rows:10,shape:'hourglass',mirror:true,blob:3.2,goals:C},19,'The waist holds up everything below.'],
+  ['Capped',{fl:4,rows:7,blob:2.8,cap:10,goals:C},21,'New: a bottle cap hides its flavour. The first pop beside it opens it.'],
+  ['Cork Board',{fl:5,rows:7,blob:2.6,cork:3,goals:U},20,'Three corks. A bank shot off the wall reaches the outer ones.'],
+  ['Closing In',{fl:5,rows:5,blob:2.8,lights:4,goals:C},18,'Four lamps, then the ceiling sinks. Make every shot count.','sink'],
+  ['Onion Ring',{fl:5,rows:9,shape:'ring',mirror:true,blob:3,ice:4,goals:C},20,'Open a side and the bottom of the ring falls away.'],
+  ['Marble Swirl',{fl:5,rows:7,blob:2.5,swirl:12,goals:C},20,'New: a swirl is two flavours in one, and matches either.'],
+  ['Cushion Shot',{trick:4,goals:C},4,'Trick shots: four bubbles, in this order.'],
+  ['High Tide',{fl:5,rows:6,blob:2.6,cork:2,lights:5,goals:U},17,'The corks get closer as the ceiling sinks, but so does the line.'],
+  ['Twin Fountains',{fl:5,rows:9,shape:'islands',mirror:true,blob:2.8,fruit:4,goals:RS},17,'Two halves, two jobs. Use each bubble where it helps most.'],
+  ['Full Menu',{fl:6,rows:7,blob:2.6,cream:3,goals:C},25,'Six flavours at once.'],
+  ['Blind Pour',{fl:5,rows:6,blob:3.2,swap:false,goals:C},21,'No swap and a short guide line.','noswap short'],
+  ['The Parlour Special',{fl:5,rows:15,blob:3,fruit:4,cork:2,fizz:3,cream:2,goals:['rescue','uncork','clear'],tall:true},40,'A tall board with all three jobs, from the bottom up.']]},
+ {id:'w',levels:[
+  ['Clocking On',{fl:5,rows:8,blob:2.4,ice:4,goals:C},25,'Ice splits the clusters. Drop it rather than going around it.'],
+  ['Bottling Line',{fl:5,rows:8,blob:2.4,cap:16,goals:C},27,'Open caps early: you can plan only for flavours you can see.'],
+  ['Deep Freeze',{fl:5,rows:9,blob:2.6,fruit:5,ice:10,goals:RS},24,'Fruit packed in ice. Find the few bubbles holding it all.'],
+  ['Swiss Cheese',{fl:6,rows:9,shape:'cheese',blob:2.8,goals:C},26,'The holes are big enough to shoot through.'],
+  ['Sticky Fingers',{fl:5,rows:7,blob:2.6,syrup:3,goals:C},24,'New: syrup coats a neighbour after every 4 shots, and a coated bubble must be popped twice. A match beside the syrup washes it away.'],
+  ['Pressure Valve',{fl:6,rows:8,blob:2.6,cork:3,ice:4,goals:U},25,'Three corks behind ice and six flavours.'],
+  ['Lights Out',{fl:5,rows:7,blob:3.2,goals:C},23,'Only bubbles beside open air show their flavour.','hidden'],
+  ['Gear Cross',{fl:6,rows:9,shape:'cross',mirror:true,blob:2.8,fruit:4,goals:RS},17,'The arms hang from the middle.'],
+  ['Mixed Batch',{fl:5,rows:8,blob:2.4,fizz:3,swirl:5,cap:5,cream:2,ice:3,goals:C},25,'A bit of everything so far.'],
+  ['Perfect Break',{trick:5,goals:C},5,'Trick shots: five bubbles, in this order.'],
+  ['The Press',{fl:6,rows:5,blob:2.6,lights:4,goals:C},22,'Six flavours under a sinking ceiling.'],
+  ['Crown Caps',{fl:6,rows:9,shape:'crown',mirror:true,blob:2.8,cap:10,goals:C},25,'The points of the crown are the easiest place to start.'],
+  ['Seven Taps',{fl:7,rows:7,blob:2.6,deal:.05,goals:C},31,'Every flavour in the shop.'],
+  ['Night Shift',{fl:5,rows:8,blob:2.8,fruit:4,goals:RS},21,'The next bubble is hidden, so the swap is a gamble.','nonext'],
+  ['Froth',{fl:6,rows:16,blob:2.8,fruit:4,cork:3,fizz:3,cream:3,ice:4,goals:['rescue','uncork','clear'],tall:true},48,'The last pour: everything you\'ve learned, from the bottom up.']]}];
+module.exports={CAMPS};

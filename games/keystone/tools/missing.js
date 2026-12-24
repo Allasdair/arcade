@@ -1,0 +1,15 @@
+// node tools/missing.js [lang]: visit every screen and sheet in a language and list the English text with no translation
+const {chromium}=require('playwright'), path=require('path'), {load}=require('../tests/lib.js');
+(async()=>{ const lang=process.argv[2]||'de', X=load(), b=await chromium.launch(), p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true}); p.on('pageerror',e=>console.log('ERR',e.message));
+  await p.addInitScript(o=>{ window.__i18nMiss=new Set(); if(window.name==='seeded') return; window.name='seeded'; localStorage.setItem('keystone.v1',JSON.stringify(o)); },{lang,seenVer:X.VERSION,howto:true,xp:900});
+  await p.goto('file://'+path.join(__dirname,'..','dist','standalone.html')); await p.waitForTimeout(300);
+  const steps=['renderHome()','openSetup()','S.setup.mods.sink="on";S.setup.mods.lives="1";openSetup()','closeSheet();openCamp(0)','openLevel(LEVEL_BY.v3)','closeSheet();openLevel(LEVEL_BY.v15)','closeSheet();openCamp(1)','openCamp(2)','goHome();openDaily()','closeSheet();openRecords()','openProgress("levels")','openProgress("ach")',
+    ...['paddle','ball','brick','sky','trail','fx','track'].map(k=>`styleTab="${k}";openStyle()`),'openSettings()','S.ctl.layout="full";renderSettings()','S.ctl.layout="dpad";renderSettings()','openHowto()','closeSheet();openNews()','closeSheet();openBackup()','closeSheet();openLang()',
+    'closeSheet();goHome();S.setup.mods=defMods();startGame({mode:"campaign",lid:"c15"})','for(const e of [{e:"wall",vault:1},{e:"give"},{e:"lost",lives:1},{e:"lost",lives:2},{e:"life"},{e:"reached"},{e:"shard",x:1,y:1},{e:"phase",n:1,x:1,y:1},{e:"collapse",x:1,y:1,n:3,chain:1},{e:"clear",bonus:10,n:5},{e:"clear",timeUp:1},...Object.keys(PUPS).concat(Object.keys(CURSES)).map(k=>({e:"pickup",k,x:1,y:1}))]) handleEvents([e])'];
+  for(const s of steps){ await p.evaluate(s); await p.waitForTimeout(80); }
+  await p.waitForTimeout(1700); const end=async(o,ok)=>{ await p.evaluate(`closeSheet();G&&(G.state="end");goHome();startGame(${o})`); await p.waitForTimeout(100); await p.evaluate('pauseGame()'); await p.waitForTimeout(80); await p.evaluate(`sheetClose=null;closeSheet();finish(G.st,${ok});G.state="end";finishGame()`); await p.waitForTimeout(150); };
+  await end('{mode:"campaign",lid:"v1"}',true); await end('{mode:"campaign",lid:"v2"}',false); await end('{mode:"daily",date:todayStr()}',true); await p.evaluate('goHome();openDaily()'); await end('{mode:"practice",date:todayStr()}',false); await end('{mode:"classic"}',false);
+  // text that only some levels, days or achievements show
+  await p.evaluate(()=>{ for(const L of LEVELS){ T(L.tip); levelSub(L); starText(L,2); } for(const a of ACH){ T(a.desc); T(a.g); } for(const d of WDN) T(d); for(const k in DAILY_MODS) T(DAILY_MODS[k][0]); for(const c of COS_KINDS) T(c[1].toLowerCase()); for(const k in MOD_SHORT) T(MOD_SHORT[k]); for(const k in COS_DESC) for(const i in COS_DESC[k]) T(COS_DESC[k][i]); });
+  const miss=await p.evaluate(()=>[...window.__i18nMiss].filter(t=>!/^[\d\s.,:/×·—★☆+%-]+$/.test(t)));
+  console.log(miss.join('\n')); await b.close(); })();

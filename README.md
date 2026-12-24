@@ -20,6 +20,19 @@ Ad-free games. Nothing to buy, nothing tracked. Play at **https://allasdair.gith
 | Spellsight | `games/spellsight` | Uncover the hidden word, cast the spell |
 | Forage | `games/forage` | Trace the stones, gather words |
 | Nonograms | `games/nonograms` | Solve the grid, reveal the picture |
+| Gridlight | `games/gridlight` | Press the lights, clear the board in the fewest presses |
+| Froth | `games/froth` | Calm bubble shooter in a soda fountain |
+| Gilded Crypt | `games/gildedcrypt` | Dungeon maze chase |
+| Keystone | `games/keystone` | Brick breaker where every wall is a building |
+| Safe Across | `games/safeacross` | Help animals cross roads, rivers and railways |
+| Rank & File | `games/rankfile` | Shoot down a clockwork toy army |
+| FreeCell | `games/freecell` | Open card solitaire where every deal is winnable |
+| Spider | `games/spider` | Two-deck solitaire with 1, 2 or 4 suits |
+| Reversi | `games/reversi` | Flip discs, own the corners |
+| Checkers | `games/checkers` | American checkers, puzzles and Giveaway |
+| Backgammon | `games/backgammon` | Race home against a self-taught computer or a friend |
+| Four in a Row | `games/fourinarow` | Drop discs, line up four |
+| Pool | `games/pool` | 8-Ball and 9-Ball seen from above |
 
 Each game keeps its own save, levels and unlocks. The Arcade adds the levels up, keeps the settings every game shares (username, appearance, sound, accessibility, language), and backs everything up in one file. Progress lives only on your device.
 
@@ -38,7 +51,7 @@ docs/                 built site — don't edit by hand
 2. Run `python3 build.py`. It builds every game, runs the import check on each (see below) and writes `docs/`.
 3. Test (below), then commit and push. Pages redeploys in 1–2 minutes; players get the update in the background and see "Arcade updated · Reload".
 
-**Saves must stay compatible.** Storage keys start with each game's id (`sweep.`, `shipfight.`, `snake.`, `t2048.`, `linefall.`, `drift.`, `tilecraft.`, `solitaire.`, `mahjong.`, `sudoku.`, `chess.`, `quintessence.`, `starling.`, `spellsight.`, `forage.`, `nonograms.`), and the Arcade's own are `arcade.*`. Never rename or remove a key players already have.
+**Saves must stay compatible.** Storage keys start with each game's id (`sweep.`, `shipfight.`, `snake.`, `t2048.`, `linefall.`, `drift.`, `tilecraft.`, `solitaire.`, `mahjong.`, `sudoku.`, `chess.`, `quintessence.`, `starling.`, `spellsight.`, `forage.`, `nonograms.`, `gridlight.`, `froth.`, `gildedcrypt.`, `keystone.`, `safeacross.`, `rankfile.`, `freecell.`, `spider.`, `reversi.`, `checkers.`, `backgammon.`, `fourinarow.`, `pool.`), and the Arcade's own are `arcade.*`. Never rename or remove a key players already have.
 
 ## Tests
 - Each game: `cd games/<game> && node tests/run.js`
@@ -53,7 +66,7 @@ docs/                 built site — don't edit by hand
   ```
 
 ## Adding a game
-Follow the Arcade integration checklist (the game ships a folder with `src/`, `build.py` and `tests/`, an Arcade build with `window.__ARCADE__=1`, and the summary record). Then add it to `GAMES` in `src/parts/b_script.js` (and an avatar in `AVATARS`), to the game list and cache parts in `build.py`, and to `tests/games_flow.py` and `tests/offline_test.py`.
+Follow the Arcade integration checklist (the game ships a folder with `src/`, `build.py` and `tests/`, an Arcade build with `window.__ARCADE__=1`, and the summary record). Then add it to `GAMES` in `src/parts/b_script.js`, with the `type` that says which home-screen filter it sits under (and an avatar in `AVATARS`), to the game list and cache parts in `build.py`, and to `tests/games_flow.py` and `tests/offline_test.py`.
 
 The **import check** in `build.py` runs on every game: it makes sure leaving for the Arcade replaces the page in history and that `#game-settings` opens the game's settings, fixes either if missing and says so, and stops the build if it can't tell.
 

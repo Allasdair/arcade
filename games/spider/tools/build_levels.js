@@ -1,0 +1,46 @@
+// node tools/build_levels.js  →  src/levels.js
+// Needs src/bank.js (tools/build_bank.js). Each level has a fixed deal from the bank, so it can be learned. Par comes from the
+// bank; puzzles get their own, from the position they start at.
+const path=require('path'), fs=require('fs');
+const ROOT=path.join(__dirname,'..'), X=require(path.join(ROOT,'tests','lib.js')).load(['engine.js','solver.js','bank.js','core.js']), bot=require('./bot.js')(X);
+const CAMPS=[{name:'One Suit',suits:1,xp:6,bonus:75},{name:'Two Suits',suits:2,xp:10,bonus:150},{name:'Four Suits',suits:4,xp:15,bonus:225}];
+// [name, length, difficulty, extra]. extra: open, undo, moveLimit (× par), puzzle, final (the hardest deal of its group)
+const R=[[
+ ['First Thread','short','easy'],['Loose Ends','short','easy'],['Clear a Path','short','medium'],['Lights On','short','easy',{open:1}],['The Long Loom','full','easy'],
+ ['Steady Spinning','full','easy'],['Three Knots','short','easy',{undo:3}],['Glass Table','full','medium',{open:1}],['Woven Tight','full','medium'],['Last Strands','full','medium',{puzzle:1}],
+ ['Tangle','full','medium'],['See-Through','full','hard',{open:1}],['Snag','full','hard'],['Short Spool','short','easy',{moveLimit:1.25}],['Single Strand','full','hard',{final:1}]],[
+ ['Red and Black','short','easy'],['Crossed Threads','short','medium'],['Two by Two','full','easy'],['Plain Sight','short','medium',{open:1}],['Double Weave','full','easy'],
+ ['Undertow','full','medium'],['Three Stitches','short','easy',{undo:3}],['Open Loom','full','medium',{open:1}],['Mixed Company','full','medium'],['The Needle\'s Eye','full','medium',{puzzle:1}],
+ ['Knotted','full','hard'],['Nothing Hidden','full','hard',{open:1}],['Frayed','full','hard'],['Measured Thread','short','easy',{moveLimit:1.25}],['Duet','full','hard',{final:1}]],[
+ ['Four Corners','short','easy'],['Patchwork','short','easy'],['Many Colours','short','medium'],['Lantern Light','short','easy',{open:1}],['Cross-Stitch','short','medium'],
+ ['The Great Web','full','easy'],['Three Second Thoughts','short','medium',{undo:3}],['Clear Glass','short','hard',{open:1}],['Slow Weaving','full','easy'],['One Way Out','full','medium',{puzzle:1}],
+ ['Gordian','short','hard'],['Moonlit','full','medium',{open:1}],['Silk and Iron','full','medium'],['Tight Budget','short','medium',{moveLimit:1.25}],['The Weaver','full','hard',{final:1}]]];
+// A turning point: follow the stored line past the last deal and look for a position with exactly one empty column that needs care.
+// In late Spider positions most moves can be taken back by moving the card again, so few of them lose at once. What makes a
+// position hard is that tidying up doesn't finish it: the simple player (tools/bot.js) fails from here in all 20 tries.
+const SPAN=[20,34]; // moves the stored line still needs
+function puzzleIn(e){ const st=X.dealGame(e), line=X.readLine(e.n,e,e.line); let best=null;
+  for(let k=0;k<line.length-SPAN[0];k++){ if(k) X.play(st,line[k-1]); const left=line.length-k; if(st.stock.length||X.emptyCols(st)!==1||left>SPAN[1]||X.legalMoves(st).length<5) continue;
+    if(!bot(e.n,e,20,st)) best={v:left,k}; } // the latest such point: the shortest puzzle
+  return best; }
+const used=new Set(), LEVELS=[], keyOf=e=>e.suits+e.len+e.n;
+R.forEach((rows,camp)=>rows.forEach(([name,len,grade,ex],i)=>{ ex=ex||{}; const id=`c${camp+1}-${String(i+1).padStart(2,'0')}`, suits=CAMPS[camp].suits, rnd=X.rngFor('SPL1|'+id);
+  // the first levels of a campaign take the easier half of their group
+  const pool=X.classicPool({suits,len,grade}).filter(e=>!used.has(keyOf(e))), q=pool.length, span=i<3&&!ex.final?q*.5:q; let e, pz=null;
+  if(ex.final) e=pool[q-1]; else if(ex.puzzle){ let top=null; for(let k=0,found=0;k<120&&found<6;k++){ const c=pool[Math.floor(rnd()*q)], z=puzzleIn(c); if(z){ found++; if(!top||z.v<top.z.v) top={c,z}; } } if(!top) throw new Error('no puzzle found for '+id); e=top.c; pz=top.z; } else e=pool[Math.floor(rnd()*span)];
+  used.add(keyOf(e)); let par=e.par; const L={id,camp,n:i+1,name,type:pz?'puzzle':ex.final?'final':ex.undo!=null||ex.moveLimit?'twist':'std',suits,len,grade,open:!!ex.open,deal:e.n};
+  if(pz){ const st=X.dealGame(e); X.readLine(e.n,e,e.line).slice(0,pz.k).forEach(m=>X.play(st,m)); let line=null; for(const w of [20,60,160]){ const B=X.runAll(X.makeBeam(st,{width:w})); if(B.line&&(!line||B.line.length<line.length)) line=B.line; }
+    if(!line) line=X.readLine(e.n,e,e.line).slice(pz.k); st.hist=[]; par=X.parFrom(line.length); L.skip=pz.k; L.win=X.writeFrom(st,line); }
+  Object.assign(L,{par,parTime:X.parTimeOf(suits,par),undo:ex.undo==null?null:ex.undo,moveLimit:ex.moveLimit?Math.ceil(par*ex.moveLimit):null}); LEVELS.push(L);
+  console.log(id,name.padEnd(22),L.type.padEnd(6),suits,len.padEnd(5),grade.padEnd(6),'deal',e.n,'par',par,X.fmtTime(L.parTime*1000)+(L.moveLimit?' limit '+L.moveLimit:'')+(pz?` line has ${pz.v} moves to go`:'')); }));
+fs.writeFileSync(path.join(ROOT,'src','levels.js'),`// Generated by tools/build_levels.js — do not edit by hand (change the recipes there and rerun).
+// Three campaigns of 15 levels (Sweep's design), each with a fixed deal from the bank.
+// type: std | twist (an undo or move limit) | puzzle (a game in progress: the first \`skip\` moves of the deal's stored line have
+// been played, and \`win\` is a way to finish it, in the same format) | final.
+const CAMPS=${JSON.stringify(CAMPS)};
+const LEVELS=[
+${LEVELS.map(L=>' '+JSON.stringify(L)).join(',\n')}];
+// the game's starting state for a level (a puzzle starts part-way through, with its move count at 0)
+function levelGame(L){ const st=newGame(L.deal,{suits:L.suits,len:L.len,open:L.open,undo:L.undo,moveLimit:L.moveLimit});
+  if(L.skip){ const e=bankFind(L.deal,L.suits,L.len); readLine(e.n,e,e.line).slice(0,L.skip).forEach(m=>play(st,m)); st.moves=0; st.hist=[]; st.early=st.late=false; } return st; }
+`); console.log('levels.js written',LEVELS.length);

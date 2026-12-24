@@ -25,15 +25,34 @@ async def main():
         check('identity card: avatar drawn', await pg.evaluate("!!document.querySelector('#idCard .av svg rect')"))
         check('no "Arcade level" anywhere on home', 'Arcade level' not in await pg.evaluate("document.querySelector('#home').textContent"))
         check('no New badges for games that existed before 0.11', await pg.evaluate("document.querySelectorAll('.tag').length")==0)
-        check('Nonograms is a card, and no empty Coming soon row', await pg.evaluate("!!document.querySelector('.game[data-g=nonograms]')&&!document.querySelector('#soon').textContent.trim()"))
+        check('Pool is a card, and no empty Coming soon row', await pg.evaluate("!!document.querySelector('.game[data-g=pool]')&&!document.querySelector('#soon').textContent.trim()"))
         first=await pg.evaluate("document.querySelector('.game').dataset.g"); check('Recent sort: last played first', first=='sweep', first)
         # favourite
         await pg.click('[data-fav=sudoku]'); await pg.wait_for_timeout(200)
         first=await pg.evaluate("document.querySelector('.game').dataset.g"); check('favourite pins Sudoku to the top', first=='sudoku', first)
         await pg.click('[data-sort=az]'); await pg.wait_for_timeout(200)
         order=await pg.evaluate("[...document.querySelectorAll('.game')].map(g=>g.dataset.g)")
-        check('A–Z keeps favourites first, then alphabetical', order[0]=='sudoku' and order[1]=='t2048' and order[2]=='chess', ','.join(order[:4]))
+        check('A–Z keeps favourites first, then alphabetical', order[0]=='sudoku' and order[1]=='t2048' and order[2]=='backgammon' and order[3]=='checkers', ','.join(order[:4]))
         check('tapping the star did not open the game', 'sudoku' not in pg.url)
+        # game types
+        check('every game has a type the home screen can filter by', await pg.evaluate("GAMES.every(g=>TYPES.includes(g.type))"))
+        check('home has no tagline', 'Nothing to buy' not in await pg.evaluate("document.querySelector('#home').textContent"))
+        n=await pg.evaluate("LIVE.length"); tot=0
+        for ty in await pg.evaluate("TYPES"):
+            await pg.click(f'[data-type={ty}]'); await pg.wait_for_timeout(80)
+            got_=await pg.evaluate("[...document.querySelectorAll('.game')].map(g=>gameById(g.dataset.g).type)"); tot+=len(got_)
+            check(f'{ty} shows only its games', got_ and set(got_)=={ty}, str(len(got_)))
+        check('the types cover every game once', tot==n, f'{tot}/{n}')
+        await pg.click('[data-type=Puzzle]'); await pg.wait_for_timeout(80)
+        check('favourites come first within a type', await pg.evaluate("document.querySelector('.game').dataset.g")=='sudoku')
+        await pg.screenshot(path='tests/shots/h1b_puzzle.png')
+        await pg.reload(); await pg.wait_for_timeout(700)
+        check('the chosen type is kept on coming back', await pg.evaluate("document.querySelector('#types .on').dataset.type")=='Puzzle')
+        await pg.click('[data-type=All]'); await pg.evaluate("document.querySelector('#home .scroll').scrollTop=1e4"); await pg.wait_for_timeout(80)
+        check('types stay in reach while the list scrolls', await pg.evaluate("Math.abs(document.querySelector('#types').getBoundingClientRect().top)<2"))
+        await pg.click('[data-type=Action]'); await pg.wait_for_timeout(80)
+        check('a new type starts from its first game', await pg.evaluate("document.querySelector('.game').getBoundingClientRect().top>=document.querySelector('#types').getBoundingClientRect().bottom-1"))
+        await pg.click('[data-type=All]'); await pg.evaluate("document.querySelector('#home .scroll').scrollTop=0")
         # play a game: session counted, then profile
         await pg.click('.game[data-g=snake]'); await pg.wait_for_selector('#toArcade',timeout=8000); await pg.wait_for_timeout(1500)
         got=pg.get_by_role('button',name='Got it')
@@ -81,7 +100,7 @@ async def main():
         # no sideways scroll on any screen at 360 px
         await pg.set_viewport_size({'width':360,'height':780})
         for sc in ['home','prof','ach','set']:
-            await pg.evaluate(f"show('{sc}')"); w=await pg.evaluate("Math.max(...[...document.querySelectorAll('.screen.on, .screen.on *')].map(e=>e.getBoundingClientRect().right))")
+            await pg.evaluate(f"show('{sc}')"); w=await pg.evaluate("Math.max(...[...document.querySelectorAll('.screen.on, .screen.on *')].filter(e=>!e.closest('.types button')).map(e=>e.getBoundingClientRect().right))")
             check(f'{sc}: fits 360 px', w<=361, f'{w:.0f}')
         # a brand-new player: no What's new, no badges
         c2=await br.new_context(viewport={'width':390,'height':844}); p2=await c2.new_page(); p2.on('pageerror',lambda e:errs.append(str(e)))
