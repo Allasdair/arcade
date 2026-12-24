@@ -27,6 +27,8 @@ async def main():
         check('no New badges for games that existed before 0.11', await pg.evaluate("document.querySelectorAll('.tag').length")==0)
         check('Pool is a card, and no empty Coming soon row', await pg.evaluate("!!document.querySelector('.game[data-g=pool]')&&!document.querySelector('#soon').textContent.trim()"))
         first=await pg.evaluate("document.querySelector('.game').dataset.g"); check('Recent sort: last played first', first=='sweep', first)
+        pc=await pg.evaluate("[levelPct({level:1,xp:0,xpLevel:1,xpNext:50}),levelPct({level:6,xp:1025,xpLevel:6,xpNext:1225}),levelPct({level:6,xp:700,xpLevel:600,xpNext:900}),levelPct({level:10,xp:4000,xpLevel:10,xpNext:null})]")
+        check('level bars: empty at the start, right in between, full at the top level', pc==[0,50,33,100], str(pc))
         # favourite
         await pg.click('[data-fav=sudoku]'); await pg.wait_for_timeout(200)
         first=await pg.evaluate("document.querySelector('.game').dataset.g"); check('favourite pins Sudoku to the top', first=='sudoku', first)

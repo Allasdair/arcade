@@ -204,6 +204,7 @@ T = {
 'Race home, block the way': ['Corre a casa, bloquea el paso', 'Rentre vite, bloque le passage', 'Lauf heim, versperr den Weg', 'Corra para casa, bloqueie o caminho'],
 'Drop four, block theirs': ['Alinea cuatro, bloquea los suyos', 'Aligne quatre, bloque les siens', 'Vier schaffen, ihre blocken', 'Alinhe quatro, bloqueie os deles'],
 '8-Ball, 9-Ball, no upgrades': ['Bola 8, bola 9, sin mejoras', 'Jeu de la 8, jeu de la 9, sans améliorations', '8-Ball, 9-Ball, keine Upgrades', 'Bola 8, bola 9, sem upgrades'],
+'Level bars on the home screen show your real progress': ['Las barras de nivel de la pantalla de inicio muestran tu progreso real', "Les barres de niveau de l'accueil montrent ta vraie progression", 'Die Levelbalken auf dem Startbildschirm zeigen deinen echten Fortschritt', 'As barras de nível da tela inicial mostram seu progresso real'],
 'New game: Nonograms': ['Nuevo juego: Nonograms', 'Nouveau jeu : Nonograms', 'Neues Spiel: Nonograms', 'Novo jogo: Nonograms'],
 'Solve the grid, reveal the picture': ['Resuelve la cuadrícula, descubre la imagen', "Résolvez la grille, révélez l'image", 'Löse das Gitter, enthülle das Bild', 'Resolva a grade, revele a imagem'],
 'A Cat avatar to unlock by playing Nonograms': ['Un avatar de Gato que se desbloquea jugando a Nonograms', 'Un avatar Chat à débloquer en jouant à Nonograms', 'Ein Katzen-Avatar, den du durch Nonograms freischaltest', 'Um avatar de Gato para desbloquear jogando Nonograms'],
