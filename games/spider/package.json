@@ -1,0 +1,14 @@
+{
+  "name": "spider",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Spider for the Arcade: 1, 2 or 4 suits, every deal with a way to win.",
+  "scripts": {
+    "test": "node tests/run.js",
+    "layout": "python3 build.py && node tests/layout.js",
+    "build": "python3 build.py"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
