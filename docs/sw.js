@@ -9,9 +9,9 @@
 //   service workers can't touch at all.
 // - Self-repair: if a cache goes missing (cleared by the browser or another app on this site), it's
 //   refilled the next time the app is opened online.
-const BUILD='57ff82cc';
+const BUILD='d5f53866';
 const PARTS={
- "arcade-shell-e65abab451": [
+ "arcade-shell-0769d2c846": [
   "index.html",
   "fonts.css",
   "manifest.webmanifest",
@@ -50,7 +50,7 @@ const PARTS={
  "arcade-tilecraft-43a1c3dc83": [
   "tilecraft/index.html"
  ],
- "arcade-solitaire-168a7cf286": [
+ "arcade-solitaire-b70594133a": [
   "solitaire/index.html"
  ],
  "arcade-mahjong-3068ea66a1": [
@@ -65,7 +65,7 @@ const PARTS={
  "arcade-quintessence-25830ef23b": [
   "quintessence/index.html"
  ],
- "arcade-starling-f7dd1d008f": [
+ "arcade-starling-dc686ae6cc": [
   "starling/index.html"
  ],
  "arcade-spellsight-c2ba4fe3e4": [
@@ -76,6 +76,45 @@ const PARTS={
  ],
  "arcade-nonograms-c7e8af2252": [
   "nonograms/index.html"
+ ],
+ "arcade-gridlight-d592fa2479": [
+  "gridlight/index.html"
+ ],
+ "arcade-froth-043199f52b": [
+  "froth/index.html"
+ ],
+ "arcade-gildedcrypt-0dac57e9d5": [
+  "gildedcrypt/index.html"
+ ],
+ "arcade-keystone-fefb2ff0f7": [
+  "keystone/index.html"
+ ],
+ "arcade-safeacross-d9c272f5d6": [
+  "safeacross/index.html"
+ ],
+ "arcade-rankfile-0df915fbba": [
+  "rankfile/index.html"
+ ],
+ "arcade-freecell-549545e27e": [
+  "freecell/index.html"
+ ],
+ "arcade-spider-ec72f83e3c": [
+  "spider/index.html"
+ ],
+ "arcade-reversi-97d1e0228a": [
+  "reversi/index.html"
+ ],
+ "arcade-checkers-3dc642078b": [
+  "checkers/index.html"
+ ],
+ "arcade-backgammon-4a6394a48c": [
+  "backgammon/index.html"
+ ],
+ "arcade-fourinarow-53d3fd3350": [
+  "fourinarow/index.html"
+ ],
+ "arcade-pool-7b745a0508": [
+  "pool/index.html"
  ]
 };            // {cacheName: [files relative to this script]}
 const PREFIX='arcade-';

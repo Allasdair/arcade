@@ -4,6 +4,8 @@ Demo only. Nothing has been pushed to GitHub. Built 2026-11-25 from the kickoff 
 
 **Private playable demo:** https://claude.ai/artifact/SmqqAMSLKhLsxbJMuTSJkQ (`dist/demo.html`)
 
+**0.1.2 (Arcade 0.23):** card corners are rounded again: `--rad` is a plain number, multiplied by `--cw` where it is used.
+
 ## Summary for the Arcade chat (when it's time)
 - **Game id:** `solitaire` · **Arcade build file:** `dist/solitaire/index.html` · **"‹ Arcade" button:** `#arcadeBtn` · **settings button:** `#settingsBtn`
 - **Registry entry:** `{id:'solitaire', name:'Solitaire', desc:'Every deal winnable', path:'solitaire/index.html', prefix:'solitaire.', art:'solitaire'}`

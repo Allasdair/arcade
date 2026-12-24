@@ -274,7 +274,7 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-12-23',n:['First playable demo: Spider with 1, 2 or 4 suits.','Every deal has been checked: there is always a way to win it.','A Short game with 78 cards and 6 runs, for a shorter break.','If the game can\'t find a win from where you are, a hint offers to take you back to a spot that can be won.','Three campaigns of 15 levels, a Daily with its own suits and length each weekday, XP levels, achievements and cosmetics.','Original music: Long Thread and Attic Window, plus Sweep\'s Daylight.']}];
+const CHANGES=[{v:'0.1.0',d:'2026-12-24',n:['First version: Spider with 1, 2 or 4 suits.','Every deal has been checked: there is always a way to win it.','A Short game with 78 cards and 6 runs, for a shorter break.','If the game can\'t find a win from where you are, a hint offers to take you back to a spot that can be won.','Three campaigns of 15 levels, a Daily with its own suits and length each weekday, XP levels, achievements and cosmetics.','Original music: Long Thread and Attic Window, plus Sweep\'s Daylight.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };

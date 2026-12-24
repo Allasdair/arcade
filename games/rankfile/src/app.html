@@ -256,7 +256,7 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-12-23',n:['First playable demo: a clockwork toy army marches down the shelves of a closed toy shop.','Clear a whole file for Quick hands, or a whole rank for Broken step. Three campaigns of 15 levels, endless Classic, and a Daily Muster.','Eight kinds of toy, five special shells, the Supply Train, wall repairs, Parades, Drill puzzles and three bosses.','A handheld console with three control layouts, plus keyboard.']}];
+const CHANGES=[{v:'0.1.0',d:'2026-12-24',n:['First version: a clockwork toy army marches down the shelves of a closed toy shop.','Clear a whole file for Quick hands, or a whole rank for Broken step. Three campaigns of 15 levels, endless Classic, and a Daily Muster.','Eight kinds of toy, five special shells, the Supply Train, wall repairs, Parades, Drill puzzles and three bosses.','A handheld console with three control layouts, plus keyboard.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };

@@ -1,5 +1,7 @@
 # Backgammon v0.1.0: handoff
 
+**Released 2026-12-24 in Arcade 0.23, with Alasdair's approval.** This folder is the master copy; notes below about waiting for approval describe the demo.
+
 Demo only: nothing is merged or released until Alasdair approves it. Built 2026-12-22/23 from `claude/backgammon-kickoff.md` (its proposed defaults accepted) and the Arcade contract, on Chess 0.3.0's shell. Branch `claude/project-thread-mujcfr`.
 
 **Private playable demo:** https://claude.ai/artifact/LDWqcy5bjd2KAE76L3WWZG (`dist/demo.html`). "Save file" in Backup does nothing inside that preview; "Copy code" is the way to back up there.

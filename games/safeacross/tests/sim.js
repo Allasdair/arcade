@@ -1,0 +1,7 @@
+// node tests/sim.js [easy|normal|hard|expert|endless|campaign]   How the test players do. Run the parts side by side; each takes under a minute.
+// "casual" reacts slowly, hops unhurriedly, looks two lanes ahead and slips now and then; "strong" plans far ahead.
+const {load}=require('./lib.js'); const X=load(), ONLY=process.argv[2]||'', LIMIT=50000; const med=a=>a.length?a.sort((x,y)=>x-y)[a.length>>1]:0;
+for(const id of X.DIFF_IDS) if(!ONLY||ONLY===id) for(const [kind,N] of [['casual',24],['strong',8]]){ const t0=Date.now(); let n=0, home=0, par=0; const t=[], pars=[]; for(;n<N&&Date.now()-t0<LIMIT/2;n++){ const c=X.classicCfg(id,'medium',{}); c.seed='sim'+n; const p=X.parOf(c); pars.push(p); const {st}=X.botPlay(c,kind,60*240,n); if(st.phase==='done'){ home++; t.push(st.clock/60); if(st.clock<=p*60) par++; } }
+  console.log(`${id.padEnd(7)} ${kind}: home ${home}/${n}, median ${Math.round(med(t))} s, par ${med(pars)} s, under par ${par}/${home}`); }
+if(!ONLY||ONLY==='endless') for(const kind of ['casual','strong']){ const t0=Date.now(), a=[]; for(let i=0;i<8&&Date.now()-t0<LIMIT/2;i++){ const c=X.classicCfg('easy','endless',{}); c.seed='sim'+i; a.push(X.botPlay(c,kind,60*600,i).st.max); } console.log(`endless ${kind}: rows ${a.sort((x,y)=>x-y).join(' ')}`); }
+if(!ONLY||ONLY==='campaign') for(const L of X.LEVELS){ const D=X.LEVEL_DATA[L.id]; console.log(`${L.id.padEnd(4)} ${L.name.padEnd(20)} ${L.quiet?`puzzle, best ${D.ans.length} hops, par ${D.par}`:`casual home ${D.casual}%, median ${D.median} s, par ${D.par} s`}`); }

@@ -1,5 +1,7 @@
 # Reversi 0.1.0 handoff
 
+**Released 2026-12-24 in Arcade 0.23, with Alasdair's approval.** This folder is the master copy; notes below about waiting for approval describe the demo.
+
 A playable demo built from `reversi-kickoff.md` with all its proposed defaults. **Not merged, not in the Arcade.** It waits for
 Alasdair's approval. Source: `games/reversi/` on branch `claude/project-thread-gfg888` of the arcade repo, and
 `/mnt/project-files/reversi/`.

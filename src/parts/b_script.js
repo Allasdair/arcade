@@ -28,6 +28,19 @@ const GAMES=[
   {id:'spellsight',type:'Words',name:'Spellsight',desc:'Uncover the hidden word, cast the spell',path:'spellsight/index.html',prefix:'spellsight.',art:'spellsight'},
   {id:'forage',type:'Words',name:'Forage',desc:'Trace the stones, gather words',path:'forage/index.html',prefix:'forage.',art:'forage'},
   {id:'nonograms',type:'Puzzle',name:'Nonograms',desc:'Solve the grid, reveal the picture',path:'nonograms/index.html',prefix:'nonograms.',art:'nonograms'},
+  {id:'gridlight',type:'Puzzle',name:'Gridlight',desc:'Every light, fewest presses',path:'gridlight/index.html',prefix:'gridlight.',art:'gridlight'},
+  {id:'froth',type:'Action',name:'Froth',desc:'Aim, pop, let it all drop',path:'froth/index.html',prefix:'froth.',art:'froth'},
+  {id:'gildedcrypt',type:'Action',name:'Gilded Crypt',desc:'Grab the gold, dodge the monsters',path:'gildedcrypt/index.html',prefix:'gildedcrypt.',art:'gildedcrypt'},
+  {id:'keystone',type:'Action',name:'Keystone',desc:'Break the keystone and the wall falls',path:'keystone/index.html',prefix:'keystone.',art:'keystone'},
+  {id:'safeacross',type:'Action',name:'Safe Across',desc:'Hop the lanes, bring everyone home',path:'safeacross/index.html',prefix:'safeacross.',art:'safeacross'},
+  {id:'rankfile',type:'Action',name:'Rank & File',desc:'Hold the shelf, break their ranks',path:'rankfile/index.html',prefix:'rankfile.',art:'rankfile'},
+  {id:'freecell',type:'Cards',name:'FreeCell',desc:'Every card in view, every deal winnable',path:'freecell/index.html',prefix:'freecell.',art:'freecell'},
+  {id:'spider',type:'Cards',name:'Spider',desc:'Weave eight runs, every deal winnable',path:'spider/index.html',prefix:'spider.',art:'spider'},
+  {id:'reversi',type:'Board',name:'Reversi',desc:'Flip the board, own the corners',path:'reversi/index.html',prefix:'reversi.',art:'reversi',nearby:true},
+  {id:'checkers',type:'Board',name:'Checkers',desc:'Jump, crown, win',path:'checkers/index.html',prefix:'checkers.',art:'checkers',nearby:true},
+  {id:'backgammon',type:'Board',name:'Backgammon',desc:'Race home, block the way',path:'backgammon/index.html',prefix:'backgammon.',art:'backgammon',nearby:true},
+  {id:'fourinarow',type:'Board',name:'Four in a Row',desc:'Drop four, block theirs',path:'fourinarow/index.html',prefix:'fourinarow.',art:'fourinarow',nearby:true},
+  {id:'pool',type:'Board',name:'Pool',desc:'8-Ball, 9-Ball, no upgrades',path:'pool/index.html',prefix:'pool.',art:'pool'},
 ];
 const LIVE=GAMES.filter(g=>!g.soon), gameById=id=>GAMES.find(g=>g.id===id);
 
@@ -44,7 +57,7 @@ const NET_CHANGES=[
     'Backup now includes your friend code and friends']]];
 // What's new in the Arcade itself, newest first. Returning players see the entries since their last visit once.
 const CHANGES=[
-  ['0.23',['A tidier home: smaller game tiles, and a tap shows just Action, Puzzle, Board, Cards or Words','On a computer, the home screen fits more games in each row']],
+  ['0.23',['13 new games, for 29 in all','Action: Froth, Gilded Crypt, Keystone, Safe Across and Rank & File','Puzzle: Gridlight','Board: Reversi, Checkers, Backgammon, Four in a Row and Pool','Cards: FreeCell and Spider','Play Reversi, Checkers, Backgammon and Four in a Row with a friend on the same Wi-Fi','13 new avatars, one to unlock by playing each new game','A tidier home: smaller game tiles, and a tap shows just Action, Puzzle, Board, Cards or Words','On a computer, the home screen fits more games in each row','Starling: letting go of Start no longer presses a button in the pause menu','Solitaire: the cards have their rounded corners']],
   ['0.22',['New game: Nonograms','A Cat avatar to unlock by playing Nonograms','Solitaire: Hint no longer says a deal can\'t be won when it still can']],
   ['0.21',['Time targets are now set for everyday players in nine games, so most give you noticeably more time. Stars and records you already have are kept']],
   ['0.20',['Chess: the Daily shows its objective when you press Play','Chess: puzzles explain why each move is the best one, and you can step through it on the board']],
@@ -248,7 +261,7 @@ function renderProfile(){ const T=totals(), av=avatarById(A.avatar);
       <div class="tile"><b>${T.played}<small style="color:var(--sub);font-size:14px">/${LIVE.length}</small></b><span>${t('Games played')}</span></div>
       <div class="tile"><b>${T.got}<small style="color:var(--sub);font-size:14px">/${T.all||'–'}</small></b><span>${t('Achievements')}</span></div>
       <div class="tile"><b>${A.days||0}</b><span>${t('Days played')}</span></div></div>
-    ${NET?`<button class="card" style="margin-top:10px" id="frCard"><div class="grow"><div class="t">${t('Friends')}</div><div class="s">${NET.me().code?esc(NET.me().code)+' · ':''}${NET.friends().length?plural(NET.friends().length,'{0} friend','{0} friends'):t('Add friends and play Chess over Wi-Fi')}</div></div><span class="chev" style="color:var(--sub)">${icon('chev')}</span></button>`:''}
+    ${NET?`<button class="card" style="margin-top:10px" id="frCard"><div class="grow"><div class="t">${t('Friends')}</div><div class="s">${NET.me().code?esc(NET.me().code)+' · ':''}${NET.friends().length?plural(NET.friends().length,'{0} friend','{0} friends'):t('Add friends and play over Wi-Fi')}</div></div><span class="chev" style="color:var(--sub)">${icon('chev')}</span></button>`:''}
     ${top?`<button class="card" style="margin-top:10px" data-open="${top.g.id}"><div class="prow" style="padding:0">${avatarSvg(gameAvatar(top.g.id),40)}<div class="grow"><div class="d">${t('Most played')}</div><div class="n">${top.g.name} · ${fmtTime(top.st.time)}</div></div></div></button>`:''}
     <div class="label">${t('Your games')}</div>
     <div class="card" style="flex-direction:column;align-items:stretch;gap:0;padding:4px 16px">${rows.length?rows.map(({g,s,st})=>{ const got=s?s.ach.filter(a=>a[2]).length:0, n=s?s.ach.length:0;
@@ -293,7 +306,7 @@ const NET=window.ArcadeNet||null;
 const NEARBY_GAMES=()=>LIVE.filter(g=>g.nearby), NEAREST_N=()=>NEARBY_GAMES().length;
 let frOpen=null, frArm=null;
 async function openFriends(){ if(!NET) return;
-  if(!A.netIntro){ sheet(`<h2>${t('Add friends and play Chess over Wi-Fi')}</h2>
+  if(!A.netIntro){ sheet(`<h2>${t('Add friends and play over Wi-Fi')}</h2>
       <div class="sub">${t('You get a friend code that never changes. Friends add you by scanning your QR or typing your code.')}</div>
       <div class="sub">${t('Play happens phone to phone on the same Wi-Fi. Nothing goes to the internet or to us.')}</div>
       <div class="btns"><button class="primary" id="niGo">${t('Get my friend code')}</button><button class="ghost" data-close>${t('Not now')}</button></div>`);

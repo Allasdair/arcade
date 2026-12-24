@@ -259,7 +259,7 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-12-22',n:['First playable demo: FreeCell with 4, 3, 2 or 1 free cells.','Every deal you\'re given is proven winnable. Difficulty is how many free cells you have to spare.','Type a deal number from 1 to 1,000,000 to play a deal you know.','The game can tell you when a deal can no longer be won, and take you back to the last position that could be.','Three campaigns of 15 levels, a Daily with difficulty by weekday, XP levels, achievements and cosmetics.','Original music: Still Water and Night Ferry, plus Sweep\'s Daylight.']}];
+const CHANGES=[{v:'0.1.0',d:'2026-12-24',n:['First version: FreeCell with 4, 3, 2 or 1 free cells.','Every deal you\'re given is proven winnable. Difficulty is how many free cells you have to spare.','Type a deal number from 1 to 1,000,000 to play a deal you know.','The game can tell you when a deal can no longer be won, and take you back to the last position that could be.','Three campaigns of 15 levels, a Daily with difficulty by weekday, XP levels, achievements and cosmetics.','Original music: Still Water and Night Ferry, plus Sweep\'s Daylight.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };

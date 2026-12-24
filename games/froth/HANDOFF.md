@@ -1,5 +1,7 @@
 # Froth v0.1.0: handoff
 
+**Released 2026-12-24 in Arcade 0.23, with Alasdair's approval.** This folder is the master copy; notes below about waiting for approval describe the demo.
+
 A calm bubble shooter in a soda fountain. **Demo only: nothing is merged or released until Alasdair approves it.** Built 2026-12-22/23 from `knowledge/claude/froth-kickoff.md`, on Quintessence's shell.
 
 **Private playable demo:** https://claude.ai/artifact/KiVwdqotXqKBpVVF3khqpN (`dist/demo.html`). "Save file" in Backup does nothing inside that preview; "Copy code" is the way to back up there.

@@ -274,7 +274,7 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-12-23',n:['First complete version: 8-Ball and 9-Ball against six opponents.','Three campaigns of 15 levels: set shots, tables to clear and matches.','A Daily Table with the same layout for everyone, and a trick shot every Wednesday.','2-Player on one phone, and a practice table with no rules.','Cloths, tables, cues, balls and rooms to earn, and original music.']}];
+const CHANGES=[{v:'0.1.0',d:'2026-12-24',n:['First complete version: 8-Ball and 9-Ball against six opponents.','Three campaigns of 15 levels: set shots, tables to clear and matches.','A Daily Table with the same layout for everyone, and a trick shot every Wednesday.','2-Player on one phone, and a practice table with no rules.','Cloths, tables, cues, balls and rooms to earn, and original music.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };

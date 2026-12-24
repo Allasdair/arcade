@@ -1,5 +1,7 @@
 # Keystone v0.1.0: handoff
 
+**Released 2026-12-24 in Arcade 0.23, with Alasdair's approval.** This folder is the master copy; notes below about waiting for approval describe the demo.
+
 A brick breaker where every wall is a building and breaking its keystone brings it down. Demo only: nothing is merged or released until Alasdair approves it. Built 2026-12-22 from `keystone-kickoff.md` and `arcade-integration.md`, on Starling's shell.
 
 **Private playable demo:** https://claude.ai/artifact/JBKfkUFSgmWPuuUTZCoWL1 (`dist/demo.html`). "Save to file" in Backup does nothing inside that preview; "Copy" works.

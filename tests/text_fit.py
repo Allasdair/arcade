@@ -11,7 +11,9 @@ import asyncio, json, sys
 from playwright.async_api import async_playwright
 U = 'http://localhost:8771/arcade/'
 PAGES = ['arcade', 'sweep', 'shipfight', 'snake', 't2048', 'linefall', 'drift', 'tilecraft', 'solitaire',
-         'mahjong', 'sudoku', 'chess', 'quintessence', 'starling', 'spellsight', 'forage', 'nonograms']
+         'mahjong', 'sudoku', 'chess', 'quintessence', 'starling', 'spellsight', 'forage', 'nonograms',
+         'gridlight', 'froth', 'gildedcrypt', 'keystone', 'safeacross', 'rankfile', 'freecell',
+         'spider', 'reversi', 'checkers', 'backgammon', 'fourinarow', 'pool']
 # Screens beyond the home screens: (name, path, script that opens it). Sheets are scanned too on these.
 EXTRA = [('arcade-friends', '', "(async()=>{ await ArcadeNet.ready(); ArcadeNet.addFriend({code:(await NetCore.newIdentity()).code,name:'Kai'}); show('friends'); })()"),
          ('arcade-settings', '', "show('set')"),

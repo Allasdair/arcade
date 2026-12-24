@@ -1,5 +1,7 @@
 # Rank & File v0.1.0: handoff
 
+**Released 2026-12-24 in Arcade 0.23, with Alasdair's approval.** This folder is the master copy; notes below about waiting for approval describe the demo.
+
 A Space Invaders-style game with a clockwork toy army. **Demo only: nothing is merged or released until Alasdair approves it.** Built 2026-12-22/23 from `knowledge/claude/rankfile-kickoff.md`, on Starling's handheld console.
 
 **Private playable demo:** https://claude.ai/artifact/Wwb1oA9LYibMvH4NuY9STL (`dist/demo.html`). "Save to file" in Backup does nothing inside that preview; "Copy" works.

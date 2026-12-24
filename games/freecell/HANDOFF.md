@@ -1,5 +1,7 @@
 # FreeCell v0.1.0 — handoff
 
+**Released 2026-12-24 in Arcade 0.23, with Alasdair's approval.** This folder is the master copy; notes below about waiting for approval describe the demo.
+
 Demo, waiting for Alasdair's review. Nothing goes into the live Arcade until he approves it. Built 2026-12-22/23 from `claude/freecell-kickoff.md` on Solitaire's shell.
 
 **Private playable demo:** https://claude.ai/artifact/4cvDmnPy2asciSJAnfPr2p (`dist/demo.html`). "Save file" in Backup does nothing inside that preview; "Copy code" works there.

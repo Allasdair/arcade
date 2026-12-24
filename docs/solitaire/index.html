@@ -170,7 +170,7 @@ button.card:active{transform:scale(.98)}
 .pc{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);perspective:600px;will-change:transform;cursor:pointer;padding:0;margin:0;border:0;background:none;border-radius:0;display:block}
 .pc.anim{transition:transform var(--mv) cubic-bezier(.25,.8,.3,1)}
 .pc .cin{position:absolute;inset:0;transform-style:preserve-3d;transition:transform var(--fl) ease}
-.pc .fc,.pc .bk{position:absolute;inset:0;border-radius:var(--rad);backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.pc .fc,.pc .bk{position:absolute;inset:0;border-radius:calc(var(--cw)*var(--rad));backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
 .pc .fc{background:var(--face);box-shadow:var(--csh);border:var(--cbd)}
 .pc .bk{transform:rotateY(180deg);background:var(--back);box-shadow:var(--csh);border:var(--cbd)}
 .pc:not(.up) .cin{transform:rotateY(180deg)}
@@ -637,7 +637,7 @@ function levelGame(L){ const st=newGame(dealSeed(L.deal),{draw:L.draw,passes:L.p
 // ===================== Solitaire core =====================
 // Save, XP and levels, hints, records, stars, the deal bank, Classic picks, campaign, the Daily, achievements,
 // cosmetics, backup and the Arcade contract. No DOM: storage is passed in, so Node tests can run it.
-const VERSION='0.1.1', GAME_ID='solitaire', KEY='solitaire.v1', SUMKEY='arcade.summary.solitaire', ARCADE_KEY='arcade.v1';
+const VERSION='0.1.2', GAME_ID='solitaire', KEY='solitaire.v1', SUMKEY='arcade.summary.solitaire', ARCADE_KEY='arcade.v1';
 const MAXL=10, LVXP=[0,50,150,300,525,825,1225,1725,2375,3175]; // Sweep's first 10 steps: 50,100,150,225,300,400,500,650,800
 const levelOf=xp=>{ let l=1; while(l<MAXL&&xp>=LVXP[l]) l++; return l; };
 const SHARED=['appearance','motion','sfx','music','haptics','fullscreen','cb','lefty','lang'];
@@ -1089,6 +1089,7 @@ I18N_ROWS.push(
 ["3 stars on every weekday's Daily (Monday–Sunday, any weeks)","3 estrellas en el diario de cada día de la semana (lunes–domingo, cualquier semana)","3 étoiles au quotidien de chaque jour (lundi–dimanche, n'importe quelle semaine)","3 Sterne im Tagesspiel jedes Wochentags (Montag–Sonntag, beliebige Wochen)","3 estrelas no Diário de cada dia da semana (segunda–domingo, qualquer semana)"],
 ["Clear 30 Dailies","Supera 30 diarios","Réussissez 30 quotidiens","Schaffe 30 Tagesspiele","Conclua 30 Diários"],
 ["+{0} XP","+{0} XP","+{0} XP","+{0} XP","+{0} XP"],
+["The cards have their rounded corners.","Las cartas tienen sus esquinas redondeadas.","Les cartes ont leurs coins arrondis.","Die Karten haben ihre abgerundeten Ecken.","As cartas têm os cantos arredondados."],
 ["Hint no longer says a deal can't be won when it still can.","La pista ya no dice que una partida no se puede ganar cuando todavía se puede.","L'indice ne dit plus qu'une donne ne peut plus être gagnée quand elle peut encore l'être.","Der Tipp sagt nicht mehr, dass ein Spiel nicht lösbar ist, obwohl es das noch ist.","A dica não diz mais que um jogo não pode ser vencido quando ainda pode."],
 ["Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.","Los tiempos objetivo ahora están pensados para jugadores normales, así que la mayoría te da bastante más tiempo. Conservas las estrellas y los récords que ya tienes.","Les temps à battre sont désormais pensés pour les joueurs de tous les jours : la plupart vous laissent nettement plus de temps. Vous gardez vos étoiles et vos records.","Die Zielzeiten sind jetzt auf Alltagsspieler ausgelegt, die meisten lassen dir deutlich mehr Zeit. Deine Sterne und Rekorde bleiben erhalten.","Os tempos-alvo agora são pensados para jogadores comuns, então a maioria dá bem mais tempo. Você mantém as estrelas e os recordes que já tem."],
 ["First playable demo: Klondike in Draw 1 and Draw 3, with pass limits and an Open deck modifier.","Primera demo jugable: Klondike con Robar 1 y Robar 3, límite de vueltas y baraja abierta.","Première démo jouable : Klondike en Pioche 1 et Pioche 3, avec limite de passes et jeu ouvert.","Erste spielbare Demo: Klondike mit 1 oder 3 ziehen, Durchgangslimits und offenem Spiel.","Primeira demo jogável: Klondike com Comprar 1 e Comprar 3, limite de passagens e baralho aberto."],
@@ -1112,7 +1113,8 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.1',d:'2026-12-22',n:['Hint no longer says a deal can\'t be won when it still can.','Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.']},
+const CHANGES=[{v:'0.1.2',d:'2026-12-24',n:['The cards have their rounded corners.']},
+ {v:'0.1.1',d:'2026-12-22',n:['Hint no longer says a deal can\'t be won when it still can.','Time targets are now set for everyday players, so most give you noticeably more time. Stars and records you already have are kept.']},
  {v:'0.1.0',d:'2026-11-25',n:['First playable demo: Klondike in Draw 1 and Draw 3, with pass limits and an Open deck modifier.','Every deal is proven winnable by a solver and graded Easy to Expert by a bot that plays like a person.','Hints show the next move on a winning path, and a gentle warning tells you when a deal can no longer be won.','Three campaigns of 15 levels, a Daily with difficulty by weekday, XP levels, achievements and cosmetics.','Original music: Parlour and Lamplight, plus Sweep\'s Daylight.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1300,8 +1302,8 @@ const BACKS={lattice:'repeating-linear-gradient(45deg,transparent 0 5px,rgba(255
  nightsky:'radial-gradient(circle at 25% 30%,#fff 1px,transparent 1.8px),radial-gradient(circle at 70% 55%,#fff 1.2px,transparent 2px),radial-gradient(circle at 45% 80%,#fff 1px,transparent 1.8px),radial-gradient(circle at 80% 18%,#ffe9a8 6px,transparent 7px),linear-gradient(#0d1540,#03061a)',
  clockwork:'repeating-conic-gradient(from 0deg at 50% 50%,#b08d57 0 10deg,#8a6a3e 10deg 20deg),radial-gradient(circle,#2a1f12 30%,transparent 31%)'};
 const ANIM_BACK={shimmer:'shimmerB 3s linear infinite',nightsky:'twinkle 2.5s ease-in-out infinite',clockwork:'gear 12s linear infinite'};
-const FRAMES={rounded:{rad:'calc(var(--cw)*.1)',csh:'0 1px 2px rgba(0,0,0,.35)',cbd:'0'},gilt:{rad:'calc(var(--cw)*.1)',csh:'0 1px 2px rgba(0,0,0,.35),inset 0 0 0 2px #d4af37',cbd:'1px solid #b8932f'},
- ink:{rad:'calc(var(--cw)*.06)',csh:'0 1px 1px rgba(0,0,0,.3)',cbd:'1.5px solid #222'},shadow:{rad:'calc(var(--cw)*.12)',csh:'0 3px 8px rgba(0,0,0,.45)',cbd:'0'}};
+const FRAMES={rounded:{rad:'.1',csh:'0 1px 2px rgba(0,0,0,.35)',cbd:'0'},gilt:{rad:'.1',csh:'0 1px 2px rgba(0,0,0,.35),inset 0 0 0 2px #d4af37',cbd:'1px solid #b8932f'},
+ ink:{rad:'.06',csh:'0 1px 1px rgba(0,0,0,.3)',cbd:'1.5px solid #222'},shadow:{rad:'.12',csh:'0 3px 8px rgba(0,0,0,.45)',cbd:'0'}};
 const look=k=>{ const it=findCos(k,S.look[k]); return owned(S,it)?it.id:COS[k][0].id; };
 // suit colours: standard red and black, or the 4-colour setting (♦ blue, ♣ green); high contrast faces are pure white
 const suitCols=()=>{ const four=S.prefs.four||P.cb, hc=S.prefs.contrast; return {sk:hc?'#000':'#1d1d1f',sr:hc?'#c00000':'#d0263a',sd:four?(hc?'#003fbf':'#1b63c6'):(hc?'#c00000':'#d0263a'),sc:four?(hc?'#006b1f':'#23843a'):(hc?'#000':'#1d1d1f')}; };
@@ -1513,7 +1515,7 @@ function previewHtml(k,id){ const sample=[12+13*1,0,10+13*3];
   if(k==='back') return `<div class="pv" style="background:var(--tbl)"><div class="pvc"><div class="pc" style="transform:none"><div class="cin"><div class="bk" style="background:${BACKS[id]};${ANIM_BACK[id]&&P.motion?'animation:'+ANIM_BACK[id]:''}"></div></div></div></div></div>`;
   if(k==='table') return `<div class="pv" style="background:${TABLES[id].tbl}">${miniCard(0,1)}${miniCard(25,1)}</div>`;
   if(k==='court'){ const save=S.look.court; S.look.court=id; const h=`<div class="pv" style="background:var(--tbl)">${[12,24,49].map(c=>miniCard(c,1)).join('')}</div>`; S.look.court=save; return h; }
-  if(k==='frame'){ const f=FRAMES[id]; return `<div class="pv" style="background:var(--tbl);--rad:${f.rad.replace('var(--cw)','38px')};--csh:${f.csh};--cbd:${f.cbd}">${sample.map(c=>miniCard(c,1)).join('')}</div>`; }
+  if(k==='frame'){ const f=FRAMES[id]; return `<div class="pv" style="background:var(--tbl);--rad:${f.rad};--csh:${f.csh};--cbd:${f.cbd}">${sample.map(c=>miniCard(c,1)).join('')}</div>`; }
   if(k==='badge') return `<div class="pv badge-${id}" style="background:var(--tbl);--cw:34px;--ch:48px"><div class="slot fnd" style="position:relative">${id==='suits'?'<span style="font-size:18px">♥</span>':''}</div><div class="slot" style="position:relative">${id==='suits'?'<span style="font-size:15px">K</span>':''}</div></div>`;
   return `<div class="pv" style="background:var(--bg)">${k==='track'?SI.play:k==='sound'||k==='amb'?(k==='amb'?SI.wave:SI.note):SI.spark}</div>`; }
 function renderStyle(){ const all=COS_KINDS.flatMap(([k])=>COS[k]); $('#sCount').textContent=`${all.filter(it=>owned(S,it)).length}/${all.length}`;

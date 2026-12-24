@@ -1,5 +1,7 @@
 # Checkers: handoff (v0.1.0, demo)
 
+**Released 2026-12-24 in Arcade 0.23, with Alasdair's approval.** This folder is the master copy; notes below about waiting for approval describe the demo.
+
 Built 2026-12-22/23 from `claude/checkers-kickoff.md` on the Chess 0.3.0 template. **Not in the Arcade.** It waits for Alasdair's approval. Source: branch `claude/project-thread-qwp0ql` in the arcade repo, `games/checkers/`. No shared Arcade file was changed.
 
 **Private playable demo:** https://claude.ai/artifact/35CCTVdXdApntH84jRwx7E (`dist/demo.html`)

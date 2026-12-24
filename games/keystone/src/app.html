@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#f1eee8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15110e" media="(prefers-color-scheme: dark)">
 <title>Keystone</title>
-<meta name="claude:search" content="Keystone brick breaker game demo, Arcade Game Lab: campaign, Classic, Daily Wall">
+<meta name="claude:search" content="Keystone brick breaker game, Arcade Game Lab: campaign, Classic, Daily Wall">
 <meta name="description" content="Keystone: a modern brick breaker. Break the keystone and the wall falls.">
 <!--FONTS-->
 <style>
@@ -248,7 +248,7 @@ refreshShared();
 let sumT=0;
 const writeSummary=()=>{ if(ARCADE) store.set(SUMKEY,JSON.stringify(summary(S))); };
 const persist=()=>{ store.set(KEY,JSON.stringify(S)); if(ARCADE){ clearTimeout(sumT); sumT=setTimeout(writeSummary,300); } };
-const CHANGES=[{v:'0.1.0',d:'2026-12-22',n:['First playable demo: a brick breaker where every wall is a building, and breaking its keystone brings it down.','Three campaigns of 15 levels with three bosses, endless Classic with a Vault every 5th wall, and a Daily Wall.','Nine kinds of brick, seven power-ups, the Strike, and three control layouts.']}];
+const CHANGES=[{v:'0.1.0',d:'2026-12-24',n:['First version: a brick breaker where every wall is a building, and breaking its keystone brings it down.','Three campaigns of 15 levels with three bosses, endless Classic with a Vault every 5th wall, and a Daily Wall.','Nine kinds of brick, seven power-ups, the Strike, and three control layouts.']}];
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const todayStr=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -713,6 +713,9 @@ const ptrUp=e=>{ if(SL.id===e.pointerId){ if(e.type==='pointerup'&&S.ctl.layout=
   if(DP.has(e.pointerId)){ setDir(e.pointerId,null); DP.delete(e.pointerId); return; } const b=PTR.get(e.pointerId); if(!b) return; PTR.delete(e.pointerId); b.classList.remove('down'); btnRelease(b.dataset.b); };
 for(const ev of ['pointerup','pointercancel','lostpointercapture']) zone.addEventListener(ev,ptrUp);
 ['contextmenu','dblclick','gesturestart'].forEach(ev=>document.getElementById('game').addEventListener(ev,e=>e.preventDefault()));
+// a sheet can open under a finger that is still on the console (Start, or the run ending): that touch mustn't press the sheet's buttons
+let downOnZone=false; addEventListener('pointerdown',e=>{ downOnZone=!!(e.target.closest&&e.target.closest('#zone')); },true);
+addEventListener('click',e=>{ if(downOnZone&&e.detail>0&&sheetOn){ e.stopPropagation(); e.preventDefault(); } },true);
 // the slider: the paddle follows the thumb, relative to where it touched. Normal crosses the field in 60% of the screen's width
 const SL={id:null,x:0,x0:0,y0:0,t0:0,far:0,flick:0}, SENS={low:.85,normal:.6,high:.42};
 const slideGain=()=>FW/(Math.min(innerWidth,520)*SENS[S.ctl.sens]||300);

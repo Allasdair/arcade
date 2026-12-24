@@ -1,0 +1,4 @@
+const {load}=require('../tests/lib.js'); const X=load(['engine.js','lanes.js','bot.js']); const N=+(process.argv[2]||24), ONLY=process.argv[3], KIND=process.argv[4], T0=Date.now();
+const med=a=>a.sort((x,y)=>x-y)[a.length>>1];
+for(const kind of KIND?[KIND]:['casual','strong']) for(const id of ONLY?[ONLY]:X.DIFF_IDS){ let win=0,t=[],lost=0,how={},ratio=[]; const t0=Date.now(); for(let s=0;s<N&&Date.now()-T0<50000;s++){ const D=X.DIFFS[id], cfg={seed:'b'+s,rows:35,d:D.d,country:'mixed',littles:X.TUNE.littles[D.d][0],lives:3}; const {st,W}=X.botPlay(cfg,kind,60*240,s); lost+=st.stats.lost; if(st.phase==='done'){ win++; t.push(st.clock/60); ratio.push(st.clock/W.perfect);} else how[st.how||st.phase+st.row]=(how[st.how||st.phase+st.row]||0)+1; }
+ console.log(kind,id,'win',win+'/'+N,'lost/run',(lost/N).toFixed(2),'median',med(t),'x perfect',(med(ratio)||0).toFixed(2),JSON.stringify(how),Date.now()-t0+'ms'); }

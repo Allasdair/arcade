@@ -25,14 +25,14 @@ async def main():
         check('identity card: avatar drawn', await pg.evaluate("!!document.querySelector('#idCard .av svg rect')"))
         check('no "Arcade level" anywhere on home', 'Arcade level' not in await pg.evaluate("document.querySelector('#home').textContent"))
         check('no New badges for games that existed before 0.11', await pg.evaluate("document.querySelectorAll('.tag').length")==0)
-        check('Nonograms is a card, and no empty Coming soon row', await pg.evaluate("!!document.querySelector('.game[data-g=nonograms]')&&!document.querySelector('#soon').textContent.trim()"))
+        check('Pool is a card, and no empty Coming soon row', await pg.evaluate("!!document.querySelector('.game[data-g=pool]')&&!document.querySelector('#soon').textContent.trim()"))
         first=await pg.evaluate("document.querySelector('.game').dataset.g"); check('Recent sort: last played first', first=='sweep', first)
         # favourite
         await pg.click('[data-fav=sudoku]'); await pg.wait_for_timeout(200)
         first=await pg.evaluate("document.querySelector('.game').dataset.g"); check('favourite pins Sudoku to the top', first=='sudoku', first)
         await pg.click('[data-sort=az]'); await pg.wait_for_timeout(200)
         order=await pg.evaluate("[...document.querySelectorAll('.game')].map(g=>g.dataset.g)")
-        check('A–Z keeps favourites first, then alphabetical', order[0]=='sudoku' and order[1]=='t2048' and order[2]=='chess', ','.join(order[:4]))
+        check('A–Z keeps favourites first, then alphabetical', order[0]=='sudoku' and order[1]=='t2048' and order[2]=='backgammon' and order[3]=='checkers', ','.join(order[:4]))
         check('tapping the star did not open the game', 'sudoku' not in pg.url)
         # game types
         check('every game has a type the home screen can filter by', await pg.evaluate("GAMES.every(g=>TYPES.includes(g.type))"))

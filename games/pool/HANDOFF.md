@@ -1,5 +1,7 @@
 # Pool v0.1.0: handoff
 
+**Released 2026-12-24 in Arcade 0.23, with Alasdair's approval.** This folder is the master copy; notes below about waiting for approval describe the demo.
+
 8-Ball and 9-Ball seen from above. **Demo only: nothing is merged or released until Alasdair approves it.** Built 2026-12-22/23 from `knowledge/claude/pool-kickoff.md`. Alasdair liked the table and physics of stage 1 ("really good"), so `src/tune.js` and the simulation are unchanged since then.
 
 **Private playable demo:** https://claude.ai/artifact/7Z14TJ89CHbTUthZHbqJrZ (`dist/demo.html`)
