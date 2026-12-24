@@ -57,7 +57,7 @@ const NET_CHANGES=[
     'Backup now includes your friend code and friends']]];
 // What's new in the Arcade itself, newest first. Returning players see the entries since their last visit once.
 const CHANGES=[
-  ['0.23',['13 new games, for 29 in all','Action: Froth, Gilded Crypt, Keystone, Safe Across and Rank & File','Puzzle: Gridlight','Board: Reversi, Checkers, Backgammon, Four in a Row and Pool','Cards: FreeCell and Spider','Play Reversi, Checkers, Backgammon and Four in a Row with a friend on the same Wi-Fi','13 new avatars, one to unlock by playing each new game','A tidier home: smaller game tiles, and a tap shows just Action, Puzzle, Board, Cards or Words','On a computer, the home screen fits more games in each row','Starling: letting go of Start no longer presses a button in the pause menu','Solitaire: the cards have their rounded corners']],
+  ['0.23',['13 new games, for 29 in all','Action: Froth, Gilded Crypt, Keystone, Safe Across and Rank & File','Puzzle: Gridlight','Board: Reversi, Checkers, Backgammon, Four in a Row and Pool','Cards: FreeCell and Spider','Play Reversi, Checkers, Backgammon and Four in a Row with a friend on the same Wi-Fi','13 new avatars, one to unlock by playing each new game','A tidier home: smaller game tiles, and a tap shows just Action, Puzzle, Board, Cards or Words','On a computer, the home screen fits more games in each row','Level bars on the home screen show your real progress','Starling: letting go of Start no longer presses a button in the pause menu','Solitaire: the cards have their rounded corners']],
   ['0.22',['New game: Nonograms','A Cat avatar to unlock by playing Nonograms','Solitaire: Hint no longer says a deal can\'t be won when it still can']],
   ['0.21',['Time targets are now set for everyday players in nine games, so most give you noticeably more time. Stars and records you already have are kept']],
   ['0.20',['Chess: the Daily shows its objective when you press Play','Chess: puzzles explain why each move is the best one, and you can step through it on the board']],
@@ -225,6 +225,11 @@ function renderIdCard(){ const T=totals(), av=avatarById(A.avatar), pct=T.all?Ma
   $('#idCard').innerHTML=`${avatarSvg(av,58)}<div class="grow"><div class="t">${A.name?esc(A.name):t('Pick a username')}</div>
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="s">${T.all?t('{0} of {1} achievements',T.got,T.all):t('Your achievements from every game add up here.')}</div></div><span class="chev">${icon('chev')}</span>`; }
+// How far into its level a game is, 0-100. Most games write their level number in xpLevel instead of the XP that level starts at;
+// every game uses the same XP steps, so the start is looked up for those.
+const LEVEL_XP=[0,50,150,300,525,825,1225,1725,2375,3175];
+function levelPct(s){ if(!s.xpNext) return 100; const base=s.xpLevel===s.level?LEVEL_XP[s.level-1]||0:s.xpLevel||0;
+  return Math.max(0,Math.min(100,Math.round((s.xp-base)/(s.xpNext-base)*100))); }
 function renderHome(){ const T=totals(); translateStatic(); renderIdCard();
   const due=T.got>0||T.played>=2, last=A.bk.last||0, later=A.bk.later||0;
   $('#nudge').innerHTML=due&&Date.now()-last>30*864e5&&Date.now()-later>7*864e5?`<div class="card" style="flex-direction:column;align-items:stretch;gap:10px"><div><div class="t">${t('Back up your progress')}</div><div class="s">${last?t('Your last backup was {0}.',ago(last)):t('You haven\'t made a backup yet.')} ${t('Everything lives only on this device. One file covers every game.')}</div></div>
@@ -236,7 +241,7 @@ function renderHome(){ const T=totals(); translateStatic(); renderIdCard();
   $$('[data-type]').forEach(b=>b.onclick=()=>setType(b.dataset.type));
   $('#games').innerHTML=sortedGames().filter(g=>gameType==='All'||g.type===gameType).map(g=>{ const s=summary(g.id), tag=badge(g), fv=A.fav.includes(g.id);
     let ft;
-    if(s){ const span=s.xpNext?s.xpNext-s.xpLevel:1, p=s.xpNext?Math.round((s.xp-s.xpLevel)/span*100):100;
+    if(s){ const p=levelPct(s);
       ft=`<span class="lv">${t('Lv {0}',s.level)}</span><div class="bar"><i style="width:${p}%"></i></div>`; }
     else ft=hasSave(g)?t('Played'):t('Not played');
     return `<div class="game" role="button" tabindex="0" data-g="${g.id}" title="${esc(t(g.desc))}">${tag?`<span class="tag">${t(tag)}</span>`:''}<button class="fav ${fv?'on':''}" data-fav="${g.id}" aria-label="${t('Favourite')}">${icon('star')}</button>
