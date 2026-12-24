@@ -1,0 +1,82 @@
+{
+ "cuts": [
+  20,
+  32,
+  43
+ ],
+ "classic": 1400,
+ "themes": {
+  "shot": 760,
+  "trap": 100,
+  "crown": 240,
+  "end": 230,
+  "save": 70
+ },
+ "grades": {
+  "hard": 334,
+  "expert": 196,
+  "easy": 418,
+  "normal": 452
+ },
+ "gradeThemes": {
+  "hard shot": 212,
+  "hard trap": 19,
+  "expert crown": 1,
+  "easy shot": 181,
+  "normal crown": 147,
+  "hard crown": 36,
+  "normal trap": 36,
+  "normal shot": 179,
+  "hard end": 67,
+  "expert shot": 188,
+  "easy end": 80,
+  "easy trap": 44,
+  "normal end": 77,
+  "easy crown": 56,
+  "easy save": 57,
+  "normal save": 13,
+  "expert end": 6,
+  "expert trap": 1
+ },
+ "moves": {
+  "shot4": 152,
+  "trap4": 32,
+  "crown4": 80,
+  "shot3": 152,
+  "shot2": 152,
+  "crown2": 80,
+  "shot5": 152,
+  "end4": 57,
+  "shot6": 152,
+  "end2": 58,
+  "trap3": 32,
+  "end5": 57,
+  "trap2": 33,
+  "crown3": 80,
+  "save1": 29,
+  "end3": 58,
+  "save2": 9,
+  "save4": 3,
+  "save3": 29,
+  "trap5": 3
+ },
+ "daily": [
+  156,
+  156,
+  156,
+  156,
+  156,
+  156,
+  156
+ ],
+ "dailyScore": [
+  40,
+  15,
+  26,
+  24,
+  21,
+  28,
+  33
+ ],
+ "bytes": 42972
+}
